@@ -1,0 +1,51 @@
+# Build output
+build/
+*.o
+*.obj
+*.dSYM/
+.DS_Store
+
+# Python tooling environment
+.venv
+__pycache__/
+*.pyc
+
+# ---------------------------------------------------------------------------
+# GAME DATA AND ORIGINAL BINARIES ARE DELIBERATELY NOT TRACKED.
+# This repository holds only our own source, tooling and generated metadata.
+# Everything below is copyrighted Square material that each developer must
+# supply from their own retail copy (see setup.sh).
+# git does NOT support trailing comments on a pattern line -- keep comments
+# on their own lines.
+# ---------------------------------------------------------------------------
+
+# pristine originals: the PC install CD image and the PlayStation disc
+reference/
+
+# ff7.exe, FF7Config.exe, cdcheck.exe, ff7dll.dll extracted from the CD
+orig/
+
+# any extracted game data
+extracted/
+testdata/
+
+*.iso
+*.bin
+*.cue
+*.dll
+*.exe
+*.lgp
+
+# staged toolchain (Wine, VC5 SP3) -- symlinks or copies, never tracked
+tools/wine
+tools/msvc5sp3
+tools/msvc5
+tools/msvc42
+
+# Ghidra projects and scratch
+ghidra_proj/
+temp*
+
+# MSVC incremental-build databases dropped by cl.exe
+*.idb
+*.pdb

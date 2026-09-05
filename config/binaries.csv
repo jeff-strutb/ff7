@@ -1,0 +1,5 @@
+binary,kind,base,linker,compiler,opt,crt,entry,scope,notes
+ff7.exe,exe,0x00400000,5.10,VC5 SP3 (C1XX front end -- sources are .cpp),/Od for 96.4% of .text,static (~60 KB at both ends of .text; fenced not decompiled),0x0040B6A0,IN,the game; 1.00 (1998-06-02) md5 e1a6875b37540d616d34f14102d9c2fc; the reference
+FF7Config.exe,exe,0x00400000,5.10,VC5 SP3,unknown,static,0x00408910,IN (later),graphics/sound/MIDI configuration; 58 KB .text
+cdcheck.exe,exe,0x00400000,5.10,VC5 SP3,unknown,static,0x00401420,IN (later),disc check; 11 KB .text
+ff7dll.dll,dll,0x10000000,4.20,VC4.2,unknown,static,0x10001230,OUT,DirectX/ActiveMovie installer helper; not game code
