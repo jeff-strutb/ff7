@@ -2,7 +2,7 @@ import json,sys,collections
 sys.path.insert(0,'.')
 from codestyle import load
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
-t,base=load('iso/ff7.exe'); md=Cs(CS_ARCH_X86,CS_MODE_32)
+t,base=load('orig/ff7.exe'); md=Cs(CS_ARCH_X86,CS_MODE_32)
 fn=json.load(open('fnlist.json'))
 od_b=opt_b=unk_b=0; opt_bins=collections.Counter(); opt_n=0
 for va,sz,fp in fn:

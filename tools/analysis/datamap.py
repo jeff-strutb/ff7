@@ -1,5 +1,5 @@
 import struct, re, collections
-d=open('iso/ff7.exe','rb').read()
+d=open('orig/ff7.exe','rb').read()
 pe=struct.unpack('<I',d[0x3c:0x40])[0]; nsec=struct.unpack('<H',d[pe+6:pe+8])[0]; optsz=struct.unpack('<H',d[pe+20:pe+22])[0]; opt=pe+24
 imgbase=struct.unpack('<I',d[opt+28:opt+32])[0]; so=opt+optsz
 for i in range(nsec):
