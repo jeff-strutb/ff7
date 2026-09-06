@@ -5,19 +5,24 @@ coverage counts; do not trust a number in prose.
 
 ## State (2026-09-06)
 
-- **21 byte-exact functions / 20,913 B / 0.544 % of `.text`**, all in
-  `src/battle/battle.cpp`. RunActorScript 0x41FB14 plus 20 leaf functions matched
-  2026-09-06 (setters, predicates, queue/resource helpers, bit-test dispatch).
-  `config/functions.csv` maps all 21.
-- **Leaf-harvest limits reached** in the battle module. Remaining classes need
-  bigger investments: (a) large functions fnlist over-splits at internal jump
-  targets (0x424abb, 0x41c02b, 0x4279dc all continue past their fnlist size --
-  always confirm the exit/jge target is an epilogue); (b) ~21 functions access
-  g_effA/g_effB/g_effC at a negative offset before the pinned base (0xbe4520 /
-  0xbecdc8 / 0xbeda50) -- needs a struct rebase that also touches RunActorScript;
-  (c) inline `rep stosd` (0x41cc22) cannot come from a plain memset at /Od;
-  (d) multi-local functions need c1hash slot-name fitting (tools/c1hash.py
-  frame_order, but /Od may drop unreferenced locals -- verify sub esp size).
+- **30 byte-exact functions / 21,950 B / 0.571 % of `.text`**, all in
+  `src/battle/battle.cpp`. RunActorScript 0x41FB14 plus 29 leaf/slot functions
+  matched 2026-09-06 (setters, predicates, queue/resource helpers, bit-test
+  dispatch, effC/effA countdown-slot lifecycle). `config/functions.csv` maps all 30.
+- **eff-struct rebase DONE.** g_effA/g_effB/g_effC now based at their true starts
+  (0xbe4520 / 0xbecdc8 / 0xbeda50) with leading fm4/fm2 fields; f0 kept at its
+  original address so RunActorScript is byte-unchanged. This unlocked the negative-
+  offset slot functions (the g_eff*[i]-4/-2 status half-word writes).
+- **Remaining battle negoffset (larger, mostly with locals):** 0x425800(1177),
+  0x425c99(310), 0x425dcf(224), 0x4260aa(1573), 0x4268b1(229), 0x426996(629),
+  0x426d53(373), 0x426ec8(390), 0x42704e(703), 0x42730d(793), 0x42779a(225).
+  0x4266cf uses a VC5 bitfield (`or ch,1` on a loaded dword) -- deferred.
+- **Other blockers:** (a) fnlist over-splits large functions at internal jump
+  targets (0x424abb, 0x41c02b, 0x4279dc continue past their fnlist size -- always
+  confirm the exit/jge target is an epilogue; prefer the Ghidra dump for sizes);
+  (b) inline `rep stosd` (0x41cc22) cannot come from a plain memset at /Od;
+  (c) multi-local functions need c1hash slot-name fitting (tools/c1hash.py
+  frame_order; `-=` compound stays 16-bit, `=x-1` promotes -- see IDIOMS-OD).
 - Toolchain: symlinked from `../brally` (`tools/wine`, `tools/msvc5sp3`,
   `.venv`). `tools/match_sweep.py` compiles with `/Od /W3 /I include`.
 - Reference: 1.00 from the install CD. 1.02 not on hand.
