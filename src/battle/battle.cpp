@@ -1081,3 +1081,104 @@ void FUN_00425089(char idx)
     g_actors[idx].pos.y = g_pos6[idx].y;
     g_actors[idx].pos.z = g_pos6[idx].z;
 }
+
+/* WHAT IT DOES: constant predicate -- always returns true. */
+/* @implements 0x0041FA85 ff7 FUN_0041fa85 */
+char FUN_0041fa85(void)
+{
+    return 1;
+}
+
+/* WHAT IT DOES: thin forwarder to FUN_0042792c (pop one queued item). */
+/* @implements 0x0042798E ff7 FUN_0042798E */
+void FUN_0042798E(void)
+{
+    FUN_0042792c();
+}
+
+/* WHAT IT DOES: return the dword global g_99f34c. */
+/* @implements 0x0041F9CA ff7 FUN_0041f9ca */
+int FUN_0041f9ca(void)
+{
+    return g_99f34c;
+}
+
+/* WHAT IT DOES: map index a through the u16 table g_99f090 into a pointer within g_99e890. */
+/* @implements 0x0041D255 ff7 FUN_0041d255 */
+char *FUN_0041d255(int a)
+{
+    return g_99e890 + g_99f090[a];
+}
+
+/* WHAT IT DOES: release the object referenced by g_99f5bc and null the slot. */
+/* @implements 0x0042787B ff7 FUN_0042787B */
+void FUN_0042787B(void)
+{
+    FUN_00687ad5(g_99f5bc);
+    g_99f5bc = 0;
+}
+
+/* WHAT IT DOES: drain the queue -- while g_99f5bc is non-null, pop one item via FUN_0042792c. */
+/* @implements 0x00427971 ff7 FUN_00427971 */
+void FUN_00427971(void)
+{
+    int t;
+    while ((t = g_99f5bc) != 0)
+        FUN_0042792c();
+}
+
+/* WHAT IT DOES: clear the four status bytes g_99f5a8/ac/b0/b4. */
+/* @implements 0x0041F9E0 ff7 FUN_0041f9e0 */
+void FUN_0041f9e0(void)
+{
+    g_99f5a8 = 0;
+    g_99f5ac = 0;
+    g_99f5b0 = 0;
+    g_99f5b4 = 0;
+}
+
+/* WHAT IT DOES: empty counting loop over 8 slots (body compiled away, iteration preserved). */
+/* @implements 0x00427998 ff7 FUN_00427998 */
+void FUN_00427998(void)
+{
+    int i;
+    for (i = 0; i < 8; i++) {}
+}
+
+/* WHAT IT DOES: empty counting loop over 8 slots (sibling of FUN_00427998). */
+/* @implements 0x004279BA ff7 FUN_004279BA */
+void FUN_004279BA(void)
+{
+    int i;
+    for (i = 0; i < 8; i++) {}
+}
+
+/* WHAT IT DOES: predicate -- true when a is in [0,3) and b is in [0x2c,0x34). */
+/* @implements 0x00424A8A ff7 FUN_00424A8A */
+int FUN_00424A8A(int a, int b)
+{
+    int t;
+    t = 0;
+    if (a >= 0 && a < 3 && b >= 0x2c && b < 0x34)
+        t = 1;
+    return t;
+}
+
+/* WHAT IT DOES: zero the three s16 fields at 0x2e/0x30/0x32 of g_rec40[c]. */
+/* @implements 0x0041FA50 ff7 FUN_0041fa50 */
+void FUN_0041fa50(int a, int b, short c)
+{
+    g_rec40[c].f32 = 0;
+    g_rec40[c].f30 = 0;
+    g_rec40[c].f2e = 0;
+}
+
+/* WHAT IT DOES: start an actor action -- queue a 0x14 event for a2, kick off unit a1, and
+ * dispatch a 0x2c action for the current target g_bee490. */
+/* @implements 0x004254EF ff7 FUN_004254EF */
+void FUN_004254EF(int a1, short a2)
+{
+    FUN_00430ca2(0x14, a2, 0);
+    FUN_005be960(a1, 1, 1);
+    FUN_00438ba6(g_bee490, 0x2c);
+}

@@ -81,7 +81,7 @@ struct Eff20c { u16 f0; s16 f2; s16 f4; s16 f6; u8 _8[6]; u32 fe; u8 _12[4]; u8 
 struct Slot12 { s16 f0; u8 _2[0xa]; };                                             /* 0xbe3704, index idx-4 */
 struct Tab12 { s16 f0; s16 f2; u8 _4[4]; s16 f8; s8 fa; u8 _b; };                 /* 0xbe40f0 */
 struct Pos6 { s16 x, y, z; };                                                      /* 0xbee750 */
-struct Rec40 { u32 f0; u8 _4[0x3c]; };                                             /* 0xbd24d8 */
+struct Rec40 { u32 f0; u8 _4[0x2a]; s16 f2e; s16 f30; s16 f32; u8 _34[0xc]; };     /* 0xbd24d8 */
 struct Rec12 { s16 f0; u8 _2[0xa]; };                                              /* 0x99c428 */
 struct UnitData { u8 _00[0x24]; u32 f24[17]; int f68[74]; };
 struct Model { u8 _0[0x411]; u8 f411; };

@@ -25,7 +25,13 @@ extern u8 g_scr2e[], g_scr2f[], g_scr30[], g_scr31[], g_scr32[], g_scr34[], g_sc
 extern ScriptCtx *g_ctx;              /* 0x8f42ac */
 extern int *g_p1, *g_p2, *g_p3, *g_p4, *g_p5, *g_p6, *g_p7, *g_p8; /* 0xbf7698.. */
 extern u8 g_db2454;
+extern int g_99f34c;
+extern char g_99e890[];
+extern u16 g_99f090[];
+extern int g_99f5bc;
 extern u8 g_99f5a8;
+extern u8 g_99f5ac;
+extern u8 g_99f5b0;
 extern int g_99f588;
 extern int g_99f590, g_99f594, g_99f598, g_99f5a0, g_99f5a4;
 extern u8 g_99f5b4;
