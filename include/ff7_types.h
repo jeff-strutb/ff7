@@ -68,7 +68,11 @@ struct BattleUnit {           /* stride 0x74; base 0xbe3a70 */
     u8 f34;                   /* 0xbe3aa4 */
     u8 _35;
     u8 f36;                   /* 0xbe3aa6 */
-    u8 _37[0x3d];
+    u8 _37;
+    s16 f38;                  /* 0xbe3aa8 */
+    s16 f3a;                  /* 0xbe3aaa */
+    s16 f3c;                  /* 0xbe3aac */
+    u8 _3e[0x36];
 };
 struct Ent16 { s8 f0; s8 f1; u8 _2[6]; u32 f8; u8 _c[4]; };                       /* 0x999ea4 */
 struct Eff20a { s16 f0; s16 f2; s16 f4; s16 f6; s16 f8; s16 fa; u8 _c[0x14]; };   /* 0xbe4524 */

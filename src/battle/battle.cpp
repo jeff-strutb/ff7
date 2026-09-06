@@ -1040,3 +1040,44 @@ void RunActorScript(short idx, u8 **scripts, int p3, int p4)
         }
     }
 }
+
+/* WHAT IT DOES: reset one actor's script-playback state -- mark its script slot busy (f3b=1)
+ * and rewind the program counter and wait timer to zero. */
+/* @implements 0x00425420 ff7 FUN_00425420 */
+void FUN_00425420(short idx)
+{
+    g_actors[idx].f3b = 1;
+    g_actors[idx].pc = 0;
+    g_actors[idx].wait = 0;
+}
+
+/* WHAT IT DOES: set or clear bit 0 of the battle flag word g_be44b8 according to whether the
+ * gate byte g_bee4a0[0] is nonzero. */
+/* @implements 0x00425458 ff7 FUN_00425458 */
+void FUN_00425458(void)
+{
+    if (g_bee4a0[0])
+        g_be44b8 = g_be44b8 | 1;
+    else
+        g_be44b8 = g_be44b8 & ~1;
+}
+
+/* WHAT IT DOES: initialise a battle unit's three word fields at 0x38/0x3a/0x3c to 0x1000 and
+ * set bit 5 of its state word st0c. */
+/* @implements 0x00425598 ff7 FUN_00425598 */
+void FUN_00425598(short idx)
+{
+    g_units[idx].f3c = 0x1000;
+    g_units[idx].f3a = 0x1000;
+    g_units[idx].f38 = 0x1000;
+    g_units[idx].st0c = g_units[idx].st0c | 0x20;
+}
+
+/* WHAT IT DOES: copy a Pos6 world position (g_pos6[idx]) into actor idx's position x/y/z. */
+/* @implements 0x00425089 ff7 FUN_00425089 */
+void FUN_00425089(char idx)
+{
+    g_actors[idx].pos.x = g_pos6[idx].x;
+    g_actors[idx].pos.y = g_pos6[idx].y;
+    g_actors[idx].pos.z = g_pos6[idx].z;
+}
