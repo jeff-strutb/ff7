@@ -108,28 +108,61 @@ def main():
         if fs is None: continue
         if a==fs and nm not in ('sub','loc','word','byte','dword','off'): fn2name.setdefault(fs,nm)
         if mod: fn2mod.setdefault(fs,mod)
-    # attribute
-    rows=[]
+    # ---- layer 1: twin + FFNx ----
+    twin_mod={}; twin_name={}
     for va,sz in f0:
         v2=to102(va)
         if v2 is None: continue
         fs=cont2(v2)
         if fs is None or fs not in fn2mod: continue
-        exact = (v2==fs)
-        rows.append((va, fn2mod[fs], fn2name.get(fs,'') if exact else '', 1 if exact else 0))
+        twin_mod[va]=fn2mod[fs]
+        if v2==fs and fs in fn2name: twin_name[va]=fn2name[fs]
+
+    # ---- layer 2: data-reference categorization, learned from the twin labels ----
+    # a function's owned globals (little-endian dwords into the data range) predict its module.
+    DATA_LO=tv0+ts0; DATA_HI=tv0+0x1000000
+    def datarefs(va,sz):
+        o=tp0+(va-tv0); b=d0[o:o+sz]; s=set()
+        for j in range(0,len(b)-3):
+            v=b[j]|(b[j+1]<<8)|(b[j+2]<<16)|(b[j+3]<<24)
+            if DATA_LO<=v<DATA_HI: s.add(v)
+        return s
+    refs={va:datarefs(va,sz) for va,sz in f0 if 0<sz<=0x8000}
+    addr_mods=collections.defaultdict(set)
+    for va,mod in twin_mod.items():
+        for a in refs.get(va,()): addr_mods[a].add(mod)
+    marker={a:next(iter(ms)) for a,ms in addr_mods.items() if len(ms)==1}  # single-module globals
+    def datacat(va):
+        votes=collections.Counter(marker[a] for a in refs.get(va,()) if a in marker)
+        if not votes: return (None,None)
+        tot=sum(votes.values()); top,tc=votes.most_common(1)[0]
+        if tc==tot and tot>=3: return (top,'datacat-strict')
+        if tc/tot>=0.8: return (top,'datacat-majority')
+        return (None,None)
+
+    # ---- merge into confidence tiers (best available per function) ----
+    rows=[]
+    for va,sz in f0:
+        if va in twin_mod:
+            if va in twin_name: rows.append((va,twin_mod[va],twin_name[va],'twin-exact-name'))
+            else: rows.append((va,twin_mod[va],'','twin-module'))
+        else:
+            m,tier=datacat(va)
+            if m: rows.append((va,m,'',tier))
     rows.sort()
     out=os.path.join(ROOT,'config','attribution.csv')
     with open(out,'w',newline='') as f:
-        w=csv.writer(f); w.writerow(['va','module','ffnx_name','exact_twin'])
-        for va,mod,nm,ex in rows: w.writerow([f'0x{va:08x}',mod,nm,ex])
-    print(f"twin pairs: {len(pairs)}   attributed 1.00 functions: {len(rows)} -> {out}")
-    # ground-truth check
+        w=csv.writer(f); w.writerow(['va','module','ffnx_name','confidence'])
+        for va,mod,nm,tier in rows: w.writerow([f'0x{va:08x}',mod,nm,tier])
+    tiers=collections.Counter(t for *_,t in rows)
+    print(f"twin pairs: {len(pairs)}   attributed: {len(rows)}/{len(f0)} -> {out}")
+    print("by confidence tier:", dict(tiers))
+    print("by module:", dict(collections.Counter(m for _,m,_,_ in rows).most_common()))
+    # ground-truth check (30 hand-verified battle functions)
     gt=[int(r['va'],16) for r in csv.DictReader(open(os.path.join(ROOT,'config','functions.csv'))) if r['module']=='battle']
     amap={va:mod for va,mod,_,_ in rows}
     got=[(va,amap[va]) for va in gt if va in amap]
     wrong=[(f'0x{va:08x}',m) for va,m in got if m!='battle']
     print(f"battle ground truth: {len(got)}/{len(gt)} attributed, {len(got)-len(wrong)} correct, WRONG {len(wrong)}: {wrong}")
-    bym=collections.Counter(m for _,m,_,_ in rows)
-    print("by module:", dict(bym.most_common()))
 
 if __name__=='__main__': main()
