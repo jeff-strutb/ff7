@@ -87,6 +87,13 @@ seen so far was a source fact, not compiler residue.
   `short` return into a `char` field uses `al` directly; an `int` result
   added to a constant has no extension (`add eax, 0x800`).
 - `int / int` → `cdq; idiv`; `>> 12` on int → `sar`.
+- **Short arithmetic: compound vs plain.** `x -= 1` / `x += y` on a `short`
+  lvalue stays 16-bit: `mov cx,[x]; sub cx,1; mov [x],cx` (no extension). The
+  algebraically-equal `x = x - 1` int-promotes the read (`movsx ecx,[x]; sub
+  ecx,1`) and does **not** match. Both forms recompute an array index twice
+  (once for the read address, once for the write) — e.g. `a[g].f -= 1` loads
+  `g` in two separate `mov`s. `unsigned short -= 1` uses `xor ecx,ecx; mov cx`
+  (zero-extend) instead of the plain `mov cx`. Proven via probe 2026-09-06.
 
 ## Process
 
