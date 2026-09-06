@@ -57,6 +57,7 @@ void FUN_0041fa8c(); void FUN_00425527(); void FUN_005bccb2(); void FUN_00426809
 void FUN_0042792c(); void FUN_00687ad5(int); void FUN_00438ba6(int, int);
 void FUN_00670a45(int *); void FUN_005e37fd(int, int); void FUN_00427898(int); void FUN_00428890(S99f688 *);
 void FUN_00439010(int); void FUN_00438c80(int); void FUN_004285B0(SResGroup *);
+void FUN_005c01a0(int, int); int FUN_005bd3a6(int, int, int);
 void FUN_00425490(); void FUN_005bbea1(); void FUN_004268b1(); void FUN_00425c99(); void FUN_004250eb(); void FUN_0042730d();
 void FUN_00426ec8(); void FUN_00426761(); void FUN_00427721(); void FUN_00427626(); void FUN_004276a7(); void FUN_0042704e();
 void FUN_00425a1d();

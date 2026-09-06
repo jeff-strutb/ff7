@@ -1247,3 +1247,49 @@ void FUN_004285B0(SResGroup *p)
         FUN_00670a45(&p->f48);
     }
 }
+
+/* WHAT IT DOES: mark camera-shake active (g_be40dc) and flag the current effC slot g_be44a4 as
+ * pending (fm2 = -1). */
+/* @implements 0x004250EB ff7 FUN_004250eb */
+void FUN_004250eb(void)
+{
+    g_be40dc = 1;
+    g_effC[g_be44a4].fm2 = -1;
+}
+
+/* WHAT IT DOES: kick off a camera cue for the current effC slot -- queue event on f2, run the
+ * shake with f0, then retire the slot (fm2 = -1). */
+/* @implements 0x00425490 ff7 FUN_00425490 */
+void FUN_00425490(void)
+{
+    FUN_00430ca2(g_effC[g_be44a4].f2, g_bd2820, 0);
+    FUN_005c01a0(g_bd2820, g_effC[g_be44a4].f0);
+    g_effC[g_be44a4].fm2 = -1;
+}
+
+/* WHAT IT DOES: tick the current effC slot's f2 countdown; on reaching zero spawn the follow-up
+ * effect (g_bec990) and retire the slot, otherwise decrement. */
+/* @implements 0x00425527 ff7 FUN_00425527 */
+void FUN_00425527(void)
+{
+    if (g_effC[g_be44a4].f2 == 0) {
+        g_bec990 = FUN_005bd3a6(0xfa, 0xfa, 0xfa);
+        g_effC[g_be44a4].fm2 = -1;
+    } else {
+        g_effC[g_be44a4].f2 -= 1;
+    }
+}
+
+/* WHAT IT DOES: advance the effA slot g_bf7570 -- when its counter f0 hits zero retire it
+ * (fm4 = -1); otherwise nudge the target actor's y by f6 and decrement the counter. */
+/* @implements 0x00426761 ff7 FUN_00426761 */
+void FUN_00426761(void)
+{
+    if (g_effA[g_bf7570].f0 == 0) {
+        g_effA[g_bf7570].fm4 = -1;
+    } else {
+        *g_bf76a4 = g_effA[g_bf7570].f4;
+        g_actors[*g_bf76a4].pos.y += g_effA[g_bf7570].f6;
+        g_effA[g_bf7570].f0 -= 1;
+    }
+}
