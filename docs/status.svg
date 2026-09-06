@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="500" viewBox="0 0 820 500" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
+  <rect width="820" height="500" rx="10" fill="#0f1115"/>
+  <text x="32" y="44" fill="#f2f4f8" font-size="22" font-weight="700">Final Fantasy VII (PC) — decompilation status</text>
+  <text x="32" y="66" fill="#8b93a3" font-size="13">Snapshot 2026-09-06 · regenerate with tools/match_sweep.py + tools/twin_attribution.py · 10,617 functions, 3,843,584 B .text</text>
+
+  <!-- Section A: rebuilt -->
+  <text x="32" y="108" fill="#f2f4f8" font-size="16" font-weight="600">Rebuilt — byte-exact source</text>
+  <text x="32" y="128" fill="#8b93a3" font-size="12.5">C++ that compiles to identical bytes under VC5 SP3 /Od, verified against orig/ff7.exe</text>
+  <rect x="32" y="140" width="720" height="26" rx="5" fill="#1c2029" stroke="#2b3040"/>
+  <rect x="32" y="140" width="2.1" height="26" rx="1" fill="#37d17a"/>
+  <line x1="34" y1="140" x2="120" y2="120" stroke="#37d17a" stroke-width="1"/>
+  <text x="124" y="118" fill="#37d17a" font-size="12.5" font-weight="600">31 functions</text>
+  <text x="760" y="158" fill="#c8cedb" font-size="13" text-anchor="end" transform="translate(0,0)"> </text>
+  <text x="32" y="188" fill="#c8cedb" font-size="13"><tspan fill="#37d17a" font-weight="700">31</tspan> / 10,617 functions   ·   22,096 B   ·   <tspan fill="#37d17a" font-weight="700">0.575%</tspan> of .text   ·   all in src/battle/battle.cpp</text>
+
+  <!-- Section B: sorted -->
+  <text x="32" y="232" fill="#f2f4f8" font-size="16" font-weight="600">Sorted — module attribution (a queue for rebuilding, not rebuilt)</text>
+  <text x="32" y="252" fill="#8b93a3" font-size="12.5">1.00↔1.02 twin table + FFNx names + data-ownership categorization · zero-error on the 31 hand-verified</text>
+  <rect x="32" y="264" width="720" height="26" rx="5" fill="#1c2029" stroke="#2b3040"/>
+  <!-- tiers, cumulative from x=32 -->
+  <rect x="32"    y="264" width="23.1"  height="26" fill="#4f8cff"/>
+  <rect x="55.1"  y="264" width="8.0"   height="26" fill="#6fa2ff"/>
+  <rect x="63.1"  y="264" width="71.9"  height="26" fill="#c9a227"/>
+  <rect x="135.0" y="264" width="214.3" height="26" fill="#8a7bd8"/>
+  <rect x="32" y="264" width="317.4" height="26" rx="5" fill="none" stroke="#3a4050"/>
+  <text x="360" y="282" fill="#c8cedb" font-size="12.5">44% sorted</text>
+  <text x="32" y="312" fill="#c8cedb" font-size="13"><tspan fill="#f2f4f8" font-weight="700">4,679</tspan> / 10,617 functions sorted (44%) — 5,938 unsorted (mostly the anonymous trivial tail)</text>
+
+  <!-- tier legend -->
+  <g font-size="12">
+    <rect x="32" y="330" width="12" height="12" fill="#4f8cff"/><text x="50" y="340" fill="#c8cedb">twin-exact-name · 341 (real name + module)</text>
+    <rect x="300" y="330" width="12" height="12" fill="#6fa2ff"/><text x="318" y="340" fill="#c8cedb">twin-module · 118</text>
+    <rect x="32" y="350" width="12" height="12" fill="#c9a227"/><text x="50" y="360" fill="#c8cedb">datacat-strict · 1,060 (unanimous)</text>
+    <rect x="300" y="350" width="12" height="12" fill="#8a7bd8"/><text x="318" y="360" fill="#c8cedb">datacat-majority · 3,160 (≥80%)</text>
+  </g>
+
+  <!-- Section C: by module -->
+  <text x="32" y="398" fill="#f2f4f8" font-size="15" font-weight="600">Sorted functions by module</text>
+  <g font-size="11.5">
+    <!-- battle 2934 (max) scale: 300px = 2934 -->
+    <text x="92" y="420" fill="#c8cedb" text-anchor="end">battle</text><rect x="100" y="411" width="300" height="11" fill="#37d17a"/><text x="408" y="420" fill="#8b93a3">2,934</text>
+    <text x="92" y="436" fill="#c8cedb" text-anchor="end">field</text><rect x="100" y="427" width="50.2" height="11" fill="#4f8cff"/><text x="158" y="436" fill="#8b93a3">491</text>
+    <text x="92" y="452" fill="#c8cedb" text-anchor="end">menu</text><rect x="100" y="443" width="47.9" height="11" fill="#c9a227"/><text x="156" y="452" fill="#8b93a3">469</text>
+    <text x="92" y="468" fill="#c8cedb" text-anchor="end">world</text><rect x="100" y="459" width="42.2" height="11" fill="#8a7bd8"/><text x="150" y="468" fill="#8b93a3">413</text>
+    <text x="300" y="436" fill="#8b93a3">snobo 190 · chocobo 104 · highway 46 · coaster 18 · movie 14</text>
+  </g>
+
+  <text x="32" y="490" fill="#5f6675" font-size="11">Rebuild throughput is per-function (dozens/session); the trivial tail auto-matches at 99.8% but carries no signal to sort.</text>
+</svg>

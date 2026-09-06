@@ -26,23 +26,50 @@ source oracle. Full analysis: [docs/DECOMP_VIABILITY.md](docs/DECOMP_VIABILITY.m
 
 ## Status
 
-Snapshot 2026-09-05, from `tools/match_sweep.py` (regenerate; never trust a
-number in prose):
+Snapshot 2026-09-06, from `tools/match_sweep.py` and `config/attribution.csv`
+(regenerate; never trust a number in prose). Two distinct measures — **rebuilt**
+(source compiles to identical bytes) and **sorted** (which module a function
+belongs to, a prerequisite for rebuilding it, not the rebuild itself):
+
+### Rebuilt — byte-exact
 
 | | Functions | `.text` bytes | of 3,843,584 B |
 |---|--:|--:|--:|
-| Byte-exact (`@implements`, body + jump tables + consistent relocations) | **1** | **19,686** | **0.51 %** |
-| Mapped in `config/functions.csv` | 1 | 19,686 | |
-| Estimated total in `ff7.exe` | ~10,500 | 3,843,584 | |
+| Byte-exact (`@implements`: body + jump tables + consistent relocations) | **31** | **22,096** | **0.575 %** |
+| Tagged in `config/functions.csv` | 32 | | (1 in progress) |
+| Total in `ff7.exe` (Ghidra map) | 10,617 | 3,843,584 | |
 
-The one function is the largest in the binary, the battle actor
-animation-script interpreter (`src/battle/battle.cpp`, 0x41FB14, 114 opcodes,
-54 callees). It was the proof of concept: one decompiler draft, one
-transcription pass, fourteen five-second compile-and-score rounds to zero.
-Write-up: [docs/POC-0x41FB14.md](docs/POC-0x41FB14.md).
+All 31 are in `src/battle/battle.cpp`: the 0x41FB14 animation-script interpreter
+(the proof of concept, and the largest function in the binary — 114 opcodes,
+54 callees) plus 30 of its neighbourhood — state setters, predicates,
+queue/resource helpers, effect-slot lifecycle, a script operand reader. PoC
+write-up: [docs/POC-0x41FB14.md](docs/POC-0x41FB14.md).
 
-No image-level gate yet (one function cannot be linked into an image), no
-`.data` reproduction yet, no port code yet.
+### Sorted — module attribution
+
+`tools/twin_attribution.py` builds a 1.00↔1.02 structural twin table, transfers
+FFNx's named 1.02 addresses onto 1.00 functions, then categorises the rest by
+the module-owned globals they touch. Output `config/attribution.csv`:
+
+| Confidence tier | Functions | Gives |
+|---|--:|---|
+| `twin-exact-name` | 341 | real name + module |
+| `twin-module` | 118 | module (exact 1.02 twin) |
+| `datacat-strict` | 1,060 | module (unanimous data-ownership) |
+| `datacat-majority` | 3,160 | module (≥80 % data-ownership) |
+| **total sorted** | **4,679 (44 %)** | validated zero-error on the 31 hand-verified functions |
+
+By module: battle 2,934 · field 491 · menu 469 · world 413 · snobo 190 ·
+chocobo 104 · highway 46 · coaster 18 · movie 14.
+
+Sorting is a **queue, not finished work** — it says where each function goes
+once rebuilt. The trivial tail (stubs, thin wrappers) rebuilds automatically at
+99.8 % but carries no data signal to sort; the sorted functions carry behaviour
+but need per-function rebuilding. The two rarely coincide, so rebuild throughput
+is per-function (dozens/session), not bulk.
+
+Progress picture: [docs/status.svg](docs/status.svg). No image-level gate yet,
+no `.data` reproduction yet, no port code yet.
 
 ## What "byte-exact" means here
 
@@ -105,9 +132,10 @@ image. The modding ecosystem targets 1.02, but the decomp stays on **1.00**:
 1.02 is a full recompile (`.text` +41 KB, three months later) with every global
 relocated, so it is a *different* byte-exact target, not a better one — and
 matching against 1.00 loses nothing, since a matched function remaps onto 1.02
-mechanically. The 1.02 exe is kept in `reference/ff7102zx/` only as a diff
-artifact; never mix bytes from two builds. Full rationale and measurements:
-[docs/VERSIONS.md](docs/VERSIONS.md).
+mechanically. The 1.02 exe in `reference/ff7102zx/` is a reference artifact only
+(never a byte source): `tools/twin_attribution.py` aligns it to 1.00 to borrow
+the modding community's function names and modules (see Status → Sorted). Full
+rationale and measurements: [docs/VERSIONS.md](docs/VERSIONS.md).
 
 ### PlayStation disc — the source oracle
 
