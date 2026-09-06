@@ -1213,3 +1213,37 @@ void FUN_00428417(int a)
         FUN_0042798E();
     }
 }
+
+/* WHAT IT DOES: for the current effB slot g_be3a68, act on its bit index f4 -- if that bit is
+ * set in g_be44a0, run FUN_00439010(f4); otherwise if set in g_bee740, run FUN_00438c80(f4). */
+/* @implements 0x00425EAF ff7 FUN_00425EAF */
+void FUN_00425EAF(void)
+{
+    if (g_be44a0 & (1 << g_effB[g_be3a68].f4))
+        FUN_00439010(g_effB[g_be3a68].f4);
+    else if (g_bee740 & (1 << g_effB[g_be3a68].f4))
+        FUN_00438c80(g_effB[g_be3a68].f4);
+}
+
+/* WHAT IT DOES: if p is non-null, release its fifteen resource handles at 0x10..0x48. */
+/* @implements 0x004285B0 ff7 FUN_004285B0 */
+void FUN_004285B0(SResGroup *p)
+{
+    if (p != 0) {
+        FUN_00670a45(&p->f10);
+        FUN_00670a45(&p->f14);
+        FUN_00670a45(&p->f18);
+        FUN_00670a45(&p->f1c);
+        FUN_00670a45(&p->f20);
+        FUN_00670a45(&p->f24);
+        FUN_00670a45(&p->f28);
+        FUN_00670a45(&p->f2c);
+        FUN_00670a45(&p->f30);
+        FUN_00670a45(&p->f34);
+        FUN_00670a45(&p->f38);
+        FUN_00670a45(&p->f3c);
+        FUN_00670a45(&p->f40);
+        FUN_00670a45(&p->f44);
+        FUN_00670a45(&p->f48);
+    }
+}

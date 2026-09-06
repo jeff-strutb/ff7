@@ -87,6 +87,7 @@ struct UnitData { u8 _00[0x24]; u32 f24[17]; int f68[74]; };
 struct Model { u8 _0[0x411]; u8 f411; };
 struct Surface { u8 _0[0x8c]; int f8c; };
 struct Device { u8 _0[0x54]; int (*f54)(u32, int, u32, int, Surface *); };
+struct SResGroup { u8 _0[0x10]; int f10, f14, f18, f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40, f44, f48; }; /* 0x428590 caller */
 struct S99f688 { int f0; u8 _4[0xc]; int f10; int f14; int f18; int f1c; int f20; int f24; };  /* *0x99f688 */
 struct ScriptCtx {            /* *0x8f42ac */
     s8 active;                /* +0 */
