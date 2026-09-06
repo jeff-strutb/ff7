@@ -25,7 +25,27 @@ coverage counts; do not trust a number in prose.
   frame_order; `-=` compound stays 16-bit, `=x-1` promotes -- see IDIOMS-OD).
 - Toolchain: symlinked from `../brally` (`tools/wine`, `tools/msvc5sp3`,
   `.venv`). `tools/match_sweep.py` compiles with `/Od /W3 /I include`.
-- Reference: 1.00 from the install CD. 1.02 not on hand.
+- Reference: 1.00 from the install CD (`orig/ff7.exe`). **1.02 IS on hand** at
+  `reference/ff7102zx/ff7.exe` (gitignored) -- used for the twin table below.
+
+## Module attribution (SOLVED for named functions, 2026-09-06)
+
+`tools/twin_attribution.py` -> `config/attribution.csv`: 459 1.00 functions with a
+correct source module (354 exact-twin, 341 with a real FFNx name), **zero-error**
+on the 30-function battle ground truth. Method: structural 1.00<->1.02 twin table
+(masked-fingerprint match: zero abs-address + e8/e9 operands; then delta-guided
+densify, 1972 pairs) transfers FFNx's named/moduled 1.02 addresses (vendored in
+`config/ffnx_1.02_names.csv` from FFNx src/ff7.h) onto 1.00 functions.
+- Coverage is bounded by what FFNx named (the meaty functions per module: battle
+  210, world 82, menu 76, field 55, chocobo 20, ...), NOT the anonymous leaf tail.
+- **Failed approaches (do not retry):** internal-signal attribution (anchor +
+  call-graph + adjacency) reaches 84% coverage but is confidently WRONG -- it
+  mislabeled 15/30 battle functions as render.cpp. Only __FILE__ self-refs
+  (~1010 anchors) and the twin+FFNx map are trustworthy.
+- Auto-transcriber PoC: 5 mechanical /Od pattern classes (stubs,
+  const/global/param returns, pure passthrough wrappers) match 467/468 = 99.8%
+  generate-and-verify -- but these leaf functions are ~unattributable (11/468
+  overlap the map), so bulk-landing them cleanly is blocked on naming, not matching.
 
 ## Largest-function campaign (started 2026-09-06)
 
