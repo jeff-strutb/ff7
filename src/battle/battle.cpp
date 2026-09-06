@@ -1359,3 +1359,17 @@ void FUN_00426809(void)
         g_effA[g_bf7570].f0 -= 1;
     }
 }
+
+/* WHAT IT DOES: read a little-endian 16-bit operand from actor idx's script at its program
+ * counter, advancing pc by two. Returns (script[pc+1] << 8) | script[pc]. */
+/* @implements 0x00424ECF ff7 FUN_00424ecf */
+short FUN_00424ecf(short idx, u8 *script)
+{
+    int lo;
+    int hi;
+    lo = script[g_actors[idx].pc];
+    g_actors[idx].pc++;
+    hi = script[g_actors[idx].pc];
+    g_actors[idx].pc++;
+    return (short)((hi << 8) + lo);
+}
