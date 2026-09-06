@@ -8,10 +8,9 @@ A bit-exact decompilation of the 1998 Windows release of **Final Fantasy VII**
 (`ff7.exe` 1.00, Eidos/Square), held to the MAME standard: the C++ source is
 the single source of truth and must compile to **byte-identical output** under
 the original compiler (Visual C++ 5.0 SP3, `/Od`), while the same source is
-meant to cross-compile to modern platforms. One tree, two build targets — the
-same model as the [Boss Rally decomp](../brally), whose tooling and rules this
-repo inherits. Progress is measured only in byte-identical functions;
-playability is a consequence, never a reason to reorder work.
+meant to cross-compile to modern platforms. One tree, two build targets.
+Progress is measured only in byte-identical functions; playability is a
+consequence, never a reason to reorder work.
 
 ## Why this binary is a good target
 
@@ -72,8 +71,70 @@ the tag and lives in the module the original source path puts it in.
     tools/                   match_sweep.py, score.py / score2.py, c1hash.py, GhidraOne.java, analysis/
     docs/                    viability analysis, learnings, idiom dictionary, per-function notes, MEMORY.md
     ports/                   derived platform layers, NOT byte-matched (empty)
-    reference/, orig/        the retail media and the binaries extracted from it (gitignored, you supply)
+    reference/, orig/        the retail media and toolchain installers, and the binaries extracted from them
+                             (both gitignored, you supply — see below)
     build/                   objects, extracted reference bytes, report.csv (gitignored)
+
+## The `reference/` folder — media you supply
+
+Everything under `reference/` and `orig/` is copyrighted Square/Microsoft
+material and is **gitignored**; each developer supplies it from their own
+retail copies and installer media. `setup.sh` reads it and populates `orig/`.
+MD5s below are the images and binaries this repo's match counts were made
+against — verify yours match before trusting a sweep.
+
+### PC retail image (`reference/FF7INSTALL.iso`) — the decomp target
+
+US retail install CD image.
+
+| File | MD5 |
+|---|---|
+| `reference/FF7INSTALL.iso` (the CD image) | `a38f7d7db1579126b6de2a6596a92bbc` |
+
+`setup.sh` extracts four binaries from it into `orig/` (gitignored):
+
+| Extracted binary | MD5 | Role |
+|---|---|---|
+| `orig/ff7.exe` | `e1a6875b37540d616d34f14102d9c2fc` | **1.00 — the decomp target** |
+| `orig/FF7Config.exe` | `aaece5345aa1cf66449e36e0cbc3c480` | launcher/config |
+| `orig/cdcheck.exe` | `8568e018a88f71b9c650f12e9630f78f` | CD check stub |
+| `orig/ff7dll.dll` | `ef6a2779991df6aa11f4672e633feab6` | support DLL |
+
+`setup.sh` verifies `orig/ff7.exe` against `e1a6875b…` and warns on any other
+image. The modding ecosystem targets 1.02; keep this repo on 1.00 — never mix
+bytes from two builds.
+
+### PlayStation disc — the source oracle
+
+The public PlayStation decomp of the same game is used as a source oracle
+(names, structure, algorithms) — never as a byte source. Disc 1 lives in
+`reference/`:
+
+| File | MD5 |
+|---|---|
+| `reference/Final Fantasy VII (USA) (Disc 1)/…(Disc 1).bin` | `cce4e76d020b47847fe8e2f81ff613db` |
+| `…(Disc 1).cue` | (MODE2/2352, single track) |
+
+### Toolchain installers (`reference/msvc/`)
+
+The compiler that produced `ff7.exe` is **Visual C++ 5.0 SP3** (linker 5.10);
+matching happens only against that build. The installer media staged here:
+
+| Path in `reference/msvc/` | What it is |
+|---|---|
+| `VCPP-5.00.iso` | **Visual C++ 5.0 base — the matching compiler** |
+| `sp3/` (`vssp3_1.exe` + `vssp3_2..9.cab`), `vs97sp3.zip` | **Visual Studio 97 / VC++ 5.0 Service Pack 3** — applied on top of 5.0 to get the SP3 compiler used for matching |
+| `Microsoft Visual C++ 4.0 (4.00.5001) (alt).7z` | VC++ 4.0 — kept as a candidate compiler |
+| `Microsoft Visual C++ 4.1.7z` | VC++ 4.1 |
+| `Microsoft Visual CPP 4.1 Professional (ISO).7z` | VC++ 4.1 Professional |
+| `Microsoft Visual C++ 4.2 Enterprise Edition (ISO).7z` | VC++ 4.2 Enterprise |
+| `vs6.iso` | Visual Studio 6 |
+
+The 4.x and VS6 media are kept for compiler triage: if a divergence ever
+turns out to be a code-generation difference rather than a source fact, the
+neighbouring toolchains let us confirm which compiler and service pack the
+retail build actually used. The working toolchain (Wine + the VC5 SP3
+compiler) is staged under `tools/` by `setup.sh` — see below.
 
 ## Building and setup
 
@@ -82,12 +143,21 @@ sh setup.sh                              # extract orig/ from reference/FF7INSTA
 .venv/bin/python tools/match_sweep.py    # compile + diff every tagged function -> build/match/report.csv
 ```
 
-You supply (none tracked): `reference/FF7INSTALL.iso` (US install CD;
-`ff7.exe` 1.00, MD5 `e1a6875b37540d616d34f14102d9c2fc`) and optionally the
-PlayStation disc 1 image in `reference/` for the source oracle. The toolchain
-(Wine, Visual C++ 5.0 SP3) is staged inside `tools/` by `setup.sh`, by
-symlink from the Boss Rally repo when it is checked out beside this one.
-Rosetta 2 on Apple Silicon.
+`setup.sh` is idempotent and stages everything from this repo's own
+`reference/` — no dependency on any other repo. It extracts `orig/` from
+`reference/FF7INSTALL.iso`, downloads a pinned, checksummed Wine into
+`tools/wine`, extracts the Visual C++ 5.0 compiler out of
+`reference/msvc/VCPP-5.00.iso` into `tools/msvc5sp3` (bin/include/lib), and
+creates the `.venv` (capstone; the scorers disassemble). Rosetta 2 on Apple
+Silicon. Compile only through `tools/wine.sh`.
+
+The compile-and-diff sweep only compiles, and the SP3 compiler passes are
+byte-identical to base 5.0, so the base ISO is all the sweep needs. The SP3
+**linker** (5.10, the one that stamped `ff7.exe`) matters only once
+whole-image linking is gated — not yet. When a `.cab` extractor (`cabextract`
+or `7z`) is installed, `setup.sh` also stages that linker from
+`reference/msvc/sp3/` into `tools/msvc5sp3/bin-sp3`; without one it prints a
+note and skips it.
 
 Matching one function: extract its bytes (`tools/extract_ref.py` after adding
 it to `config/functions.csv`), draft with Ghidra (`tools/GhidraOne.java`),
