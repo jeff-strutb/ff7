@@ -1293,3 +1293,69 @@ void FUN_00426761(void)
         g_effA[g_bf7570].f0 -= 1;
     }
 }
+
+/* WHAT IT DOES: tick effC slot g_be44a4; at zero retire the slot and run FUN_00430c2f, else count down. */
+/* @implements 0x00427A61 ff7 FUN_00427A61 */
+void FUN_00427A61(void)
+{
+    if (g_effC[g_be44a4].f2 == 0) {
+        g_effC[g_be44a4].fm2 = -1;
+        FUN_00430c2f();
+    } else {
+        g_effC[g_be44a4].f2 -= 1;
+    }
+}
+
+/* WHAT IT DOES: tick effC slot; at zero, unless g_be40e0 is set, fire FUN_00427b92 with f4's low
+ * byte and retire the slot; otherwise count down. */
+/* @implements 0x00427721 ff7 FUN_00427721 */
+void FUN_00427721(void)
+{
+    if (g_effC[g_be44a4].f2 == 0) {
+        if (g_be40e0 == 0) {
+            FUN_00427b92((char)g_effC[g_be44a4].f4);
+            g_effC[g_be44a4].fm2 = -1;
+        }
+    } else {
+        g_effC[g_be44a4].f2 -= 1;
+    }
+}
+
+/* WHAT IT DOES: tick effC slot; at zero queue a camera event for f4 and retire the slot, else count down. */
+/* @implements 0x004276A7 ff7 FUN_004276A7 */
+void FUN_004276A7(void)
+{
+    if (g_effC[g_be44a4].f2 == 0) {
+        FUN_00430ca2(g_effC[g_be44a4].f4, g_bd2820, 0);
+        g_effC[g_be44a4].fm2 = -1;
+    } else {
+        g_effC[g_be44a4].f2 -= 1;
+    }
+}
+
+/* WHAT IT DOES: tick effC slot; at zero dispatch action f6/f4 via FUN_00438ba6 and retire the slot,
+ * else count down. */
+/* @implements 0x00427626 ff7 FUN_00427626 */
+void FUN_00427626(void)
+{
+    if (g_effC[g_be44a4].f2 == 0) {
+        FUN_00438ba6(g_effC[g_be44a4].f6, g_effC[g_be44a4].f4);
+        g_effC[g_be44a4].fm2 = -1;
+    } else {
+        g_effC[g_be44a4].f2 -= 1;
+    }
+}
+
+/* WHAT IT DOES: advance effA slot g_bf7570's rotation axis -- publish target to *g_bf76a4, and while
+ * the counter f0 is nonzero nudge the target actor's rot by fa and decrement; at zero retire (fm4=-1). */
+/* @implements 0x00426809 ff7 FUN_00426809 */
+void FUN_00426809(void)
+{
+    *g_bf76a4 = g_effA[g_bf7570].f4;
+    if (g_effA[g_bf7570].f0 == 0) {
+        g_effA[g_bf7570].fm4 = -1;
+    } else {
+        g_actors[*g_bf76a4].pos.rot += g_effA[g_bf7570].fa;
+        g_effA[g_bf7570].f0 -= 1;
+    }
+}
