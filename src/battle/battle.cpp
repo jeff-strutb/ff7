@@ -1182,3 +1182,34 @@ void FUN_004254EF(int a1, short a2)
     FUN_005be960(a1, 1, 1);
     FUN_00438ba6(g_bee490, 0x2c);
 }
+
+/* WHAT IT DOES: if p is non-null, release its six resource handles at 0x10..0x24. */
+/* @implements 0x00428890 ff7 FUN_00428890 */
+void FUN_00428890(S99f688 *p)
+{
+    if (p != 0) {
+        FUN_00670a45(&p->f10);
+        FUN_00670a45(&p->f14);
+        FUN_00670a45(&p->f18);
+        FUN_00670a45(&p->f1c);
+        FUN_00670a45(&p->f20);
+        FUN_00670a45(&p->f24);
+    }
+}
+
+/* WHAT IT DOES: tear down a battle resource -- when a is the sentinel 0x439970, free the
+ * g_99f688 record and detach its two model slots (6,7); then run the per-item teardown and
+ * pop one queued item. */
+/* @implements 0x00428417 ff7 FUN_00428417 */
+void FUN_00428417(int a)
+{
+    if (a != 0) {
+        if (a == 0x439970) {
+            FUN_00428890(g_99f688);
+            FUN_005e37fd(6, g_99f688->f0);
+            FUN_005e37fd(7, g_99f688->f0);
+        }
+        FUN_00427898(a);
+        FUN_0042798E();
+    }
+}

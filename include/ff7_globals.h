@@ -29,6 +29,7 @@ extern int g_99f34c;
 extern char g_99e890[];
 extern u16 g_99f090[];
 extern int g_99f5bc;
+extern S99f688 *g_99f688;
 extern u8 g_99f5a8;
 extern u8 g_99f5ac;
 extern u8 g_99f5b0;

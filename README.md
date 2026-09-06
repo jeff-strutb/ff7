@@ -101,8 +101,13 @@ US retail install CD image.
 | `orig/ff7dll.dll` | `ef6a2779991df6aa11f4672e633feab6` | support DLL |
 
 `setup.sh` verifies `orig/ff7.exe` against `e1a6875b…` and warns on any other
-image. The modding ecosystem targets 1.02; keep this repo on 1.00 — never mix
-bytes from two builds.
+image. The modding ecosystem targets 1.02, but the decomp stays on **1.00**:
+1.02 is a full recompile (`.text` +41 KB, three months later) with every global
+relocated, so it is a *different* byte-exact target, not a better one — and
+matching against 1.00 loses nothing, since a matched function remaps onto 1.02
+mechanically. The 1.02 exe is kept in `reference/ff7102zx/` only as a diff
+artifact; never mix bytes from two builds. Full rationale and measurements:
+[docs/VERSIONS.md](docs/VERSIONS.md).
 
 ### PlayStation disc — the source oracle
 
