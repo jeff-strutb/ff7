@@ -75,9 +75,11 @@ struct BattleUnit {           /* stride 0x74; base 0xbe3a70 */
     u8 _3e[0x36];
 };
 struct Ent16 { s8 f0; s8 f1; u8 _2[6]; u32 f8; u8 _c[4]; };                       /* 0x999ea4 */
-struct Eff20a { s16 f0; s16 f2; s16 f4; s16 f6; s16 f8; s16 fa; u8 _c[0x14]; };   /* 0xbe4524 */
-struct Eff20b { s16 f0; s16 f2; s16 f4; s16 f6; u8 _8[2]; s16 fa; u8 _c[9]; s8 f15; u8 _16[0xa]; }; /* 0xbecdcc */
-struct Eff20c { u16 f0; s16 f2; s16 f4; s16 f6; u8 _8[6]; u32 fe; u8 _12[4]; u8 f16; u8 _17[9]; }; /* 0xbeda52 */
+/* eff arrays: true base is 4 (effA/effB) or 2 (effC) bytes before the historical base; f0 kept at
+   its original address so existing g_eff*[i].f0.. accesses are byte-identical. Leading fields fm4/fm2. */
+struct Eff20a { s16 fm4; s16 fm2; s16 f0; s16 f2; s16 f4; s16 f6; s16 f8; s16 fa; u8 _c[0x10]; }; /* base 0xbe4520; f0 @+4 = 0xbe4524 */
+struct Eff20b { s16 fm4; s16 fm2; s16 f0; s16 f2; s16 f4; s16 f6; u8 _8[2]; s16 fa; u8 _c[9]; s8 f15; u8 _16[6]; }; /* base 0xbecdc8; f0 @+4 = 0xbecdcc */
+struct Eff20c { s16 fm2; u16 f0; s16 f2; s16 f4; s16 f6; u8 _8[6]; u32 fe; u8 _12[4]; u8 f16; u8 _17[7]; }; /* base 0xbeda50; f0 @+2 = 0xbeda52 */
 struct Slot12 { s16 f0; u8 _2[0xa]; };                                             /* 0xbe3704, index idx-4 */
 struct Tab12 { s16 f0; s16 f2; u8 _4[4]; s16 f8; s8 fa; u8 _b; };                 /* 0xbe40f0 */
 struct Pos6 { s16 x, y, z; };                                                      /* 0xbee750 */

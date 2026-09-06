@@ -8,9 +8,9 @@
 extern BattleActor g_actors[];        /* 0xbd2828 */
 extern BattleUnit g_units[];          /* 0xbe3a70 */
 extern Ent16 g_ents[];                /* 0x999ea4 */
-extern Eff20a g_effA[];               /* 0xbe4524 */
-extern Eff20b g_effB[];               /* 0xbecdcc */
-extern Eff20c g_effC[];               /* 0xbeda52 */
+extern Eff20a g_effA[];               /* 0xbe4520 (base; f0 @0xbe4524) */
+extern Eff20b g_effB[];               /* 0xbecdc8 (base; f0 @0xbecdcc) */
+extern Eff20c g_effC[];               /* 0xbeda50 (base; f0 @0xbeda52) */
 extern Slot12 g_slot12[];             /* 0xbe3704 */
 extern Tab12 g_tab12[];               /* 0xbe40f0 */
 extern Pos6 g_pos6[];                 /* 0xbee750 */
