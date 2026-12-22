@@ -1,206 +1,322 @@
-# Final Fantasy VII (PC, 1998) — bit-exact decompilation
+# Final Fantasy VII: bit-exact decompilation
 
-Jeffrey Wilbur (StrutB)
+## Bring your classic game to a new generation
 
-## Project purpose
+**Jeffrey Wilbur, Strut B, LLC** ·
+[retro@strutb.com](mailto:retro@strutb.com)
 
-A bit-exact decompilation of the 1998 Windows release of **Final Fantasy VII**
-(`ff7.exe` 1.00, Eidos/Square), held to the MAME standard: the C++ source is
-the single source of truth and must compile to **byte-identical output** under
-the original compiler (Visual C++ 5.0 SP3, `/Od`), while the same source is
-meant to cross-compile to modern platforms. One tree, two build targets.
-Progress is measured only in byte-identical functions; playability is a
-consequence, never a reason to reorder work.
+If you hold the rights to a classic game, I would love to help it live
+again. This repository shows the ground such a return is built on: I take
+a shipped game back to readable, commented source that, fed to the compiler
+the game was made with, gives back the original's own machine code. From
+there that source can run natively on today's hardware, with no emulation of
+any processor, as my Aladdin, Stunt Race FX and Top Gear Rally remasters do,
+all without losing the game your players remember.
 
-## Why this binary is a good target
+- **Preserve** it: source you own and can read, maintain and build on,
+  recovered from the code that shipped, checked against the original at
+  every step.
+- **Remaster** it: modern frame rates, screens and controls, on the
+  platforms your audience plays on today, with the feel of the original
+  intact.
+- **Reach new players**, and give your longtime fans the version they
+  always pictured.
 
-`ff7.exe` shipped **unoptimised**: 96.4 % of its 3.84 MB `.text` is `/Od`
-code (frame pointers, memory-resident locals, one statement at a time). The
-register-allocation and scheduling walls that dominate an `/O2` decomp do not
-exist here; every divergence so far has been a source-level fact (branch
-sense, signedness, compound-assignment form, statement order). The source
-tree layout survives in the binary (100 `.cpp` paths through the tracking
-allocator's `__FILE__` arguments), the compiler is identified (linker 5.10 =
-VC5 SP3) and staged, and the PlayStation decomp of the same game is a public
-source oracle. Full analysis: [docs/DECOMP_VIABILITY.md](docs/DECOMP_VIABILITY.md).
+If you have a game you would like to see again, write to me at
+[retro@strutb.com](mailto:retro@strutb.com).
 
-## Status
+## Final Fantasy VII
 
-Snapshot 2026-09-06, from `tools/match_sweep.py` and `config/attribution.csv`
-(regenerate; never trust a number in prose). Two distinct measures — **rebuilt**
-(source compiles to identical bytes) and **sorted** (which module a function
-belongs to, a prerequisite for rebuilding it, not the rebuild itself):
+**Started September 5, 2026; under way.** The 1998 Windows release of *Final
+Fantasy VII* (`ff7.exe` 1.00) is decompiled to C++, one file for each source
+file of the original as far as those are known. Most of the game's code is
+byte exact already ([Current Status](#current-status)). What is left:
 
-### Rebuilt — byte-exact
+- **The functions that are not exact yet.** They are written and tagged
+  `@draft`, or still stand as `@todo` with the reason.
+- **Names and headers.** Most functions, globals and record fields still carry
+  a placeholder that says only where they lie, and most functions have no
+  header yet. That is the whole of M2.
 
-| | Functions | `.text` bytes | of 3,843,584 B |
-|---|--:|--:|--:|
-| Byte-exact (`@implements`: body + jump tables + consistent relocations) | **31** | **22,096** | **0.575 %** |
-| Tagged in `config/functions.csv` | 32 | | (1 in progress) |
-| Total in `ff7.exe` (Ghidra map) | 10,617 | 3,843,584 | |
+It is done when every function of the game's own code is byte exact, named and
+documented, code nothing reaches included ([the standard](docs/STANDARD.md)).
 
-All 31 are in `src/battle/battle.cpp`: the 0x41FB14 animation-script interpreter
-(the proof of concept, and the largest function in the binary — 114 opcodes,
-54 callees) plus 30 of its neighbourhood — state setters, predicates,
-queue/resource helpers, effect-slot lifecycle, a script operand reader. PoC
-write-up: [docs/POC-0x41FB14.md](docs/POC-0x41FB14.md).
+## License, and no claim to the game
 
-### Sorted — module attribution
+**I claim no ownership whatsoever of the decompiled source code.**
+*Final Fantasy VII*, its code and its assets belong to their rights holders.
+The C++ in this repository is a reconstruction of their work, recovered so
+that it compiles back to the original bytes. It is not mine to own, license or
+give away, and nothing here says otherwise. No game data ships in this
+repository: every build starts from your own copy of the game.
 
-`tools/twin_attribution.py` builds a 1.00↔1.02 structural twin table, transfers
-FFNx's named 1.02 addresses onto 1.00 functions, then categorises the rest by
-the module-owned globals they touch. Output `config/attribution.csv`:
+This project exists for preservation and for love of this game, so that the
+*Final Fantasy VII* Square made, in the form it reached the PC in 1998, can
+still be read, studied, built and played long after the discs and the systems
+it shipped for are gone.
 
-| Confidence tier | Functions | Gives |
+The work that is my own (the tools) is dedicated to the public domain under
+[CC0 1.0 Universal](LICENSE). Anyone may use it for any purpose, with no
+permission or credit needed.
+
+**Why CC0.** A preservation project should claim as little as possible. CC0
+asserts nothing over the reconstructed game, and it gives everything that is
+mine to the public domain, with a fallback licence for countries where
+copyright cannot be waived outright. That fallback is why CC0 was chosen over
+the Unlicense, which has the same intent but no fallback.
+
+## The Decompilation Standard
+
+The purpose of a decompilation, as opposed to a recompilation, is
+preservation: recovering the game itself, as written, in a form that outlives
+the original hardware and media. Playability and portability are welcome side
+effects, not the direct goal. With a bit-exact decompilation, every function,
+built with the original compiler, must reproduce the original machine code
+byte for byte. A bit-exact match is 100% reliability that the source is
+accurate to the original, ensuring preservation for future generations.
+
+This game was compiled from C++, and its compiler is known: Visual C++ 5.0
+with Service Pack 3, the game's own code with `/Od`, which optimises nothing.
+So byte exact is what every function aims for, and there is no second tier: a
+function that is written but not exact is counted apart and never as done.
+
+## Project Purpose
+
+A bit-exact decompilation of **Final Fantasy VII** (PC, 1998), held to the MAME
+standard: the C++ source is the single source of truth and must compile to
+**byte-identical output** under the original compiler, while the same source is
+meant to cross-compile to modern platforms. Progress is measured only in
+byte-identical code; playability is a consequence, never a reason to reorder
+the work.
+
+## Game background
+
+Square made *Final Fantasy VII* for the PlayStation in 1997. The Windows
+version, published by Eidos, followed in 1998. It is the same game on another
+engine library: the field, the battles, the world map, the menus and the
+minigames, over a layer for DirectX and a software renderer.
+
+Three things make this program a good one to decompile:
+
+- **It shipped unoptimised.** 96.4% of its code section is `/Od` code: every
+  local in memory, one statement at a time. Where the source is right, the
+  bytes are right.
+- **Its source tree is still visible.** The memory routines were given the
+  file and line of every caller, so about a hundred of the original's paths
+  survive in the program (`C:\FF7\Src\Battle\Battle.cpp`).
+- **It is not packed or encrypted.**
+
+The full analysis is in [docs/DECOMP_VIABILITY.md](docs/DECOMP_VIABILITY.md).
+
+### Memory map
+
+| Where it runs | Size | What |
 |---|--:|---|
-| `twin-exact-name` | 341 | real name + module |
-| `twin-module` | 118 | module (exact 1.02 twin) |
-| `datacat-strict` | 1,060 | module (unanimous data-ownership) |
-| `datacat-majority` | 3,160 | module (≥80 % data-ownership) |
-| **total sorted** | **4,679 (44 %)** | validated zero-error on the 31 hand-verified functions |
+| `00401000` | 3,843,584 B | Code: the game, its engine library, and the C runtime |
+| `007AC000` | 13,824 B | Import tables |
+| `007B0000` | 1,959,424 B | Data with a value: tables, strings, constants |
+| after it | 5,979,164 B | Data without one, cleared at the start |
+| `00F43000` | 2,560 B | The icon |
 
-By module: battle 2,934 · field 491 · menu 469 · world 413 · snobo 190 ·
-chocobo 104 · highway 46 · coaster 18 · movie 14.
+The C runtime (Service Pack 3's `LIBCMT.LIB`) lies in two places of the code
+section and is reproduced by linking it, not decompiled
+([docs/DENOMINATOR.md](docs/DENOMINATOR.md)).
 
-Sorting is a **queue, not finished work** — it says where each function goes
-once rebuilt. The trivial tail (stubs, thin wrappers) rebuilds automatically at
-99.8 % but carries no data signal to sort; the sorted functions carry behaviour
-but need per-function rebuilding. The two rarely coincide, so rebuild throughput
-is per-function (dozens/session), not bulk.
+## Two decompilations, one game
 
-Progress picture: [docs/status.svg](docs/status.svg). No image-level gate yet,
-no `.data` reproduction yet, no port code yet.
+My cartridge games are decompiled twice, as assembly and as C. This game was
+compiled from C++, so the right C++ fed to the original compiler gives back the
+original bytes, and one source carries both proofs:
 
-## What "byte-exact" means here
+- **C++, byte exact.** This tree. It says what the game does, and it compiles
+  to the game's own code.
+- **Assembly.** There is no assembly tree here. Where the two could disagree,
+  the program itself is right, and `tools/grade.py` compares against it
+  directly. A few routines of the original were written in assembly by hand
+  (parts of the software renderer, the matrix code and the memory fills).
+  Those are written as C++ that does the same, stay `@draft`, and do not count.
 
-`tools/match_sweep.py` compiles each tagged translation unit with the staged
-VC5 SP3 (`/Od /W3`, under Wine) and compares each `@implements` function
-against bytes extracted from `orig/ff7.exe`:
+The PlayStation game is a sister, not a source of bytes: its public
+decompilation helps with names and structure, never with code.
 
-1. the function body is identical except inside relocations (absolute
-   addresses of globals, tables and callees, `call` displacements), and
-2. every relocation site of every symbol implies the **same** original
-   address (`original dword − addend`, or the call target), so callee entry
-   points, global addresses and struct field offsets are checked, not masked
-   away, and
-3. the jump tables the compiler emits after the function match too.
+## Timing: behaviour exact
 
-An `@implements` tag is a hard claim that all three hold. A function is not
-done until it also says **what it does** in a `WHAT IT DOES:` comment above
-the tag and lives in the module the original source path puts it in.
+**Byte exact settles timing too.** Where a function is byte exact the compiler
+gives back the very same instructions, so it takes the time the original took
+on the same machine. A function that is not exact yet makes no such claim, and
+no claim of behaviour is made for it either: only byte-exact code is counted.
 
-## Layout
+## Current Status
 
-    src/<module>/            byte-matched game code, one directory per original source module
-                             (battle, field, wm, menu, minigames, lib/...)
-    include/                 shared types (ff7_types.h), globals (ff7_globals.h), prototypes per module
-    config/                  functions.csv (va,size,name,end,module), binaries.csv (per-binary build spec)
-    tools/                   match_sweep.py, score.py / score2.py, c1hash.py, GhidraOne.java, analysis/
-    docs/                    viability analysis, learnings, idiom dictionary, per-function notes, MEMORY.md
-    ports/                   derived platform layers, NOT byte-matched (empty)
-    reference/, orig/        the retail media and toolchain installers, and the binaries extracted from them
-                             (both gitignored, you supply — see below)
-    build/                   objects, extracted reference bytes, report.csv (gitignored)
+**M1** is the code in functions that are byte exact. **M2** is the code in
+functions that are byte exact, fully named and documented. Both are measured in
+bytes, never in functions, over every code byte of the game; the C runtime is
+not in the count. The numbers and pictures below are a snapshot of December 22,
+2026; regenerate them in one step with `python3 tools/progress.py`: do not
+hand-edit them.
 
-## The `reference/` folder — media you supply
+<!-- progress:start -->
+**M1 87.3%, M2 0.0%** of 3,748,674 B of the game's code, code nothing reaches included.
 
-Everything under `reference/` and `orig/` is copyrighted Square/Microsoft
-material and is **gitignored**; each developer supplies it from their own
-retail copies and installer media. `setup.sh` reads it and populates `orig/`.
-MD5s below are the images and binaries this repo's match counts were made
-against — verify yours match before trusting a sweep.
-
-### PC retail image (`reference/FF7INSTALL.iso`) — the decomp target
-
-US retail install CD image.
-
-| File | MD5 |
-|---|---|
-| `reference/FF7INSTALL.iso` (the CD image) | `a38f7d7db1579126b6de2a6596a92bbc` |
-
-`setup.sh` extracts four binaries from it into `orig/` (gitignored):
-
-| Extracted binary | MD5 | Role |
-|---|---|---|
-| `orig/ff7.exe` | `e1a6875b37540d616d34f14102d9c2fc` | **1.00 — the decomp target** |
-| `orig/FF7Config.exe` | `aaece5345aa1cf66449e36e0cbc3c480` | launcher/config |
-| `orig/cdcheck.exe` | `8568e018a88f71b9c650f12e9630f78f` | CD check stub |
-| `orig/ff7dll.dll` | `ef6a2779991df6aa11f4672e633feab6` | support DLL |
-
-`setup.sh` verifies `orig/ff7.exe` against `e1a6875b…` and warns on any other
-image. The modding ecosystem targets 1.02, but the decomp stays on **1.00**:
-1.02 is a full recompile (`.text` +41 KB, three months later) with every global
-relocated, so it is a *different* byte-exact target, not a better one — and
-matching against 1.00 loses nothing, since a matched function remaps onto 1.02
-mechanically. The 1.02 exe in `reference/ff7102zx/` is a reference artifact only
-(never a byte source): `tools/twin_attribution.py` aligns it to 1.00 to borrow
-the modding community's function names and modules (see Status → Sorted). Full
-rationale and measurements: [docs/VERSIONS.md](docs/VERSIONS.md).
-
-### PlayStation disc — the source oracle
-
-The public PlayStation decomp of the same game is used as a source oracle
-(names, structure, algorithms) — never as a byte source. Disc 1 lives in
-`reference/`:
-
-| File | MD5 |
-|---|---|
-| `reference/Final Fantasy VII (USA) (Disc 1)/…(Disc 1).bin` | `cce4e76d020b47847fe8e2f81ff613db` |
-| `…(Disc 1).cue` | (MODE2/2352, single track) |
-
-### Toolchain installers (`reference/msvc/`)
-
-The compiler that produced `ff7.exe` is **Visual C++ 5.0 SP3** (linker 5.10);
-matching happens only against that build. The installer media staged here:
-
-| Path in `reference/msvc/` | What it is |
-|---|---|
-| `VCPP-5.00.iso` | **Visual C++ 5.0 base — the matching compiler** |
-| `sp3/` (`vssp3_1.exe` + `vssp3_2..9.cab`), `vs97sp3.zip` | **Visual Studio 97 / VC++ 5.0 Service Pack 3** — applied on top of 5.0 to get the SP3 compiler used for matching |
-| `Microsoft Visual C++ 4.0 (4.00.5001) (alt).7z` | VC++ 4.0 — kept as a candidate compiler |
-| `Microsoft Visual C++ 4.1.7z` | VC++ 4.1 |
-| `Microsoft Visual CPP 4.1 Professional (ISO).7z` | VC++ 4.1 Professional |
-| `Microsoft Visual C++ 4.2 Enterprise Edition (ISO).7z` | VC++ 4.2 Enterprise |
-| `vs6.iso` | Visual Studio 6 |
-
-The 4.x and VS6 media are kept for compiler triage: if a divergence ever
-turns out to be a code-generation difference rather than a source fact, the
-neighbouring toolchains let us confirm which compiler and service pack the
-retail build actually used. The working toolchain (Wine + the VC5 SP3
-compiler) is staged under `tools/` by `setup.sh` — see below.
-
-## Building and setup
-
-```bash
-sh setup.sh                              # extract orig/ from reference/FF7INSTALL.iso, stage Wine + VC5 SP3, venv
-.venv/bin/python tools/match_sweep.py    # compile + diff every tagged function -> build/match/report.csv
+```
+M1  byte exact: the compiler gives back the original's bytes
+    ██████████████████████████████████░░░░░░   87.3%   3,273,403 / 3,748,674 B, 9,749 of 10,271 functions
+M2  byte exact, every name in place, every function documented
+    ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    0.0%   0 / 3,748,674 B, 0 of 10,271 functions
 ```
 
-`setup.sh` is idempotent and stages everything from this repo's own
-`reference/` — no dependency on any other repo. It extracts `orig/` from
-`reference/FF7INSTALL.iso`, downloads a pinned, checksummed Wine into
-`tools/wine`, extracts the Visual C++ 5.0 compiler out of
-`reference/msvc/VCPP-5.00.iso` into `tools/msvc5sp3` (bin/include/lib), and
-creates the `.venv` (capstone; the scorers disassemble). Rosetta 2 on Apple
-Silicon. Compile only through `tools/wine.sh`.
+![Progress of the whole game and by area](docs/progress.svg)
 
-The compile-and-diff sweep only compiles, and the SP3 compiler passes are
-byte-identical to base 5.0, so the base ISO is all the sweep needs. The SP3
-**linker** (5.10, the one that stamped `ff7.exe`) matters only once
-whole-image linking is gated — not yet. When a `.cab` extractor (`cabextract`
-or `7z`) is installed, `setup.sh` also stages that linker from
-`reference/msvc/sp3/` into `tools/msvc5sp3/bin-sp3`; without one it prints a
-note and skips it.
+![Every function by area, coloured by status](docs/progress-map.svg)
 
-Matching one function: extract its bytes (`tools/extract_ref.py` after adding
-it to `config/functions.csv`), draft with Ghidra (`tools/GhidraOne.java`),
-recover the switch case order from its jump tables, choose local names with
-`tools/c1hash.py` so the frame lays out like the original, then iterate on
-`tools/score2.py`'s first structural divergence. Read
-[docs/IDIOMS-OD.md](docs/IDIOMS-OD.md) first.
+Every box is one function, sized by its code bytes and grouped by area: blue M2, light blue byte exact with names or its header missing, amber written but not exact, grey to do.
 
-## Further reading
+| | |
+|---|---|
+| Functions byte exact | 9,749 of 10,271 |
+| Written, not exact yet | 363 functions, 426,768 B |
+| Outside the count: library | 54,914 B |
 
-[docs/LEARNINGS.md](docs/LEARNINGS.md),
-[docs/IDIOMS-OD.md](docs/IDIOMS-OD.md), [docs/MEMORY.md](docs/MEMORY.md),
-[ports/README.md](ports/README.md).
+Percentages are rounded down. What is written counts in neither M1 nor M2 until it is exact. Generated by `tools/progress.py`.
+<!-- progress:end -->
+
+The program is not linked back into a whole image yet, and its data section is
+not reproduced yet.
+
+Query the tree; do not trust a number in this file.
+
+## More
+
+- [docs/STANDARD.md](docs/STANDARD.md): the standard: what a function must do,
+  and how it is certified.
+- [docs/WRITING.md](docs/WRITING.md): how functions are written, named, filed
+  and checked, a lot at a time.
+- [docs/IDIOMS-OD.md](docs/IDIOMS-OD.md): what the compiler makes of each form
+  of the source.
+- [docs/DENOMINATOR.md](docs/DENOMINATOR.md): what is in the count, what is
+  library code, and how each function got its file.
+- [docs/DECOMP_VIABILITY.md](docs/DECOMP_VIABILITY.md) and
+  [docs/VERSIONS.md](docs/VERSIONS.md): the program, its compiler, and why 1.00
+  and not 1.02.
+- [docs/LEARNINGS.md](docs/LEARNINGS.md) and
+  [docs/POC-0x41FB14.md](docs/POC-0x41FB14.md): the lessons of the first
+  functions.
+
+## Final Fantasy VII decompilation
+
+**What the bars measure.** Bytes of code, not functions. The denominator is
+every code byte of the game's own functions in `config/tus.csv`, with the code
+nothing is known to reach. The areas are the directories under `src`.
+
+<!-- progress-detail:start -->
+| Area | Functions | Code | Written, not exact | M1 | M2 |
+|---|--:|--:|--:|---|---|
+| battle | 4,742 | 1,872,002 B | 4.4%: 83,176 B | `███████████░` 95.2%: 1,783,299 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| lib | 1,694 | 413,537 B | 14.2%: 59,024 B | `█████████░░░` 76.8%: 317,611 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| menu | 666 | 403,585 B | 14.8%: 59,785 B | `██████████░░` 85.1%: 343,800 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| field | 712 | 279,574 B | 20.3%: 57,002 B | `█████████░░░` 79.5%: 222,516 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| submarine | 80 | 163,644 B | 47.5%: 77,777 B | `██████░░░░░░` 52.4%: 85,867 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| wm | 496 | 128,505 B | 15.0%: 19,396 B | `██████████░░` 84.8%: 109,080 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| snobo | 843 | 126,669 B | 21.5%: 27,277 B | `█████████░░░` 76.1%: 96,407 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| condor | 333 | 99,160 B | 5.0%: 4,959 B | `███████████░` 94.9%: 94,201 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| chocobo | 153 | 71,161 B | 9.9%: 7,087 B | `██████████░░` 90.0%: 64,074 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| highway | 189 | 59,483 B | 20.9%: 12,489 B | `████████░░░░` 74.4%: 44,284 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| main | 166 | 54,157 B | 15.0%: 8,139 B | `██████████░░` 84.9%: 46,018 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| coaster | 124 | 41,057 B | 14.9%: 6,134 B | `██████████░░` 84.3%: 34,629 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| credits | 64 | 34,244 B | 13.2%: 4,523 B | `██████████░░` 86.7%: 29,721 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| movie | 9 | 1,896 B | 0.0%: 0 B | `████████████` 100.0%: 1,896 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| **All** | 10,271 | 3,748,674 B | 11.3%: 426,768 B | `██████████░░` 87.3%: 3,273,403 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+<!-- progress-detail:end -->
+
+### Commands
+
+```bash
+python3 tools/grade.py              # every function compiled and compared with the original
+python3 tools/grade.py --diffs      # the same, and a diff of each function that is not exact
+python3 tools/grade.py --check      # compile only, and print the errors
+python3 tools/names.py left         # what still has no name
+python3 tools/progress.py           # the blocks and pictures here, from what the grade measured
+```
+
+Each takes file names to work on a part of the tree, except the last two.
+
+### How the C++ is verified
+
+`tools/grade.py` compiles each source file with Visual C++ 5.0 SP3 (`/Od`,
+under Wine) and compares every tagged function with `orig/ff7.exe`:
+
+- **every byte** of its body outside relocations;
+- **every relocation**: a call must go where the original calls, and a global,
+  a field or a table must lie at the original's address;
+- **what it refers to**: strings and constants must hold what the original's
+  hold;
+- **the jump tables** of its `switch` statements, entry by entry.
+
+`@implements` above a function is the claim that all of that holds. `@draft`
+makes no claim. M1 counts what the grade finds exact, whichever tag it has.
+
+### Keeping it that way
+
+A function is not done until it says what it does and how, and lives in the
+file it was compiled from. The hooks in `.githooks/`
+(`python3 tools/common/install_hooks.py` turns them on) refuse an `@implements`
+without its full header, a file named for an address, a raw address in the
+source and any game data. A changed file is graded again before it counts.
+
+### Architecture
+
+    src/<area>/              the game's C++, one file for each original source file:
+                             battle, field, menu, wm (the world map), main, movie, credits,
+                             the minigames (chocobo, coaster, condor, highway, snobo, submarine)
+                             and lib (the engine library)
+    include/                 types.h, globals.h and functions.h, shared by every file through game.h
+    config/                  tus.csv (every function, its size and its file), library.csv (the C
+                             runtime), and what is known of names and modules
+    tools/                   grade.py, progress.py, names.py, tumap.py, crtfence.py, c1hash.py
+    tools/lift/              wrote the first draft of the tree from the program's code
+    tools/common/            the commit checks; .githooks/ has the hooks that run them
+    docs/                    the standard, how to write, the compiler, the pictures
+    ports/                   room for platform layers; nothing yet
+    reference/, orig/        your discs and installers, and the programs taken from them (not tracked)
+    build/                   everything generated (not tracked)
+
+### Building & Setup
+
+- **`sh setup.sh`** stages everything inside the repo and installs nothing on
+  the host. It takes `orig/` from `reference/FF7INSTALL.iso`, downloads a
+  pinned and checksummed Wine into `tools/wine`, takes the compiler out of
+  `reference/msvc/VCPP-5.00.iso` into `tools/msvc5sp3`, and creates `.venv`
+  with capstone, which the diffs need. It can be run again at any time.
+- **`python3 tools/grade.py --diffs`** compiles and grades the tree. The
+  results go to `build/match/grade.csv` and `build/match/diff/`.
+- It needs Python 3 and git, and Rosetta 2 on Apple Silicon, because this Wine
+  is an x86-64 program.
+
+The compiler passes of the base 5.0 disc and of Service Pack 3 are the same, so
+the base disc is enough to grade. The Service Pack's linker matters only once
+the whole image is linked; `setup.sh` stages it from `reference/msvc/sp3/` when
+`cabextract` or `7z` is there.
+
+### Reference discs (you supply; not tracked in git)
+
+```
+reference/FF7INSTALL.iso              the US install disc for Windows
+    MD5  a38f7d7db1579126b6de2a6596a92bbc     509,880,320 bytes
+reference/msvc/VCPP-5.00.iso          Visual C++ 5.0
+reference/msvc/sp3/                   Visual Studio 97 Service Pack 3
+                                      (vssp3_1.exe and vssp3_2.cab to vssp3_9.cab)
+```
+
+`setup.sh` takes four programs from the install disc and warns when `ff7.exe`
+is not this one:
+
+| Program | MD5 | What |
+|---|---|---|
+| `orig/ff7.exe` | `e1a6875b37540d616d34f14102d9c2fc` | **version 1.00, the game** |
+| `orig/FF7Config.exe` | `aaece5345aa1cf66449e36e0cbc3c480` | the settings program |
+| `orig/cdcheck.exe` | `8568e018a88f71b9c650f12e9630f78f` | the disc check |
+| `orig/ff7dll.dll` | `ef6a2779991df6aa11f4672e633feab6` | the DirectX setup helper |
+
+Version 1.02, which most mods are made for, is a full recompile with every
+address moved, so it is another target and not a better one
+([docs/VERSIONS.md](docs/VERSIONS.md)). It serves only to carry over names.

@@ -1,4 +1,4 @@
-# VC5 SP3 `/Od` codegen idioms — read before matching any function
+# VC5 SP3 `/Od` codegen idioms: read before matching any function
 
 Every entry was proven by a byte diff against `ff7.exe`. Add to this file
 whenever a new construct→bytes mapping is proven; each idiom is solved once.
@@ -37,7 +37,7 @@ seen so far was a source fact, not compiler residue.
 - `if (flag) return;` → `test; je +2; jmp EPILOGUE`. Any `return` inside the
   body is a `jmp` to the epilogue.
 - `while (c) { body }` → `TOP: test c; je END; body; jmp TOP`. Empty body:
-  `TOP: eval; je END; jmp TOP` — used for the script skip loops
+  `TOP: eval; je END; jmp TOP`, used for the script skip loops
   `while (script[pc++] != K);`. `do {} while (c)` emits `jne TOP` instead.
 - `for (i = 0; i < n; i++)` → `mov [i],0; jmp TEST; INC: …; TEST: cmp; jge END`.
 - `switch` on a byte/char expression materialises a **byte** temporary and a
@@ -91,7 +91,7 @@ seen so far was a source fact, not compiler residue.
   lvalue stays 16-bit: `mov cx,[x]; sub cx,1; mov [x],cx` (no extension). The
   algebraically-equal `x = x - 1` int-promotes the read (`movsx ecx,[x]; sub
   ecx,1`) and does **not** match. Both forms recompute an array index twice
-  (once for the read address, once for the write) — e.g. `a[g].f -= 1` loads
+  (once for the read address, once for the write), e.g. `a[g].f -= 1` loads
   `g` in two separate `mov`s. `unsigned short -= 1` uses `xor ecx,ecx; mov cx`
   (zero-extend) instead of the plain `mov cx`. Proven via probe 2026-09-06.
 
@@ -102,3 +102,35 @@ seen so far was a source fact, not compiler residue.
   table-address order.
 - The reference bytes for a function stop at its epilogue; the tables follow
   in `.text` and are compared by the `end` column of `config/functions.csv`.
+
+## Shapes found by lifting the whole program
+
+Each was compiled and compared before it was used.
+
+- **Constants are tested at run time.** `if (0)` is `xor r,r; test r,r; je`, `if (1)` is `mov r,1; test r,r; je`.
+  A conditional expression on a constant is folded instead. The effects do
+  `if (0) r = hi; else r = rand() % (hi - lo) + lo;` with one local for `r`.
+- **Inlined accessors.** `mov eax,32; shl eax,2; mov ecx,[T]; mov edx,[ecx+eax]` is an inline function that got a
+  constant: `Entry_XXXXXXXX(32)` in `include/globals.h`, with `/* @flags /Od /Ob1 */` on the file.
+- **`++x >= n` and `x++ >= n`.** The first stores and reads `x` again. The second keeps the old value in a register,
+  loads `n` first, and stores last.
+- **`if (!(a->x = *p++))`** stores, reads `a->x` back, moves `p` on, and tests last.
+- **`fst T` with the value used again** is `*p = x = value`. `fst T; fstp x` is a `double` rounded: `x = (float)sin(y)`.
+- **A function that returns a `double` expression with no `fst dword` before its end** returns `double`.
+- **A `double` copied with two `mov` pairs** is `a = b` between doubles, or a conditional value of type `double`.
+- **`mov r,[p+i*8]; mov q,[p+i*8+4]`, then both stored** is one assignment of an 8 byte record.
+- **`rep movsd` with `esi` loaded first** is `memcpy` as an intrinsic. With `edi` first it is a record assignment.
+- **`repe cmpsb` with a constant count** is the intrinsic `strcmp` against a literal (count = length + 1).
+  A loop with `add [ebp-N],2` in it is the intrinsic `strcmp` between two strings that are not literals.
+- **`or ax,0xffff`** is `return -1` from a function that returns `s16`.
+- **`and cx,0xfffe`** masks a `u16`; for an `s16` the compiler writes `and cl,0xfe`.
+- **`and eax,0xff`** is `x & 0xff`; `(u8)x` going to 16 bits is `xor cx,cx; mov cl,al`, or `movzx` from memory.
+  Two `and r,0xffff` in a row are `(u16)((x >> 16) & 0xffff)`, the `HIWORD` macro.
+- **Zero divided or shifted** (`xor eax,eax; cdq; idiv`) is `0 * x / n`; the product is folded, the division is not.
+- **`lea r,[a+a+c]`** is `x * 2 + c`. **`lea r,[a+b*2]`** loads the scaled term first in `x * 2 + y`.
+- **Order of a sum.** `A + B + leaf` puts the leaf in a register of its own; `A + (B + leaf)` adds it to B from memory.
+  In `A + B + C + leaf` the leaf is added to B from memory before A and C are.
+- **`mov word [T],n` in both arms of a conditional value**: both arms are cast, `c ? (s16)0 : (s16)x`.
+- **`return;` in an empty arm** jumps to the end; an empty `{}` with an `else` jumps to the end of the `else`.
+- **`ja` in the tests of a `switch`**: the value is unsigned.
+- **`Matrix m = {...}`** stores nine words one by one, then clears twelve bytes from a zeroed register.

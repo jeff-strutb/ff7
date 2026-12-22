@@ -1,5 +1,5 @@
-import re,collections,json,bisect
-F='modmap.txt'
+import re,collections,json,bisect,sys
+F=sys.argv[1]                       # the saved output of modmap.py
 fn=json.load(open('fnlist.json')); starts=[f[0] for f in fn]
 L={};H={};N=collections.Counter()
 m=0

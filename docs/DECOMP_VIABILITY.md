@@ -1,4 +1,4 @@
-# Final Fantasy VII (PC, 1998) — byte-exact decompilation viability
+# Final Fantasy VII (PC, 1998): byte-exact decompilation viability
 
 Written 2026-09-04 against `reference/FF7INSTALL.iso`, using the method and
 the lessons of the Boss Rally matching decomp (`strutb/brally`, 3 weeks in,
@@ -9,7 +9,7 @@ denominator; the scripts that produced them are in `tools/analysis/`.
 
 `FF7INSTALL.iso` is the US retail *install* CD (ISO9660, 509,880,320 B, volume
 `FF7INSTALL`, mastered 1998-06-05). The game binaries sit at the root,
-uncompressed — no InstallShield archive has to be unpacked to get at them.
+uncompressed, no InstallShield archive has to be unpacked to get at them.
 
 | File | Size | Linker | Timestamp | Role |
 |---|---:|---|---|---|
@@ -29,13 +29,13 @@ video drivers.
 | Section | RVA | Virtual | Raw | Notes |
 |---|---|---:|---:|---|
 | `.text` | 0x1000 | 3,843,381 | 3,843,584 | code |
-| `.rdata` | 0x3AC000 | 13,558 | 13,824 | IAT + import names only — **string literals are in `.data`** (no `/GF`) |
+| `.rdata` | 0x3AC000 | 13,558 | 13,824 | IAT + import names only: **string literals are in `.data`** (no `/GF`) |
 | `.data` | 0x3B0000 | 7,938,588 | 1,959,424 | 1.96 MB initialised, **5.98 MB BSS** |
 | `.rsrc` | 0xB43000 | 2,400 | 2,560 | icon |
 
 Imports: KERNEL32 (97), USER32 (25), WINMM (23, MIDI streams + timers),
 MSACM32 (6), GDI32 (5), ADVAPI32 (5), ole32 (3, ActiveMovie via COM), DSOUND
-(2), DDRAW (2), DINPUT (1). **No `MSVCRT.dll`** — the CRT is statically
+(2), DDRAW (2), DINPUT (1). **No `MSVCRT.dll`**, the CRT is statically
 linked. No exports, no relocations, no debug directory, no CodeView record,
 no Rich header.
 
@@ -46,8 +46,8 @@ colouring walls, x87 scheduling residue, commutative-operand canonicalisation,
 inlined helpers, `esp`-relative locals. **None of that applies here.**
 
 Measured over `.text` with a capstone sweep (`tools/analysis/codestyle.py`,
-`tools/analysis/reclass.py`; the function census is crude — it splits at internal
-jump targets — so the fragment counts are upper bounds, the byte shares are
+`tools/analysis/reclass.py`; the function census is crude, it splits at internal
+jump targets, so the fragment counts are upper bounds, the byte shares are
 what matter):
 
 | Property | ff7.exe | BRGlide.dll (calibration) |
@@ -56,9 +56,9 @@ what matter):
 | Locals addressed via `[ebp±N]` / via `[esp+N]` | 295,962 / 3,228 | 3,682 / 12,629 |
 | Bytes in `/Od`-style code (frame pointer, memory-resident locals) | **3,704,571 = 96.4 %** | ~0 % |
 | Bytes in optimised-style code (`esp` locals, callee-saved regs) | 63,076 = 1.6 % (362 fragments) | ~100 % |
-| Where the optimised bytes are | 37 KB at 0x401000–0x421000, 22.6 KB at 0x7A1000–end, ~2 KB elsewhere | |
+| Where the optimised bytes are | 37 KB at 0x401000-0x421000, 22.6 KB at 0x7A1000-end, ~2 KB elsewhere | |
 | x87 instructions / all instructions | 2.2 % | 10.1 % |
-| C++ EH frames (`push -1 … fs:[0]`) | 0–52 | 80 (20 % of `.text`) |
+| C++ EH frames (`push -1 … fs:[0]`) | 0-52 | 80 (20 % of `.text`) |
 | RTTI type descriptors (`.?AV`) | 0 | 0 |
 | MMX instructions | 7 (`emms` ×3, software renderer) | 0 |
 
@@ -79,7 +79,7 @@ are `fld`/`fstp` per statement. **This is the codegen class the Boss Rally
 sweep already handles with its `/Od` variant, and it is the class that has no
 register-allocation wall.** The 1,415 "no frame pointer" fragments are almost
 all mid-function pieces of `/Od` functions; the genuinely optimised code is
-the statically linked CRT at both ends of `.text` (about 60 KB — reproduce by
+the statically linked CRT at both ends of `.text` (about 60 KB, reproduce by
 linking, exactly as Boss Rally fences its CRT via `fenced.csv`).
 
 The optimised 1.6 % also carries `ff7dll.dll`'s sibling risk: that DLL is
@@ -94,12 +94,12 @@ Linker version **5.10** in all three VC5 binaries ⇒ **Visual C++ 5.0 with
 Service Pack 3** (RTM links as 5.00; Boss Rally's binaries are 5.00). Boss
 Rally already stages both (`tools/msvc5`, `tools/msvc5sp3`) and proved them
 byte-identical on 63/64 `/O2` functions; at `/Od` the two code generators
-should be indistinguishable, but this must be settled the same way — a
+should be indistinguishable, but this must be settled the same way, a
 control set, never a hard function.
 
 Source files are `.cpp` (all 100 embedded paths), so the C++ front end
 (`C1XX`) was used even though the code is C-style (no RTTI, no vtables in the
-C++ sense, 0–52 EH frames in 3.8 MB). Boss Rally found that the front end
+C++ sense, 0-52 EH frames in 3.8 MB). Boss Rally found that the front end
 matters (`vc42-is-the-real-compiler`, "18 spellings × 3 front ends"). **Plan
 the tree as C-style C++ compiled through `C1XX` from day one**, with the port
 compiled by `clang++`. Do not start in `.c` and convert later.
@@ -135,8 +135,8 @@ compiled by `clang++`. Do not start in `.c` and convert later.
    (`Xeeynamo/ff7-decomp`) is at ~25 %, ~980 KB of code recovered, with named
    functions and structs. The PC port shares its source lineage (PSX data
    formats TIM/RSD/TMD/LMD, `psxdata.cpp`, `psxgraph.cpp`). It plays the role
-   Top Gear Rally plays for Boss Rally — SOURCE truth for structure, widths,
-   arg order — except it is a public, growing C tree rather than a ROM you
+   Top Gear Rally plays for Boss Rally, SOURCE truth for structure, widths,
+   arg order, except it is a public, growing C tree rather than a ROM you
    must disassemble yourself. Same caveat as the `tgr-n64-viability` note:
    it removes source uncertainty, never codegen uncertainty (and at `/Od`
    there is little codegen uncertainty to remove).
@@ -151,11 +151,11 @@ compiled by `clang++`. Do not start in `.c` and convert later.
 ## 5. Costs and risks
 
 1. **Scale.** 3.84 MB of `.text` against BRGlide's 481 KB (8×). Function
-   count is roughly 10,000–11,000 (10,304 prologues; 7,191 distinct direct
+   count is roughly 10,000-11,000 (10,304 prologues; 7,191 distinct direct
    call targets) against BRGlide's ~2,140 (5×). Median function 176 B, p99
-   4.7 KB, largest 19.7 KB (0x41FB14 — a 4,745-instruction dispatcher, 0 x87).
-   `/Od` code is ~2–3× more verbose than `/O2` for the same source, so the
-   *source* volume is perhaps 3–4× Boss Rally's, not 8×.
+   4.7 KB, largest 19.7 KB (0x41FB14, a 4,745-instruction dispatcher, 0 x87).
+   `/Od` code is ~2-3× more verbose than `/O2` for the same source, so the
+   *source* volume is perhaps 3-4× Boss Rally's, not 8×.
 
 2. **Globals.** 1.96 MB of initialised `.data` and 5.98 MB of BSS. The
    initialised part is 35 % zeros, ~184 KB of strings, ~150 KB of image
@@ -175,7 +175,7 @@ compiled by `clang++`. Do not start in `.c` and convert later.
    `VC5-IDIOMS.md` is 95 % `/O2` knowledge. `/Od` has its own, smaller set
    (local slot ordering, temporaries for compound expressions, `&&`/`||`
    short-circuit shape, `switch` lowering, `bool` and reference codegen from
-   `C1XX`, struct-by-value copies) — but it is far more regular, so
+   `C1XX`, struct-by-value copies), but it is far more regular, so
    generators should sweep whole classes rather than one representative each.
 
 5. **Version.** The disc is **1.00**. The modding ecosystem (7th Heaven,
@@ -189,7 +189,7 @@ compiled by `clang++`. Do not start in `.c` and convert later.
 6. **Small pockets of hand-written code.** The software renderer (`sw.cpp`,
    `z.cpp`) carries a few MMX sequences (7 instructions, 3 `emms`), and
    `/Od` never emits `fistp` without a call, so any bare `fistp`/`fld` runs
-   are inline `__asm` — the asm-hybrid mechanism Boss Rally still lacks
+   are inline `__asm`, the asm-hybrid mechanism Boss Rally still lacks
    (`BrDlCmdVtx` note). Expect a handful of functions, not a class.
 
 7. **Dead APIs.** DirectDraw/Direct3D 5 execute buffers, ActiveMovie,
@@ -203,7 +203,7 @@ compiled by `clang++`. Do not start in `.c` and convert later.
 Boss Rally, three weeks, mixed hand + generator work, `/O2`: 1,169
 byte-exact / 183 KB, with the remaining 300 KB dominated by wall classes that
 cost 40-minute timeboxes per function and sometimes never close. Its measured
-`/O2` rate was 5–10 min per int/call-heavy function once a file's context was
+`/O2` rate was 5-10 min per int/call-heavy function once a file's context was
 loaded, and float functions were the walls.
 
 At `/Od` the per-function cost collapses to transcription plus type recovery:
@@ -214,20 +214,20 @@ on first or second compile. The budget therefore moves from "matching" to
 
 | Workstream | Size | Estimate (solo, full-time-equivalent, at Boss Rally intensity) |
 |---|---|---|
-| Toolchain: reuse Boss Rally's staged Wine + VC5 SP3, sweep, image gate, corpus | — | days |
-| Reference decision + 1.00↔1.02 twin table + function/global maps | ~10.5 k fns, ~40 k globals | 1–2 weeks |
-| `/Od` idiom dictionary + generators (Ghidra→C at `/Od`) | — | 1–2 weeks to first bulk sweep |
-| Game code, byte-exact (`C:\FF7`, ~2.9 MB) | ~7,500 fns | 2–4 months |
-| Library, byte-exact (`C:\lib`, ~0.8 MB) | ~2,500 fns | 1–2 months |
-| `.data` reproduction + image gate for data | 1.96 MB | 2–4 weeks, mostly mechanical |
+| Toolchain: reuse Boss Rally's staged Wine + VC5 SP3, sweep, image gate, corpus |: | days |
+| Reference decision + 1.00↔1.02 twin table + function/global maps | ~10.5 k fns, ~40 k globals | 1-2 weeks |
+| `/Od` idiom dictionary + generators (Ghidra→C at `/Od`) |: | 1-2 weeks to first bulk sweep |
+| Game code, byte-exact (`C:\FF7`, ~2.9 MB) | ~7,500 fns | 2-4 months |
+| Library, byte-exact (`C:\lib`, ~0.8 MB) | ~2,500 fns | 1-2 months |
+| `.data` reproduction + image gate for data | 1.96 MB | 2-4 weeks, mostly mechanical |
 | Static CRT (~60 KB) | fenced, linked | days (same as Boss Rally) |
-| `FF7Config.exe`, `cdcheck.exe` | 69 KB | 1–2 weeks |
+| `FF7Config.exe`, `cdcheck.exe` | 69 KB | 1-2 weeks |
 | Modern port backend (D3D5 execute buffers → Metal/Vulkan) | new code | separate project |
 
-Roughly **4–8 months** to a complete byte-exact `ff7.exe` at Boss Rally's
-working intensity, versus Boss Rally's projected 800–2,000 hours for a binary
+Roughly **4-8 months** to a complete byte-exact `ff7.exe` at Boss Rally's
+working intensity, versus Boss Rally's projected 800-2,000 hours for a binary
 one eighth the size. Per byte, this is the cheaper target by a wide margin;
-in absolute terms it is 2–3× the total work because of volume.
+in absolute terms it is 2-3× the total work because of volume.
 
 ## 7. Verdict
 
@@ -249,7 +249,7 @@ What to do first, in order:
 3. Start the tree as `.cpp` through `C1XX`; port arm is `clang++`.
 4. Seed names from the `__FILE__` map, FFNx headers and the PSX decomp
    before any hand matching.
-5. Extend the image gate to `.data` on day one — the largest thing Boss
+5. Extend the image gate to `.data` on day one, the largest thing Boss
    Rally's gate does not check is the largest thing here.
 
 ## Sources

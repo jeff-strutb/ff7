@@ -1,0 +1,570 @@
+#include "game.h"
+
+/* @draft 0x007992C0 ff7 func_007992C0 */
+void func_007992C0(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, int arg7, S_00428FFC_mC *arg8, S_00428FFC_mC *arg9, S_00428FFC_mC *arg10, S_00428FFC_mC *arg11, int arg12, int arg13, int arg14, int arg15)
+{
+    S_007992C0_mE8 *local_E8a;
+    S_007992C0_mE4 *local_E4a;
+    S_007992C0_mE0 *local_E0a;
+    S_007992C0_mDC *local_DCe;
+    S_007992C0_mD8 *local_D8b;
+    S_007992C0_mD4 *local_D4b;
+    S_007992C0_mD0 *local_D0c;
+    S_007992C0_mDC *local_CCc;
+    S_007992C0_mC8 *local_C8o;
+    S_007992C0_mC4 *local_C4p;
+    S_007992C0_mC0 *local_C0;
+    S_007992C0_mDC *local_BCd;
+    S_007992C0_mB8 *local_B8a;
+    S_007992C0_mB4 *local_B4;
+    S_007992C0_mB0 *local_B0n;
+    S_007992C0_mDC *local_ACa;
+    S_007992C0_mA8 *local_A8n;
+    S_007992C0_mA4 *local_A4n;
+    S_007992C0_mA0 *local_A0o;
+    S_007992C0_mDC *local_9Ch;
+    S_007992C0_m98 *local_98e;
+    S_007992C0_m94 *local_94b;
+    S_007992C0_m90 *local_90b;
+    S_007992C0_mDC *local_8Ce;
+    S_007992C0_m88 *local_88b;
+    S_007992C0_m84 *local_84c;
+    S_007992C0_m80 *local_80d;
+    S_007992C0_mDC *local_7Cg;
+    S_007992C0_m78 *local_78c;
+    S_007992C0_m74 *local_74a;
+    S_007992C0_m70 *local_70a;
+    S_007992C0_mDC *local_6Cd;
+    S_007992C0_m68 *local_68b;
+    S_007992C0_m64 *local_64b;
+    S_007992C0_m60 *local_60b;
+    S_007992C0_mDC *local_5Ce;
+    S_007992C0_m58 *local_58o;
+    S_007992C0_m54 *local_54o;
+    S_007992C0_m50 *local_50;
+    S_007992C0_mDC *local_4Cc;
+    s16 local_48p;
+    s16 local_44p;
+    float local_40a;
+    float local_3Ca;
+    s16 local_38m;
+    s16 local_34n;
+    s16 local_30n;
+    float local_2Cb;
+    s16 local_28o;
+    float local_24o;
+    s16 local_20;
+    s16 local_1Co;
+    s16 local_18l;
+    s16 local_14;
+    S_00428FFC_mC *local_10m;
+    s16 local_Cl;
+    s16 local_8i;
+    s16 local_4i;
+
+    switch (func_00404D80()) {
+    case 2:
+        arg2 <<= 1;
+        arg3 <<= 1;
+        arg4 <<= 1;
+        arg5 <<= 1;
+        local_1Co = arg2 >= 256;
+        local_20 = arg2 + arg4 > 256;
+        local_34n = arg3 >= 256;
+        local_38m = arg3 + arg5 > 256;
+        if (local_1Co == local_20 && local_34n == local_38m) {
+            local_48p = local_1Co * 2 | local_34n;
+            switch ((u32)local_48p) {
+            case 0:
+                local_28o = arg2;
+                local_44p = arg3;
+                local_10m = arg8;
+                break;
+            case 1:
+                local_28o = arg2;
+                local_44p = arg3 - 256;
+                local_10m = arg10;
+                break;
+            case 2:
+                local_28o = arg2 - 256;
+                local_44p = arg3;
+                local_10m = arg9;
+                break;
+            case 3:
+                local_28o = arg2 - 256;
+                local_44p = arg3 - 256;
+                local_10m = arg11;
+            }
+            if (func_0066DC3B(1, local_10m)) {
+                local_24o = (float)local_28o * 0.00390625f;
+                local_2Cb = (float)local_44p * 0.00390625f;
+                local_3Ca = (float)arg4 * 0.00390625f;
+                local_40a = (float)arg5 * 0.00390625f;
+                local_4Cc = (S_007992C0_mDC *)local_10m->f70;
+                local_4Cc->f00 = (float)arg0;
+                local_4Cc->f04 = (float)arg1;
+                local_4Cc->f08 = arg7;
+                local_4Cc->f0C = 0x3f000000;
+                local_4Cc->f10 = arg12;
+                local_4Cc->f18 = *(int *)&local_24o;
+                local_4Cc->f1C = *(int *)&local_2Cb;
+                local_50 = (S_007992C0_m50 *)((int)local_10m->f70 + 32);
+                local_50->f00 = (float)arg0;
+                local_50->f04 = (float)arg1 + (float)arg5;
+                local_50->f08 = arg7;
+                local_50->f0C = 0x3f000000;
+                local_50->f10 = arg13;
+                local_50->f18 = *(int *)&local_24o;
+                local_50->f1C = local_2Cb + local_40a;
+                local_54o = (S_007992C0_m54 *)((int)local_10m->f70 + 64);
+                local_54o->f00 = (float)arg0 + (float)arg4;
+                local_54o->f04 = (float)arg1;
+                local_54o->f08 = arg7;
+                local_54o->f0C = 0x3f000000;
+                local_54o->f10 = arg14;
+                local_54o->f18 = local_24o + local_3Ca;
+                local_54o->f1C = *(int *)&local_2Cb;
+                local_58o = (S_007992C0_m58 *)((int)local_10m->f70 + 96);
+                local_58o->f00 = (float)arg0 + (float)arg4;
+                local_58o->f04 = (float)arg1 + (float)arg5;
+                local_58o->f08 = arg7;
+                local_58o->f0C = 0x3f000000;
+                local_58o->f10 = arg15;
+                local_58o->f18 = local_24o + local_3Ca;
+                local_58o->f1C = local_2Cb + local_40a;
+                *local_10m->f78 = arg6;
+                local_10m->f7C = (S_00428FFC_mC *)arg6;
+            }
+        } else {
+            if (!local_1Co && local_20) {
+                if (local_34n) {
+                    local_48p = 2;
+                } else if (local_38m) {
+                    local_48p = 5;
+                } else {
+                    local_48p = 1;
+                }
+            } else if (local_1Co) {
+                local_48p = 4;
+            } else {
+                local_48p = 3;
+            }
+            switch ((u32)local_48p) {
+            case 1:
+            case 2:
+                local_28o = arg2;
+                local_44p = arg3;
+                local_8i = 256 - arg2;
+                local_14 = arg5;
+                local_30n = 0;
+                local_4i = arg3;
+                local_Cl = arg2 + arg4 + (-256);
+                local_18l = arg5;
+                local_10m = local_48p == 1 ? arg8 : arg10;
+                if (func_0066DC3B(1, local_10m)) {
+                    local_24o = (float)local_28o * 0.00390625f;
+                    local_2Cb = (float)local_44p * 0.00390625f;
+                    local_3Ca = (float)local_8i * 0.00390625f;
+                    local_40a = (float)local_14 * 0.00390625f;
+                    local_5Ce = (S_007992C0_mDC *)local_10m->f70;
+                    local_5Ce->f00 = (float)arg0;
+                    local_5Ce->f04 = (float)arg1;
+                    local_5Ce->f08 = arg7;
+                    local_5Ce->f0C = 0x3f000000;
+                    local_5Ce->f10 = arg12;
+                    local_5Ce->f18 = *(int *)&local_24o;
+                    local_5Ce->f1C = *(int *)&local_2Cb;
+                    local_60b = (S_007992C0_m60 *)((int)local_10m->f70 + 32);
+                    local_60b->f00 = (float)arg0;
+                    local_60b->f04 = (float)arg1 + (float)local_14;
+                    local_60b->f08 = arg7;
+                    local_60b->f0C = 0x3f000000;
+                    local_60b->f10 = arg13;
+                    local_60b->f18 = *(int *)&local_24o;
+                    local_60b->f1C = local_2Cb + local_40a;
+                    local_64b = (S_007992C0_m64 *)((int)local_10m->f70 + 64);
+                    local_64b->f00 = (float)arg0 + (float)local_8i;
+                    local_64b->f04 = (float)arg1;
+                    local_64b->f08 = arg7;
+                    local_64b->f0C = 0x3f000000;
+                    local_64b->f10 = arg14;
+                    local_64b->f18 = local_24o + local_3Ca;
+                    local_64b->f1C = *(int *)&local_2Cb;
+                    local_68b = (S_007992C0_m68 *)((int)local_10m->f70 + 96);
+                    local_68b->f00 = (float)arg0 + (float)local_8i;
+                    local_68b->f04 = (float)arg1 + (float)local_14;
+                    local_68b->f08 = arg7;
+                    local_68b->f0C = 0x3f000000;
+                    local_68b->f10 = arg15;
+                    local_68b->f18 = local_24o + local_3Ca;
+                    local_68b->f1C = local_2Cb + local_40a;
+                    *local_10m->f78 = arg6;
+                    local_10m->f7C = (S_00428FFC_mC *)arg6;
+                }
+                local_10m = local_48p == 1 ? arg9 : arg11;
+                if (func_0066DC3B(1, local_10m)) {
+                    local_24o = (float)local_30n * 0.00390625f;
+                    local_2Cb = (float)local_4i * 0.00390625f;
+                    local_3Ca = (float)local_Cl * 0.00390625f;
+                    local_40a = (float)local_18l * 0.00390625f;
+                    arg0 += local_8i;
+                    local_6Cd = (S_007992C0_mDC *)local_10m->f70;
+                    local_6Cd->f00 = (float)arg0;
+                    local_6Cd->f04 = (float)arg1;
+                    local_6Cd->f08 = arg7;
+                    local_6Cd->f0C = 0x3f000000;
+                    local_6Cd->f10 = arg12;
+                    local_6Cd->f18 = *(int *)&local_24o;
+                    local_6Cd->f1C = *(int *)&local_2Cb;
+                    local_70a = (S_007992C0_m70 *)((int)local_10m->f70 + 32);
+                    local_70a->f00 = (float)arg0;
+                    local_70a->f04 = (float)arg1 + (float)local_18l;
+                    local_70a->f08 = arg7;
+                    local_70a->f0C = 0x3f000000;
+                    local_70a->f10 = arg13;
+                    local_70a->f18 = *(int *)&local_24o;
+                    local_70a->f1C = local_2Cb + local_40a;
+                    local_74a = (S_007992C0_m74 *)((int)local_10m->f70 + 64);
+                    local_74a->f00 = (float)arg0 + (float)local_Cl;
+                    local_74a->f04 = (float)arg1;
+                    local_74a->f08 = arg7;
+                    local_74a->f0C = 0x3f000000;
+                    local_74a->f10 = arg14;
+                    local_74a->f18 = local_24o + local_3Ca;
+                    local_74a->f1C = *(int *)&local_2Cb;
+                    local_78c = (S_007992C0_m78 *)((int)local_10m->f70 + 96);
+                    local_78c->f00 = (float)arg0 + (float)local_Cl;
+                    local_78c->f04 = (float)arg1 + (float)local_18l;
+                    local_78c->f08 = arg7;
+                    local_78c->f0C = 0x3f000000;
+                    local_78c->f10 = arg15;
+                    local_78c->f18 = local_24o + local_3Ca;
+                    local_78c->f1C = local_2Cb + local_40a;
+                    *local_10m->f78 = arg6;
+                    local_10m->f7C = (S_00428FFC_mC *)arg6;
+                }
+                break;
+            case 3:
+            case 4:
+                local_28o = arg2;
+                local_44p = arg3;
+                local_8i = arg4;
+                local_14 = 256 - arg3;
+                local_30n = arg2;
+                local_4i = 0;
+                local_Cl = arg4;
+                local_18l = arg3 + arg5 + (-256);
+                local_10m = local_48p == 3 ? arg8 : arg9;
+                if (func_0066DC3B(1, local_10m)) {
+                    local_24o = (float)local_28o * 0.00390625f;
+                    local_2Cb = (float)local_44p * 0.00390625f;
+                    local_3Ca = (float)local_8i * 0.00390625f;
+                    local_40a = (float)local_14 * 0.00390625f;
+                    local_7Cg = (S_007992C0_mDC *)local_10m->f70;
+                    local_7Cg->f00 = (float)arg0;
+                    local_7Cg->f04 = (float)arg1;
+                    local_7Cg->f08 = arg7;
+                    local_7Cg->f0C = 0x3f000000;
+                    local_7Cg->f10 = arg12;
+                    local_7Cg->f18 = *(int *)&local_24o;
+                    local_7Cg->f1C = *(int *)&local_2Cb;
+                    local_80d = (S_007992C0_m80 *)((int)local_10m->f70 + 32);
+                    local_80d->f00 = (float)arg0;
+                    local_80d->f04 = (float)arg1 + (float)local_14;
+                    local_80d->f08 = arg7;
+                    local_80d->f0C = 0x3f000000;
+                    local_80d->f10 = arg13;
+                    local_80d->f18 = *(int *)&local_24o;
+                    local_80d->f1C = local_2Cb + local_40a;
+                    local_84c = (S_007992C0_m84 *)((int)local_10m->f70 + 64);
+                    local_84c->f00 = (float)arg0 + (float)local_8i;
+                    local_84c->f04 = (float)arg1;
+                    local_84c->f08 = arg7;
+                    local_84c->f0C = 0x3f000000;
+                    local_84c->f10 = arg14;
+                    local_84c->f18 = local_24o + local_3Ca;
+                    local_84c->f1C = *(int *)&local_2Cb;
+                    local_88b = (S_007992C0_m88 *)((int)local_10m->f70 + 96);
+                    local_88b->f00 = (float)arg0 + (float)local_8i;
+                    local_88b->f04 = (float)arg1 + (float)local_14;
+                    local_88b->f08 = arg7;
+                    local_88b->f0C = 0x3f000000;
+                    local_88b->f10 = arg15;
+                    local_88b->f18 = local_24o + local_3Ca;
+                    local_88b->f1C = local_2Cb + local_40a;
+                    *local_10m->f78 = arg6;
+                    local_10m->f7C = (S_00428FFC_mC *)arg6;
+                }
+                local_10m = local_48p == 3 ? arg10 : arg11;
+                if (func_0066DC3B(1, local_10m)) {
+                    local_24o = (float)local_30n * 0.00390625f;
+                    local_2Cb = (float)local_4i * 0.00390625f;
+                    local_3Ca = (float)local_Cl * 0.00390625f;
+                    local_40a = (float)local_18l * 0.00390625f;
+                    arg1 += local_14;
+                    local_8Ce = (S_007992C0_mDC *)local_10m->f70;
+                    local_8Ce->f00 = (float)arg0;
+                    local_8Ce->f04 = (float)arg1;
+                    local_8Ce->f08 = arg7;
+                    local_8Ce->f0C = 0x3f000000;
+                    local_8Ce->f10 = arg12;
+                    local_8Ce->f18 = *(int *)&local_24o;
+                    local_8Ce->f1C = *(int *)&local_2Cb;
+                    local_90b = (S_007992C0_m90 *)((int)local_10m->f70 + 32);
+                    local_90b->f00 = (float)arg0;
+                    local_90b->f04 = (float)arg1 + (float)local_18l;
+                    local_90b->f08 = arg7;
+                    local_90b->f0C = 0x3f000000;
+                    local_90b->f10 = arg13;
+                    local_90b->f18 = *(int *)&local_24o;
+                    local_90b->f1C = local_2Cb + local_40a;
+                    local_94b = (S_007992C0_m94 *)((int)local_10m->f70 + 64);
+                    local_94b->f00 = (float)arg0 + (float)local_Cl;
+                    local_94b->f04 = (float)arg1;
+                    local_94b->f08 = arg7;
+                    local_94b->f0C = 0x3f000000;
+                    local_94b->f10 = arg14;
+                    local_94b->f18 = local_24o + local_3Ca;
+                    local_94b->f1C = *(int *)&local_2Cb;
+                    local_98e = (S_007992C0_m98 *)((int)local_10m->f70 + 96);
+                    local_98e->f00 = (float)arg0 + (float)local_Cl;
+                    local_98e->f04 = (float)arg1 + (float)local_18l;
+                    local_98e->f08 = arg7;
+                    local_98e->f0C = 0x3f000000;
+                    local_98e->f10 = arg15;
+                    local_98e->f18 = local_24o + local_3Ca;
+                    local_98e->f1C = local_2Cb + local_40a;
+                    *local_10m->f78 = arg6;
+                    local_10m->f7C = (S_00428FFC_mC *)arg6;
+                }
+                break;
+            case 5:
+                local_28o = arg2;
+                local_44p = arg3;
+                local_8i = 256 - arg2;
+                local_14 = 256 - arg3;
+                local_30n = 0;
+                local_4i = arg3;
+                local_Cl = arg2 + arg4 + (-256);
+                local_18l = 256 - arg3;
+                local_10m = arg8;
+                if (func_0066DC3B(1, local_10m)) {
+                    local_24o = (float)local_28o * 0.00390625f;
+                    local_2Cb = (float)local_44p * 0.00390625f;
+                    local_3Ca = (float)local_8i * 0.00390625f;
+                    local_40a = (float)local_14 * 0.00390625f;
+                    local_9Ch = (S_007992C0_mDC *)local_10m->f70;
+                    local_9Ch->f00 = (float)arg0;
+                    local_9Ch->f04 = (float)arg1;
+                    local_9Ch->f08 = arg7;
+                    local_9Ch->f0C = 0x3f000000;
+                    local_9Ch->f10 = arg12;
+                    local_9Ch->f18 = *(int *)&local_24o;
+                    local_9Ch->f1C = *(int *)&local_2Cb;
+                    local_A0o = (S_007992C0_mA0 *)((int)local_10m->f70 + 32);
+                    local_A0o->f00 = (float)arg0;
+                    local_A0o->f04 = (float)arg1 + (float)local_14;
+                    local_A0o->f08 = arg7;
+                    local_A0o->f0C = 0x3f000000;
+                    local_A0o->f10 = arg13;
+                    local_A0o->f18 = *(int *)&local_24o;
+                    local_A0o->f1C = local_2Cb + local_40a;
+                    local_A4n = (S_007992C0_mA4 *)((int)local_10m->f70 + 64);
+                    local_A4n->f00 = (float)arg0 + (float)local_8i;
+                    local_A4n->f04 = (float)arg1;
+                    local_A4n->f08 = arg7;
+                    local_A4n->f0C = 0x3f000000;
+                    local_A4n->f10 = arg14;
+                    local_A4n->f18 = local_24o + local_3Ca;
+                    local_A4n->f1C = *(int *)&local_2Cb;
+                    local_A8n = (S_007992C0_mA8 *)((int)local_10m->f70 + 96);
+                    local_A8n->f00 = (float)arg0 + (float)local_8i;
+                    local_A8n->f04 = (float)arg1 + (float)local_14;
+                    local_A8n->f08 = arg7;
+                    local_A8n->f0C = 0x3f000000;
+                    local_A8n->f10 = arg15;
+                    local_A8n->f18 = local_24o + local_3Ca;
+                    local_A8n->f1C = local_2Cb + local_40a;
+                    *local_10m->f78 = arg6;
+                    local_10m->f7C = (S_00428FFC_mC *)arg6;
+                }
+                local_10m = arg9;
+                if (func_0066DC3B(1, local_10m)) {
+                    local_24o = (float)local_30n * 0.00390625f;
+                    local_2Cb = (float)local_4i * 0.00390625f;
+                    local_3Ca = (float)local_Cl * 0.00390625f;
+                    local_40a = (float)local_18l * 0.00390625f;
+                    arg0 += local_8i;
+                    local_ACa = (S_007992C0_mDC *)local_10m->f70;
+                    local_ACa->f00 = (float)arg0;
+                    local_ACa->f04 = (float)arg1;
+                    local_ACa->f08 = arg7;
+                    local_ACa->f0C = 0x3f000000;
+                    local_ACa->f10 = arg12;
+                    local_ACa->f18 = *(int *)&local_24o;
+                    local_ACa->f1C = *(int *)&local_2Cb;
+                    local_B0n = (S_007992C0_mB0 *)((int)local_10m->f70 + 32);
+                    local_B0n->f00 = (float)arg0;
+                    local_B0n->f04 = (float)arg1 + (float)local_18l;
+                    local_B0n->f08 = arg7;
+                    local_B0n->f0C = 0x3f000000;
+                    local_B0n->f10 = arg13;
+                    local_B0n->f18 = *(int *)&local_24o;
+                    local_B0n->f1C = local_2Cb + local_40a;
+                    local_B4 = (S_007992C0_mB4 *)((int)local_10m->f70 + 64);
+                    local_B4->f00 = (float)arg0 + (float)local_Cl;
+                    local_B4->f04 = (float)arg1;
+                    local_B4->f08 = arg7;
+                    local_B4->f0C = 0x3f000000;
+                    local_B4->f10 = arg14;
+                    local_B4->f18 = local_24o + local_3Ca;
+                    local_B4->f1C = *(int *)&local_2Cb;
+                    local_B8a = (S_007992C0_mB8 *)((int)local_10m->f70 + 96);
+                    local_B8a->f00 = (float)arg0 + (float)local_Cl;
+                    local_B8a->f04 = (float)arg1 + (float)local_18l;
+                    local_B8a->f08 = arg7;
+                    local_B8a->f0C = 0x3f000000;
+                    local_B8a->f10 = arg15;
+                    local_B8a->f18 = local_24o + local_3Ca;
+                    local_B8a->f1C = local_2Cb + local_40a;
+                    *local_10m->f78 = arg6;
+                    local_10m->f7C = (S_00428FFC_mC *)arg6;
+                }
+                arg0 -= local_8i;
+                arg1 += local_14;
+                local_44p = 0;
+                local_14 = arg3 + arg5 + (-256);
+                local_4i = 0;
+                local_18l = arg3 + arg5 + (-256);
+                local_10m = arg10;
+                if (func_0066DC3B(1, local_10m)) {
+                    local_24o = (float)local_28o * 0.00390625f;
+                    local_2Cb = (float)local_44p * 0.00390625f;
+                    local_3Ca = (float)local_8i * 0.00390625f;
+                    local_40a = (float)local_14 * 0.00390625f;
+                    local_BCd = (S_007992C0_mDC *)local_10m->f70;
+                    local_BCd->f00 = (float)arg0;
+                    local_BCd->f04 = (float)arg1;
+                    local_BCd->f08 = arg7;
+                    local_BCd->f0C = 0x3f000000;
+                    local_BCd->f10 = arg12;
+                    local_BCd->f18 = *(int *)&local_24o;
+                    local_BCd->f1C = *(int *)&local_2Cb;
+                    local_C0 = (S_007992C0_mC0 *)((int)local_10m->f70 + 32);
+                    local_C0->f00 = (float)arg0;
+                    local_C0->f04 = (float)arg1 + (float)local_14;
+                    local_C0->f08 = arg7;
+                    local_C0->f0C = 0x3f000000;
+                    local_C0->f10 = arg13;
+                    local_C0->f18 = *(int *)&local_24o;
+                    local_C0->f1C = local_2Cb + local_40a;
+                    local_C4p = (S_007992C0_mC4 *)((int)local_10m->f70 + 64);
+                    local_C4p->f00 = (float)arg0 + (float)local_8i;
+                    local_C4p->f04 = (float)arg1;
+                    local_C4p->f08 = arg7;
+                    local_C4p->f0C = 0x3f000000;
+                    local_C4p->f10 = arg14;
+                    local_C4p->f18 = local_24o + local_3Ca;
+                    local_C4p->f1C = *(int *)&local_2Cb;
+                    local_C8o = (S_007992C0_mC8 *)((int)local_10m->f70 + 96);
+                    local_C8o->f00 = (float)arg0 + (float)local_8i;
+                    local_C8o->f04 = (float)arg1 + (float)local_14;
+                    local_C8o->f08 = arg7;
+                    local_C8o->f0C = 0x3f000000;
+                    local_C8o->f10 = arg15;
+                    local_C8o->f18 = local_24o + local_3Ca;
+                    local_C8o->f1C = local_2Cb + local_40a;
+                    *local_10m->f78 = arg6;
+                    local_10m->f7C = (S_00428FFC_mC *)arg6;
+                }
+                local_10m = arg11;
+                if (func_0066DC3B(1, local_10m)) {
+                    local_24o = (float)local_30n * 0.00390625f;
+                    local_2Cb = (float)local_4i * 0.00390625f;
+                    local_3Ca = (float)local_Cl * 0.00390625f;
+                    local_40a = (float)local_18l * 0.00390625f;
+                    arg0 += local_8i;
+                    local_CCc = (S_007992C0_mDC *)local_10m->f70;
+                    local_CCc->f00 = (float)arg0;
+                    local_CCc->f04 = (float)arg1;
+                    local_CCc->f08 = arg7;
+                    local_CCc->f0C = 0x3f000000;
+                    local_CCc->f10 = arg12;
+                    local_CCc->f18 = *(int *)&local_24o;
+                    local_CCc->f1C = *(int *)&local_2Cb;
+                    local_D0c = (S_007992C0_mD0 *)((int)local_10m->f70 + 32);
+                    local_D0c->f00 = (float)arg0;
+                    local_D0c->f04 = (float)arg1 + (float)local_18l;
+                    local_D0c->f08 = arg7;
+                    local_D0c->f0C = 0x3f000000;
+                    local_D0c->f10 = arg13;
+                    local_D0c->f18 = *(int *)&local_24o;
+                    local_D0c->f1C = local_2Cb + local_40a;
+                    local_D4b = (S_007992C0_mD4 *)((int)local_10m->f70 + 64);
+                    local_D4b->f00 = (float)arg0 + (float)local_Cl;
+                    local_D4b->f04 = (float)arg1;
+                    local_D4b->f08 = arg7;
+                    local_D4b->f0C = 0x3f000000;
+                    local_D4b->f10 = arg14;
+                    local_D4b->f18 = local_24o + local_3Ca;
+                    local_D4b->f1C = *(int *)&local_2Cb;
+                    local_D8b = (S_007992C0_mD8 *)((int)local_10m->f70 + 96);
+                    local_D8b->f00 = (float)arg0 + (float)local_Cl;
+                    local_D8b->f04 = (float)arg1 + (float)local_18l;
+                    local_D8b->f08 = arg7;
+                    local_D8b->f0C = 0x3f000000;
+                    local_D8b->f10 = arg15;
+                    local_D8b->f18 = local_24o + local_3Ca;
+                    local_D8b->f1C = local_2Cb + local_40a;
+                    *local_10m->f78 = arg6;
+                    local_10m->f7C = (S_00428FFC_mC *)arg6;
+                }
+            }
+        }
+        break;
+    case 0:
+    case 1:
+        arg0 = (arg0 - D_00E6591C >> 1) + D_00E6591C;
+        arg1 = (arg1 - D_00E65918 >> 1) + D_00E65918;
+        if (func_0066DC3B(1, arg8)) {
+            local_24o = (float)arg2 * 0.00390625f;
+            local_2Cb = (float)arg3 * 0.00390625f;
+            local_3Ca = (float)arg4 * 0.00390625f;
+            local_40a = (float)arg5 * 0.00390625f;
+            local_DCe = (S_007992C0_mDC *)arg8->f70;
+            local_DCe->f00 = (float)arg0;
+            local_DCe->f04 = (float)arg1;
+            local_DCe->f08 = arg7;
+            local_DCe->f0C = 0x3f000000;
+            local_DCe->f10 = arg12;
+            local_DCe->f18 = *(int *)&local_24o;
+            local_DCe->f1C = *(int *)&local_2Cb;
+            local_E0a = (S_007992C0_mE0 *)((int)arg8->f70 + 32);
+            local_E0a->f00 = (float)arg0;
+            local_E0a->f04 = (float)arg1 + (float)arg5;
+            local_E0a->f08 = arg7;
+            local_E0a->f0C = 0x3f000000;
+            local_E0a->f10 = arg13;
+            local_E0a->f18 = *(int *)&local_24o;
+            local_E0a->f1C = local_2Cb + local_40a;
+            local_E4a = (S_007992C0_mE4 *)((int)arg8->f70 + 64);
+            local_E4a->f00 = (float)arg0 + (float)arg4;
+            local_E4a->f04 = (float)arg1;
+            local_E4a->f08 = arg7;
+            local_E4a->f0C = 0x3f000000;
+            local_E4a->f10 = arg14;
+            local_E4a->f18 = local_24o + local_3Ca;
+            local_E4a->f1C = *(int *)&local_2Cb;
+            local_E8a = (S_007992C0_mE8 *)((int)arg8->f70 + 96);
+            local_E8a->f00 = (float)arg0 + (float)arg4;
+            local_E8a->f04 = (float)arg1 + (float)arg5;
+            local_E8a->f08 = arg7;
+            local_E8a->f0C = 0x3f000000;
+            local_E8a->f10 = arg15;
+            local_E8a->f18 = local_24o + local_3Ca;
+            local_E8a->f1C = local_2Cb + local_40a;
+            *arg8->f78 = arg6;
+            arg8->f7C = (S_00428FFC_mC *)arg6;
+        }
+    }
+}
