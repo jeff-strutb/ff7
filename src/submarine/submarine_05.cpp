@@ -1,6 +1,13 @@
 #include "game.h"
 
-/* @draft 0x007921E0 ff7 func_007921E0 */
+/* WHAT IT DOES: Works out how far each torpedo is from its target and where it
+ *      has to point to reach it.
+ * HOW: For all 32 records, takes the vector to the target, makes a unit vector
+ *      of it and keeps its length as the distance. The cross product with the up
+ *      vector, or with another axis where the two are parallel, gives the wanted
+ *      yaw, the vector itself the wanted pitch; the wanted roll is zero.
+ * Entry: nothing. Exit: nothing; the records of the torpedoes are changed. */
+/* @implements 0x007921E0 ff7 func_007921E0 */
 void func_007921E0(void)
 {
     int local_48i;
@@ -78,7 +85,11 @@ void func_007921E0(void)
         } else {
             local_3Cl <<= local_48i - 24;
         }
-    } while (local_3Cl = D_0097B398[local_3Cl] << local_44j >> 12, local_38e->f40 = -func_00792493((P_00824EA0 *)local_14n->f04, (P_00824EA0 *)local_3Cl), local_38e->f42 = -func_00792493(local_14n->f18, local_14n->f10), local_38e->f44 = 0, (*(int *)&local_38e += 200) < (int)D_00EB4720);
+        local_3Cl = D_0097B398[local_3Cl] << local_44j >> 12;
+        local_38e->f40 = -func_00792493((P_00824EA0 *)local_14n->f04, (P_00824EA0 *)local_3Cl);
+        local_38e->f42 = -func_00792493(local_14n->f18, local_14n->f10);
+        local_38e->f44 = 0;
+    } while ((u32)(*(int *)&local_38e += 200) < (u32)D_00EB4720);
 }
 
 /* @draft 0x00792493 ff7 func_00792493 */
@@ -533,7 +544,14 @@ void func_0079304D(S_007930F7_m4 *arg0)
     arg0->f8C = local_4i;
 }
 
-/* @draft 0x007930F7 ff7 func_007930F7 */
+/* WHAT IT DOES: Moves the 32 torpedoes on by one frame and settles what they hit.
+ * HOW: State 1 is a free record, 2 a torpedo after its target, 4 one that runs
+ *      straight on; 8, 16 and 32 are the ways it ends, on the ground, by itself
+ *      or on the target. The first two of the running states are steered, moved
+ *      and leave a trail. A hit takes 512 from the target's hull. An ending one
+ *      is freed when its time is over. The camera's matrix is set again last.
+ * Entry: nothing. Exit: nothing; the torpedoes and the hulls are changed. */
+/* @implements 0x007930F7 ff7 func_007930F7 */
 void func_007930F7(void)
 {
     int local_18;
@@ -654,7 +672,7 @@ void func_007930F7(void)
                 local_4i->f84 = 0;
             }
         }
-    } while ((*(int *)&local_4i += 200) < (int)D_00EB4720);
+    } while ((u32)(*(int *)&local_4i += 200) < (u32)D_00EB4720);
     func_00663133((S_00663133_8 *)D_00E8ACE0);
     func_006631C7((S_00660E0B_8 *)D_00E8ACE0);
 }
@@ -1228,7 +1246,14 @@ void func_00795051(void)
     D_00EB9088 = 0;
 }
 
-/* @draft 0x007952C4 ff7 func_007952C4 */
+/* WHAT IT DOES: Fires one of the player's torpedoes at the enemy he has locked.
+ * HOW: Needs a loaded tube of the four and a free record of the first 16, and
+ *      takes the first enemy whose alert level is the highest. The torpedo
+ *      starts beside the player's submarine, on the other side for odd tubes,
+ *      with the player's angles and speed, or half the stage's torpedo speed
+ *      where that is more. The tube is then empty, and the sound is played.
+ * Entry: nothing. Exit: nothing; one record of the torpedoes is filled. */
+/* @implements 0x007952C4 ff7 func_007952C4 */
 void func_007952C4(void)
 {
     int local_24k;
@@ -1244,9 +1269,9 @@ void func_007952C4(void)
     local_4i = 0;
     do {
         if (D_00978AA4[local_4i] == 0x20000) {
-        } else {
-            local_4i++;
+            break;
         }
+        local_4i++;
     } while (local_4i < 4);
     if (local_4i >= 4) {
         return;
@@ -1255,9 +1280,9 @@ void func_007952C4(void)
     local_4i = 0;
     do {
         if (D_00EB2E20[local_4i].f7C == 1) {
-        } else {
-            local_4i++;
+            break;
         }
+        local_4i++;
     } while (local_4i < 16);
     if (local_4i >= 16) {
         return;
@@ -1320,7 +1345,7 @@ void func_007952C4(void)
             func_00736F40(43, 64, 466, 0, 0, 0, 0, 0, 0);
             break;
         }
-    } while ((*(int *)&local_Ci += 112) < (int)D_0097BDA8);
+    } while ((u32)(*(int *)&local_Ci += 112) < (u32)D_0097BDA8);
 }
 
 /* @draft 0x0079571B ff7 func_0079571B */

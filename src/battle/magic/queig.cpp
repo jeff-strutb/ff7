@@ -91,14 +91,19 @@ void func_00581DCD(void)
     func_00582580((int)D_008A6E08);
 }
 
-/* @draft 0x00581FB2 ff7 func_00581FB2 */
+/* WHAT IT DOES: Draws a model file: its two kinds of faces, one after the other.
+ * HOW: The faces stand after the points: their offset is the length word of the point table,
+ *      plus 4. Each kind is drawn by its own function, which returns where the next one starts.
+ * Entry: the drawing record: f00 the point table, f04 the second table.
+ * Exit: nothing; f24 of the record is cleared. */
+/* @implements 0x00581FB2 ff7 func_00581FB2 */
 void func_00581FB2(P_00A21A58 *arg0)
 {
     P_00824EA0 *local_8a;
     S_005822A8_m4 *local_4i;
 
     local_8a = (P_00824EA0 *)arg0->f04;
-    local_4i = (S_005822A8_m4 *)(arg0->f00 + *(int *)arg0->f00 + 4);
+    local_4i = (S_005822A8_m4 *)(4 + arg0->f00 + *(int *)arg0->f00);
     arg0->f24 = 0;
     local_4i = func_00582010(arg0, local_8a, (int *)local_4i);
     local_4i = func_005822A8(arg0, local_8a, (int *)local_4i);

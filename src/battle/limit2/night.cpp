@@ -323,7 +323,15 @@ void func_00461D3F(void)
     }
 }
 
-/* @draft 0x004623CF ff7 func_004623CF */
+/* WHAT IT DOES: Flies one piece of the effect round a centre that rises, and draws it with its
+ * trail.
+ * HOW: The task waits for its delay (f0A) first. The place is put into a ring of eight, and two
+ *      of the last places give the direction that the piece is turned to. The brightness goes
+ *      up for 4 frames and down from frame 20. The trail is one picture for each place in the
+ *      ring. The slot is freed at frame 28.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x004623CF ff7 func_004623CF */
 void func_004623CF(void)
 {
     int local_A0b[4];
@@ -375,8 +383,7 @@ void func_004623CF(void)
         local_7Cj[1] += local_80g->f06;
         local_78g += local_80g->f08;
         if (!D_00DB2454) {
-            *(int *)((char *)local_60c + *local_74h * 8) = *(int *)local_7Cj;
-            *(int *)((char *)local_60c + *local_74h * 8 + 4) = *(int *)&local_78g;
+            *(Block8 *)((char *)local_60c + *local_74h * 8) = *(Block8 *)local_7Cj;
             func_004629AA(local_74h, (P_009E5084 *)(*local_74h * 8 + (int)local_60c));
         }
         if (!local_80g->f02) {

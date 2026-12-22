@@ -210,13 +210,15 @@ def chain(points):
 
 
 # functions whose end config/ghidra_functions.csv puts too early, and the bytes it leaves out
-CUT_SHORT = {0x52C215: 524, 0x52CF80: 524, 0x59DAD1: 491, 0x6B1DE4: 4}
+CUT_SHORT = {0x52C215: 98, 0x52CF80: 98, 0x59DAD1: 491, 0x6B1DE4: 4}
+# functions it does not list: each lies behind the jump table of the one before it
+MISSED = [(0x52C92C, 378, 'func_0052C92C'), (0x52D697, 378, 'func_0052D697')]
 
 
 class Map:
     def __init__(self):
         self.exe = exe = crtfence.Exe()
-        self.funcs = crtfence.load_functions()
+        self.funcs = sorted(crtfence.load_functions() + MISSED)
         self.vas = [f[0] for f in self.funcs]
         self.size = {f[0]: f[1] for f in self.funcs}
         for va, more in CUT_SHORT.items():

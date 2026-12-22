@@ -67,6 +67,9 @@ is no inline assembly, except where the original's source plainly had it.
 - **No raw addresses.** A number cast to a pointer compiles to the same bytes and
   says nothing. Name the global.
 - **Odd results and bugs are kept.** The header says that it is one.
+- **Hand-written assembly stays a draft.** Some routines of the original were
+  assembly. They are written as C++ that does the same, say so in HOW, and do not
+  count.
 - **A trick to match is explained.** Where the source must say something in an
   unlikely way to give the original's bytes, a comment says so.
 
@@ -90,6 +93,11 @@ the function, the header says that.
 
 `@implements` claims that the function is byte exact. One that is not yet carries
 `@draft` in its place, and `tools/grade.py` grades both.
+
+Code the compiler makes for a function has no source of its own: the clean-up of a
+`new` when the constructor throws. It is tagged `@made` with the function it comes from,
+`/* @made 0x007AB450 ff7 by func_0065023D */`, and is exact when that function is exact
+and the comparison, which follows its handler and tables, took in every byte of it.
 
 ## 5. Filing and names
 

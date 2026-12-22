@@ -336,9 +336,17 @@ S_006908CE_m8 *func_005F540C(S_00428FFC_mC *arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005F556A ff7 func_005F556A */
+/* WHAT IT DOES: Passes its three arguments on to func_0069456D.
+ * HOW: A plain call. Each empty if (0) is a test the compiler left out: no code of it is left,
+ *      only a gap in the order the registers are used.
+ * Entry: the three arguments of func_0069456D.
+ * Exit: nothing. */
+/* @implements 0x005F556A ff7 func_005F556A */
 void func_005F556A(int arg0, S_006908CE_m8 *arg1, S_0069412E_m4 *arg2)
 {
+    if (0) {
+        /* left out by the compiler */
+    }
     func_0069456D(arg0, arg1, arg2);
 }
 

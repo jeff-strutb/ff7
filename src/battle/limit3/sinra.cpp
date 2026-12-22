@@ -161,7 +161,15 @@ void func_004B3380(void)
     }
 }
 
-/* @draft 0x004B34C2 ff7 func_004B34C2 */
+/* WHAT IT DOES: Draws the model of the effect, turned and stretched by frame number.
+ * HOW: The model is turned by 64 for each frame and stretched by D_00AE1B08: it grows for 40
+ *      frames, one side widens from frame 45, and two sides close from frame 70. Frame 80 sets
+ *      the flag 8 of the model, and the slot is freed at 90. Each empty if (0) is a test the
+ *      compiler left out: no code of it is left, only a gap in the order the registers are
+ *      used.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x004B34C2 ff7 func_004B34C2 */
 void func_004B34C2(void)
 {
     int unused_74o[2];
@@ -213,6 +221,12 @@ void func_004B34C2(void)
     }
     if (local_40o->f02 == 80) {
         D_007FF9A4 |= 8;
+    }
+    if (0) {
+        /* left out by the compiler */
+    }
+    if (0) {
+        /* left out by the compiler */
     }
     local_40o->f02++;
     if (local_40o->f02 == 90) {

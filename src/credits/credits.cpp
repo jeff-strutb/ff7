@@ -337,7 +337,13 @@ void func_0079BE2E(void)
     }
 }
 
-/* @draft 0x0079C2B6 ff7 func_0079C2B6 */
+/* WHAT IT DOES: Sets up the 60 picture pieces of the credits.
+ * HOW: Each piece gets the number of its group, its place scaled by D_0098DC78, the distance to its second place (even
+ *      pieces go sideways, odd ones up or down), its size and its corner in the texture. The high resolution
+ *      has one set of tables, the low one (D_00F40A24 is 1) another at half the size. A few pieces have values of
+ *      their own.
+ * Entry: nothing. Exit: nothing; D_00F3ECD8 is filled, and D_0098DC78 is 1 in low resolution. */
+/* @implements 0x0079C2B6 ff7 func_0079C2B6 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0079C2B6(void)
 {
@@ -392,7 +398,7 @@ void func_0079C2B6(void)
                 D_00F3ECD8[local_8g].f14 = D_0098DC38[local_10c];
                 D_00F3ECD8[local_8g].f1C = D_0098DC58[local_10c];
                 D_00F3ECD8[local_8g].f64 = 0;
-                D_00F3ECD8[local_8g].f68 = local_8g == 39 ? 0x3f0d0000 : 0x3ecc0000;
+                *(float *)&D_00F3ECD8[local_8g].f68 = local_8g == 39 ? 0.55078125f : 0.3984375f;
                 D_00F3ECD8[local_8g].f6C = 0x3f800000;
                 D_00F3ECD8[local_8g].f70 = 0x3e1c0000;
                 D_00F3ECD8[local_8g].f74 = 39;
@@ -487,7 +493,7 @@ void func_0079C2B6(void)
                 D_00F3ECD8[local_8g].f14 = D_0098DC38[local_18f] >> 1;
                 D_00F3ECD8[local_8g].f1C = D_0098DC58[local_18f] >> 1;
                 D_00F3ECD8[local_8g].f64 = 0;
-                D_00F3ECD8[local_8g].f68 = local_8g == 39 ? 0x3f5c0000 : 0x3f3a0000;
+                *(float *)&D_00F3ECD8[local_8g].f68 = local_8g == 39 ? 0.859375f : 0.7265625f;
                 D_00F3ECD8[local_8g].f6C = 0x3f800000;
                 D_00F3ECD8[local_8g].f70 = 0x3db00000;
                 D_00F3ECD8[local_8g].f74 = 22;
@@ -892,7 +898,12 @@ void func_0079DBDE(void)
 {
 }
 
-/* @draft 0x0079DBE3 ff7 func_0079DBE3 */
+/* WHAT IT DOES: Runs one frame of the credits.
+ * HOW: Clears the screen, draws, and moves the state on. While D_00F40A34 is set the place D_00F40928 goes down by
+ *      D_0098CB94, and each time it has passed a whole line the line number D_00F40910 grows. After line 528 the
+ *      closing part starts. A last block is switched off in the source by a constant.
+ * Entry: the renderer. Exit: nothing; the state in D_00F40908 to D_00F40A3C is moved on. */
+/* @implements 0x0079DBE3 ff7 func_0079DBE3 */
 void func_0079DBE3(S_0040AA70_m8 *arg0)
 {
     int local_18;
@@ -957,11 +968,13 @@ void func_0079DBE3(S_0040AA70_m8 *arg0)
                 func_00736F40(193, 60, 0, 0, 0, 0, 0, 0, 0);
             }
         }
-    } else if (0 && D_00F40A30 != 1) {
-        func_007A0900(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C);
-        func_007A0950(4);
-        D_00F40A30 = 1;
-        func_00736F40(240, 0, 0, 0, 0, 0, 0, 0, 0);
+    } else if (0) {
+        if (D_00F40A30 != 1) {
+            func_007A0900(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C);
+            func_007A0950(4);
+            D_00F40A30 = 1;
+            func_00736F40(240, 0, 0, 0, 0, 0, 0, 0, 0);
+        }
     }
     if (D_00F40A2C) {
         func_00666807((S_00666807_8 *)D_00F3ECB8, arg0);

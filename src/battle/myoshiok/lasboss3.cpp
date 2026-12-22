@@ -395,7 +395,13 @@ int func_0043ADAC(int arg0, int arg1)
     return arg0;
 }
 
-/* @draft 0x0043AE8B ff7 func_0043AE8B */
+/* WHAT IT DOES: Runs the time line of a long battle effect.
+ * HOW: The frame number is brought down segment by segment. In each segment tasks are started at fixed
+ *      frames and get the values they need. When the last segment sets the end flag, the memory is released
+ *      and the task ends. Each empty if (0) is a test the compiler left out: no code of it is left, only a
+ *      gap in the order the registers are used.
+ * Entry: nothing. Exit: nothing; the frame count of the task goes up unless the battle is paused. */
+/* @implements 0x0043AE8B ff7 func_0043AE8B */
 void func_0043AE8B(void)
 {
     s16 local_150n[2];
@@ -434,6 +440,9 @@ void func_0043AE8B(void)
             local_144i[1] = 0;
             local_140g = 0x8300;
             func_0043D071((int *)((int)D_009A01B4 + (D_009A01B4->f1C & 0x7fffffff)), (S_0043D071_C *)(int)local_144i);
+            if (0) {
+                /* left out by the compiler */
+            }
         }
         if (local_4i == 19) {
             D_00BEE214 |= 7;
@@ -583,6 +592,9 @@ void func_0043AE8B(void)
                             } else {
                                 local_4i -= 135;
                                 if (local_4i < 20) {
+                                    if (0) {
+                                        /* left out by the compiler */
+                                    }
                                     if (local_4i == 9) {
                                         D_007CD8C0 = func_00688905(9, D_009E1838);
                                         D_009E100C = (int)D_007BBC18;
@@ -591,6 +603,12 @@ void func_0043AE8B(void)
                                         if (D_007CD8C0) {
                                             func_006735AA((int)func_0044070A, D_007CD8C0->f04);
                                         }
+                                    }
+                                    if (0) {
+                                        /* left out by the compiler */
+                                    }
+                                    if (0) {
+                                        /* left out by the compiler */
                                     }
                                 } else {
                                     local_4i -= 20;
@@ -646,6 +664,12 @@ void func_0043AE8B(void)
                                             local_1Ce->f08 = 0;
                                             local_1Ce->f18 = 0x3000;
                                         }
+                                        if (0) {
+                                            /* left out by the compiler */
+                                        }
+                                        if (0) {
+                                            /* left out by the compiler */
+                                        }
                                     } else {
                                         local_4i -= 85;
                                         if (local_4i < 50) {
@@ -664,6 +688,12 @@ void func_0043AE8B(void)
                                                 local_1Ce->f06 = 200;
                                                 local_1Ce->f08 = 0xfa0;
                                                 local_1Ce->f16 = 1;
+                                            }
+                                            if (0) {
+                                                /* left out by the compiler */
+                                            }
+                                            if (0) {
+                                                /* left out by the compiler */
                                             }
                                         } else {
                                             local_4i -= 50;
@@ -723,6 +753,9 @@ void func_0043AE8B(void)
                                                     D_009E1028 = 0x4f00;
                                                     D_009E102C = 0x4f00;
                                                     D_009E1030 = 0x7e00;
+                                                }
+                                                if (0) {
+                                                    /* left out by the compiler */
                                                 }
                                             } else {
                                                 local_4i -= 95;
@@ -840,6 +873,9 @@ void func_0043AE8B(void)
                                                                 D_009E1028 = 0;
                                                                 D_009E102C = 0;
                                                                 D_009E1030 = 0;
+                                                            }
+                                                            if (0) {
+                                                                /* left out by the compiler */
                                                             }
                                                             if (local_4i == 90) {
                                                                 local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043FD77) * 32 + (int)&D_00BECDC8[0].f00);
@@ -966,9 +1002,18 @@ void func_0043AE8B(void)
                                                                             }
                                                                             D_009E0EF0 = 0;
                                                                         }
+                                                                        if (0) {
+                                                                            /* left out by the compiler */
+                                                                        }
+                                                                        if (0) {
+                                                                            /* left out by the compiler */
+                                                                        }
                                                                     } else {
                                                                         local_4i -= 20;
                                                                         if (local_4i < 240) {
+                                                                            if (0) {
+                                                                                /* left out by the compiler */
+                                                                            }
                                                                             if (!local_4i) {
                                                                                 local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043E47C) * 32 + (int)&D_00BECDC8[0].f00);
                                                                                 local_1Ce->f04 = 0;
@@ -1004,6 +1049,9 @@ void func_0043AE8B(void)
                                                                         } else {
                                                                             local_4i -= 240;
                                                                             if (local_4i < 10) {
+                                                                                if (0) {
+                                                                                    /* left out by the compiler */
+                                                                                }
                                                                                 if (local_4i == 9) {
                                                                                     for (local_14a = 0; local_14a < 256; local_14a++) {
                                                                                         D_009E0268[local_14a].f00 = 0;
@@ -1033,6 +1081,9 @@ void func_0043AE8B(void)
                                                                                                 func_005C00C8(local_14a);
                                                                                             }
                                                                                         }
+                                                                                    }
+                                                                                    if (0) {
+                                                                                        /* left out by the compiler */
                                                                                     }
                                                                                     if (local_4i == 69) {
                                                                                         D_009E0F3C = 1;

@@ -1,7 +1,48 @@
-/* @flags /Od /Ob1 */
+/* @flags /Od /Ob1 /GX */
 #include "game.h"
 
-/* @todo 0x005E9850 ff7 func_005E9850: segment register */
+/* The object that draws the coaster: 0xD8 bytes, made by 005EF440 and taken down by 005EF698. */
+class S_005E9850_m10 {
+public:
+    S_005E9850_m10(void);
+    ~S_005E9850_m10(void);
+    int f00[54];
+};
+
+/* An offset of the table D_00C30DF4 as an address, or 0 when it lies past the end. */
+inline int EntryAddress(int i)
+{
+    int offset = D_00C30DF4[i];
+    int entry;
+
+    if (offset >= D_00C30DEC) {
+        entry = 0;
+    } else {
+        entry = D_00C30DE8 + offset;
+    }
+    return entry;
+}
+
+/* WHAT IT DOES: Sets up the coaster game: its folder, its drawing object, its tables and its first record.
+ * HOW: Goes to the minigame folder and keeps the old one in D_00C30E58, makes the drawing object with new,
+ *      takes entry 7 of the offset table, keeps the addresses that func_005EAA63 finds for 0 and 1, and
+ *      makes a record through func_005EF28E. The clean-up code at 007AB430 belongs to the new.
+ * Entry: none.
+ * Exit: nothing; the globals from D_00C30F20 to D_00C30F38 are set. */
+/* @draft 0x005E9850 ff7 func_005E9850 */
+void func_005E9850(void)
+{
+    func_0068E7FC((s8 *)func_00407791(), (u8 *)D_00C30E58);
+    func_005E9125();
+    D_00C30F38 = (int)new S_005E9850_m10;
+    D_00C30F20 = EntryAddress(7);
+    func_005EAA63(0);
+    D_00C30F24 = D_00C30F80;
+    func_005EAA63(1);
+    D_00C30F28 = D_00C30F80;
+    func_005E92FD();
+    D_00C30F30 = (int *)func_005EF28E(30, (S_005EF28E_m8 *)D_00C51800, 1200, 50, 3000, 0, 1000, 0);
+}
 
 /* @draft 0x005E996B ff7 func_005E996B */
 void func_005E996B(S_005EB53F_m68_D4 *arg0, S_005EB53F_m68 *arg1)
@@ -67,16 +108,19 @@ void func_005E996B(S_005EB53F_m68_D4 *arg0, S_005EB53F_m68 *arg1)
     }
 }
 
-/* @draft 0x005E9C25 ff7 func_005E9C25 */
+/* WHAT IT DOES: Finds the screen places of the ends of two edges of the model at D_00C4E8DC.
+ * HOW: Turns the object's matrix into view space, through its parent's when it has one, and gives it
+ *      to the drawing object. Then projects two sets of three points and splits each result: the low
+ *      half is x and the high half is y.
+ * Entry: the object whose matrix is used.
+ * Exit: nothing; the eight globals D_00C30FC8 to D_00C311FC hold the points. */
+/* @implements 0x005E9C25 ff7 func_005E9C25 */
 void func_005E9C25(S_005EB53F_m68_D4 *arg0)
 {
     int local_6C;
     int local_68h[3];
     S_005E996B_8_0 *local_5Ci;
-    int local_58d;
-    u16 local_54a;
-    u16 local_50;
-    int unused_4Cl[3];
+    int local_58d[6];
     int local_40l[8];
     int local_20m[8];
 
@@ -96,17 +140,17 @@ void func_005E9C25(S_005EB53F_m68_D4 *arg0)
         ((Object *)D_00C30F38)->func_005EF9AA((S_005EF9AA_8 *)(int)local_68h);
     }
     local_6C = D_00C4E8DC->f0C;
-    ((Object *)D_00C30F38)->func_005EF93A(local_6C, (int *)(int)&local_58d);
-    D_00C30FD8 = (u32)(*(int *)&local_54a & ~0xffff) >> 16;
-    D_00C30FC8 = local_54a;
-    D_00C30FD4 = (u32)(*(int *)&local_50 & ~0xffff) >> 16;
-    D_00C30FD0 = local_50;
+    ((Object *)D_00C30F38)->func_005EF93A(local_6C, local_58d);
+    D_00C30FD8 = (u32)(local_58d[1] & ~0xffff) >> 16;
+    D_00C30FC8 = local_58d[1] & 0xffff;
+    D_00C30FD4 = (u32)(local_58d[2] & ~0xffff) >> 16;
+    D_00C30FD0 = local_58d[2] & 0xffff;
     local_6C = D_00C4E8DC->f0C + 36;
-    ((Object *)D_00C30F38)->func_005EF93A(local_6C, (int *)(int)&local_58d);
-    D_00C311F8 = (u32)(*(int *)&local_54a & ~0xffff) >> 16;
-    D_00C311FC = local_54a;
-    D_00C31128 = (u32)(*(int *)&local_50 & ~0xffff) >> 16;
-    D_00C3112C = local_50;
+    ((Object *)D_00C30F38)->func_005EF93A(local_6C, local_58d);
+    D_00C311F8 = (u32)(local_58d[1] & ~0xffff) >> 16;
+    D_00C311FC = local_58d[1] & 0xffff;
+    D_00C31128 = (u32)(local_58d[2] & ~0xffff) >> 16;
+    D_00C3112C = local_58d[2] & 0xffff;
 }
 
 /* @draft 0x005E9DA7 ff7 func_005E9DA7 */
@@ -460,27 +504,20 @@ void func_005EA79E(void)
     }
 }
 
-/* @draft 0x005EA7B7 ff7 func_005EA7B7 */
+/* WHAT IT DOES: Ends the coaster game: frees the drawing object and leaves the folder.
+ * HOW: Deletes the object that func_005E9850 made, closes file library 9, frees the game's pictures, and
+ *      goes back to the folder kept in D_00C30E58.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x005EA7B7 ff7 func_005EA7B7 */
 void func_005EA7B7(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
-
-    local_8 = D_00C30F38;
-    local_4i = local_8;
-    if (local_4i) {
-        ((Object *)local_4i)->func_005EF698();
-        if (1 & 1) {
-            func_0065E70A(local_4i);
-        }
-        local_Cb = local_4i;
-    } else {
-        local_Cb = 0;
-    }
+    delete (S_005E9850_m10 *)D_00C30F38;
     func_0067563D(9);
     func_005E9248();
     func_0068E7FC((s8 *)D_00C30E58, 0);
 }
 
-/* @todo 0x007AB430 ff7 func_007AB430: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_005E9850 when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB430 ff7 by func_005E9850 */

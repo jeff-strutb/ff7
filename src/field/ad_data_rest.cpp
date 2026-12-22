@@ -900,7 +900,12 @@ int func_0062338D(S_0062338D_8 *arg0, u16 arg1, s16 arg2, s16 arg3, int arg4, in
     return 1;
 }
 
-/* @draft 0x00623443 ff7 func_00623443 */
+/* WHAT IT DOES: Paints the first tile layer of a field into one picture at double size.
+ * HOW: Takes each small tile's place, palette and texture, finds its square in one of the two source sheets, and
+ *      writes every pixel's palette colour as a block of two by two into the surface D_00CF14FC. Nothing is known to call it.
+ * Entry: where the number of the last texture group goes, the two source sheets. Exit: 1, or 0 when there is no surface or no
+ *      palette; D_00CF1500 to D_00CF1524 describe the picture. */
+/* @implements 0x00623443 ff7 func_00623443 */
 int func_00623443(s16 *arg0, u8 *arg1, u8 *arg2)
 {
     int local_74i;
@@ -976,14 +981,14 @@ int func_00623443(s16 *arg0, u8 *arg1, u8 *arg2)
             if (!local_30c) {
                 local_5Ch = local_38d;
                 for (local_58e = local_24a; local_5Ch < local_38d + 16 && local_58e < local_1Ca; local_5Ch++, local_58e++) {
-                    local_10l = D_00CF16F4[D_00CF16FC * D_00CF16FA + *(u8 *)((char *)arg1 + local_58e + (local_20a + local_44c - local_40) * D_00CF0BD0)].f00;
+                    local_10l = D_00CF16F4[D_00CF16FC * D_00CF16FA + arg1[(local_20a + local_44c - local_40) * D_00CF0BD0 + local_58e]].f00;
                     local_Ck[(local_44c * (local_6C >> 2) * 2 + local_5Ch)] = local_10l << 16 | local_10l;
                     local_Ck[(local_44c * (local_6C >> 2) * 2 + (local_6C >> 2) + local_5Ch)] = local_10l << 16 | local_10l;
                 }
             } else {
                 local_5Ch = local_38d;
                 for (local_58e = local_24a; local_5Ch < local_38d + 16 && local_58e < local_1Ca; local_5Ch++, local_58e++) {
-                    local_10l = D_00CF16F4[D_00CF16FC * D_00CF16FA + *(u8 *)((char *)arg2 + local_58e + (local_20a + local_44c - local_40) * D_00CF0C00)].f00;
+                    local_10l = D_00CF16F4[D_00CF16FC * D_00CF16FA + arg2[(local_20a + local_44c - local_40) * D_00CF0C00 + local_58e]].f00;
                     local_Ck[(local_44c * (local_6C >> 2) * 2 + local_5Ch)] = local_10l << 16 | local_10l;
                     local_Ck[(local_44c * (local_6C >> 2) * 2 + (local_6C >> 2) + local_5Ch)] = local_10l << 16 | local_10l;
                 }
@@ -1088,7 +1093,12 @@ void func_00629FE0(void)
     func_0062049E(local_4i);
 }
 
-/* @draft 0x0062A057 ff7 func_0062A057 */
+/* WHAT IT DOES: Writes the built background of the current field to the file NAME\NAME.fda.
+ * HOW: Writes the palette marks, then for each of the four layers a head and every tile's record, with depths and
+ *      texture corners as whole numbers (times ten million), and last the texture pages that are in use. Nothing is
+ *      known to call it.
+ * Entry: nothing. Exit: 1, or 0 when D_00CF1474 is set, the field has no name or the file cannot be opened. */
+/* @implements 0x0062A057 ff7 func_0062A057 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_0062A057(void)
 {
@@ -1109,7 +1119,7 @@ int func_0062A057(void)
     }
     strcpy((char *)(int)local_B8p, D_00CF0960);
     strcat((char *)(int)local_B8p, (char *)(int)local_28o);
-    strcat((char *)(int)local_B8p, D_008FC560);
+    strcat((char *)(int)local_B8p, "\\");
     strcat((char *)(int)local_B8p, (char *)(int)local_28o);
     strcat((char *)(int)local_B8p, ".fda");
     local_2Cd = func_00620480((char *)(int)local_B8p, "wb");

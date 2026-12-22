@@ -559,7 +559,13 @@ void func_0076D45E(void)
     D_00E62C0C = 0;
 }
 
-/* @draft 0x0076DFA4 ff7 func_0076DFA4 */
+/* WHAT IT DOES: Moves and draws the 15 turning panels of the race's result screen, three rows of five.
+ * HOW: The order at +5 of a panel (1 or 2, -1 for none) says which of its two sides is wanted. The state at +0 then
+ *      changes the width at +2 by two a frame, down to 0 and up to 16 again with the other side. The four corners are
+ *      worked out from the width. A second record is drawn at the same corners, and a third one when +3 is set.
+ * Entry: nonzero when, with D_00E62710 set, panels without an entry in D_0096CB30 are to turn to side 1.
+ * Exit: nothing; the panels' states and drawing records are changed. */
+/* @implements 0x0076DFA4 ff7 func_0076DFA4 */
 void func_0076DFA4(int arg0)
 {
     int local_8a;
@@ -567,8 +573,8 @@ void func_0076DFA4(int arg0)
 
     for (local_8a = 0; local_8a < 3; local_8a++) {
         for (local_4i = 0; local_4i < 5; local_4i++) {
-            switch (*(u8 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8 + 5)) {
-            case 255:
+            switch (*(s8 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8 + 5)) {
+            case -1:
                 break;
             case 1:
                 switch ((u32)*(s16 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8)) {
@@ -639,18 +645,14 @@ void func_0076DFA4(int arg0)
                     *(s16 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8) = 2;
                 }
             }
-            *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 28) = local_4i * 34 + 23 - *(s8 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8 + 2) * 16 / 16;
-            *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 20) = *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 28);
-            *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 32) = local_4i * 34 + *(s8 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8 + 2) * 16 / 16 + 23;
-            *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 24) = *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 32);
+            *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 20) = *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 28) = local_4i * 34 + 23 - *(s8 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8 + 2) * 16 / 16;
+            *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 24) = *(s16 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 32) = local_4i * 34 + *(s8 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8 + 2) * 16 / 16 + 23;
             if (D_00E62710 && arg0) {
                 if (!D_0096CB30[local_8a * 5 + local_4i].f00 || !D_0096CB30[local_8a * 5 + local_4i].f02) {
                     *(u8 *)((char *)D_00E62650 + local_4i * 24 + local_8a * 8 + 5) = 1;
                 }
             } else if (local_4i == D_00E64DA0 && (local_8a == D_00E64D9C && D_00E64D8C)) {
-                *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 5) = D_00E644D8 & 8 ? 176 : 80;
-                *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 6) = *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 5);
-                *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 4) = *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 6);
+                *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 4) = *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 6) = *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 5) = D_00E644D8 & 8 ? 176 : 80;
             } else {
                 *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 6) = 128;
                 *(u8 *)((char *)D_00E64948 + local_4i * 216 + local_8a * 72 + 5) = 128;

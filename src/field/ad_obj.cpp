@@ -1,5 +1,18 @@
 #include "game.h"
 
+#pragma pack(push, 1)
+/* one model of the field's list; only the names of its animations are used by name */
+typedef struct FieldModelAnim {
+    char name[148];
+} FieldModelAnim;
+
+typedef struct FieldModel {
+    char unk000[844];         /* 0x0000 */
+    FieldModelAnim anims[64]; /* 0x034C */
+    u8 unk284C[64];           /* 0x284C */
+} FieldModel;
+#pragma pack(pop)
+
 /* @draft 0x0063CA40 ff7 func_0063CA40 */
 int func_0063CA40(u16 arg0)
 {
@@ -49,60 +62,70 @@ void func_0063CCA2(int arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0063CCD0 ff7 func_0063CCD0 */
+/* WHAT IT DOES: Makes a batch file that gives a list of files their long names back. Nothing is known to call it.
+ * HOW: Reads short.txt and long.txt line by line, 18763 times, and writes "ren SHORT NAME" to rename.txt, where NAME is
+ *      what stands after the last backslash of the long line. The last character of a long line is always
+ *      cut off, whatever it is.
+ * Entry: nothing. Exit: nothing. */
+/* @implements 0x0063CCD0 ff7 func_0063CCD0 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0063CCD0(void)
 {
-    int local_31Cp[1];
-    int local_318j[64];
-    int local_218h;
-    int local_214g[64];
-    int local_114i;
-    S_00428FFC_mC *local_110g;
-    int local_10Ch;
-    S_00428FFC_mC *local_108b;
-    s8 local_104p[4];
-    s8 local_100a[256];
+    int pos;
+    char name[256];
+    int len;
+    char command_line[256];
+    int i;
+    S_00428FFC_mC *batch;
+    int count;
+    S_00428FFC_mC *long_names;
+    S_00428FFC_mC *short_names;
+    char line[256];
 
-    *(int *)local_104p = (int)func_00620480("short.txt", D_008FDA7C);
-    local_108b = func_00620480("long.txt", D_008FDA8C);
-    local_110g = func_00620480("rename.txt", D_008FDA9C);
-    for (local_10Ch = 0; local_10Ch < 0x494b; local_10Ch++) {
-        strcpy((char *)(int)local_214g, "ren ");
-        local_100a[0] = 0;
-        fgets((int)local_100a, 127, *(int *)local_104p);
-        if (strlen((char *)(int)local_100a) && local_104p[strlen((char *)(int)local_100a) + 3] == 10) {
-            local_104p[strlen((char *)(int)local_100a) + 3] = 0;
+    short_names = func_00620480("short.txt", "r");
+    long_names = func_00620480("long.txt", "r");
+    batch = func_00620480("rename.txt", "w");
+    for (count = 0; count < 18763; count++) {
+        strcpy(command_line, "ren ");
+        line[0] = 0;
+        fgets((int)line, 127, (int)short_names);
+        if (strlen(line) && line[strlen(line) - 1] == '\n') {
+            line[strlen(line) - 1] = 0;
         }
-        strcat((char *)(int)local_214g, (char *)(int)local_100a);
-        strcat((char *)(int)local_214g, D_008FDAB4);
-        local_100a[0] = 0;
-        fgets((int)local_100a, 127, (int)local_108b);
-        local_104p[strlen((char *)(int)local_100a) + 3] = 0;
-        if (strlen((char *)(int)local_100a) && local_104p[strlen((char *)(int)local_100a) + 3] == 10) {
-            local_104p[strlen((char *)(int)local_100a) + 3] = 0;
+        strcat(command_line, line);
+        strcat(command_line, " ");
+        line[0] = 0;
+        fgets((int)line, 127, (int)long_names);
+        line[strlen(line) - 1] = 0;
+        if (strlen(line) && line[strlen(line) - 1] == '\n') {
+            line[strlen(line) - 1] = 0;
         }
-        local_31Cp[0] = strlen((char *)(int)local_100a);
-        local_218h = local_31Cp[0];
-        local_31Cp[0]--;
-        while (local_100a[local_31Cp[0]] != 92) {
-            local_31Cp[0]--;
+        pos = strlen(line);
+        len = pos;
+        pos--;
+        while (line[pos] != '\\') {
+            pos--;
         }
-        for (local_114i = local_31Cp[0] + 1; local_114i < local_218h; local_114i++) {
-            *(u8 *)((char *)local_31Cp + (local_114i - local_31Cp[0]) + 3) = local_100a[local_114i];
+        for (i = pos + 1; i < len; i++) {
+            name[i - pos - 1] = line[i];
         }
-        *(u8 *)((char *)local_31Cp + (local_114i - local_31Cp[0]) + 3) = 0;
-        strcat((char *)(int)local_214g, (char *)(int)local_318j);
-        strcat((char *)(int)local_214g, D_008FDAB8);
-        func_00620623(local_110g, (char *)(int)local_214g, strlen((char *)(int)local_214g));
+        name[i - pos - 1] = 0;
+        strcat(command_line, name);
+        strcat(command_line, "\n");
+        func_00620623(batch, command_line, strlen(command_line));
     }
-    func_0062049E(local_110g);
-    func_0062049E((S_00428FFC_mC *)*(int *)local_104p);
-    func_0062049E(local_108b);
+    func_0062049E(batch);
+    func_0062049E(short_names);
+    func_0062049E(long_names);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0063D022 ff7 func_0063D022 */
+/* WHAT IT DOES: Reads the list of the field's models from a file.
+ * HOW: Reads the counts, makes room for at most 20 models and reads for each its two names, its numbers and the list of
+ *      its animations. func_0063DB51 changes the path in the second name and in the animations' names.
+ * Entry: the file's name. Exit: 1, or 0 when there is no name, no file or the file does not start with 0;
+ *      D_00CF1310, D_00CF1314 and D_00CF1318 are set. */
+/* @implements 0x0063D022 ff7 func_0063D022 */
 int func_0063D022(int arg0)
 {
     int unused_18d;
@@ -156,7 +179,7 @@ int func_0063D022(int arg0)
         for (local_10e = 0; local_10e < *(s16 *)((char *)D_00CF1310 + local_Cg * 10380 + 842); local_10e++) {
             func_00620572(local_8g, (int)&local_14g);
             func_006205DE(local_8g, (int)D_00CF1310 + local_Cg * 0x288c + local_10e * 148 + 844, local_14g);
-            *(u8 *)((char *)D_00CF1310 + local_Cg * 10380 + local_10e * 148 + local_14g + 844) = 0;
+            ((FieldModel *)D_00CF1310)[local_Cg].anims[local_10e].name[local_14g] = 0;
             func_0063DB51((S_0063DB51_8 *)((int)D_00CF1310 + local_Cg * 0x288c + local_10e * 148 + 844));
             func_00620572(local_8g, (int)D_00CF1310 + local_Cg * 0x288c + local_10e + 0x284c);
         }
@@ -223,7 +246,11 @@ void func_0063D661(int arg0, int arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0063D693 ff7 func_0063D693 */
+/* WHAT IT DOES: Reads the list of the field's models from part 2 of the loaded field.
+ * HOW: The same as func_0063D022, but the data are in memory, the model's second name has always 8 letters and the
+ *      names are kept as they are. More than 20 models are not cut off here.
+ * Entry: nonzero to do it. Exit: 1, or 0; D_00CF1310 to D_00CF131C are set. */
+/* @implements 0x0063D693 ff7 func_0063D693 */
 int func_0063D693(int arg0)
 {
     int unused_18d;
@@ -266,27 +293,31 @@ int func_0063D693(int arg0)
         for (local_10e = 0; local_10e < *(s16 *)((char *)D_00CF1310 + local_Cg * 10380 + 842); local_10e++) {
             func_0063D5A6(local_8g, (s16 *)(int)&local_14g);
             func_0063D647(local_8g, (int)D_00CF1310 + local_Cg * 0x288c + local_10e * 148 + 844, local_14g);
-            *(u8 *)((char *)D_00CF1310 + local_Cg * 10380 + local_10e * 148 + local_14g + 844) = 0;
+            ((FieldModel *)D_00CF1310)[local_Cg].anims[local_10e].name[local_14g] = 0;
             func_0063D5A6(local_8g, (s16 *)((int)D_00CF1310 + local_Cg * 0x288c + local_10e + 0x284c));
         }
     }
     return 1;
 }
 
-/* @draft 0x0063DB51 ff7 func_0063DB51 */
+/* WHAT IT DOES: Replaces the start of a model's path by the directory in D_00CF1290.
+ * HOW: Builds the directory from D_00CF1290 and D_008FD894 and adds the name without its old start: 11 characters, or
+ *      13 or 16 when characters 1 and 2 are "1d". A doubled backslash at character 20 is made single first.
+ * Entry: the name, changed in place. Exit: nothing. */
+/* @implements 0x0063DB51 ff7 func_0063DB51 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0063DB51(S_0063DB51_8 *arg0)
 {
     u16 local_10Cp;
     u16 local_108i;
     u16 local_104e;
-    int local_100a[64];
+    char local_100a[256];
 
     local_108i = strlen((char *)arg0);
     if (local_108i > 0) {
-        strcpy((char *)(int)local_100a, D_00CF1290);
-        strcat((char *)(int)local_100a, (char *)D_008FD894);
-        local_10Cp = strlen((char *)(int)local_100a);
+        strcpy(local_100a, D_00CF1290);
+        strcat(local_100a, (char *)D_008FD894);
+        local_10Cp = strlen(local_100a);
         if (arg0->f01 == 49 && arg0->f02 == 100) {
             if (arg0->f11 == 116 && (arg0->f12 == 111 && (arg0->f13 == 114 && (arg0->f20 == 92 && arg0->f21 == 92)))) {
                 for (local_104e = 33; local_104e < local_108i - 1; local_104e++) {
@@ -296,22 +327,22 @@ void func_0063DB51(S_0063DB51_8 *arg0)
             }
             if (arg0->f10 == 92) {
                 for (local_104e = 16; local_104e < local_108i; local_104e++) {
-                    *(u8 *)((char *)&local_10Cp + local_104e + local_10Cp - 4) = *(u8 *)((char *)arg0 + local_104e);
+                    local_100a[local_10Cp + local_104e - 16] = *(u8 *)((char *)arg0 + local_104e);
                 }
-                *(u8 *)((char *)&local_10Cp + local_104e + local_10Cp - 4) = 0;
+                local_100a[local_10Cp + local_104e - 16] = 0;
             } else {
                 for (local_104e = 13; local_104e < local_108i; local_104e++) {
-                    *(u8 *)((char *)&local_10Cp + local_104e + local_10Cp - 1) = *(u8 *)((char *)arg0 + local_104e);
+                    local_100a[local_10Cp + local_104e - 13] = *(u8 *)((char *)arg0 + local_104e);
                 }
-                *(u8 *)((char *)&local_10Cp + local_104e + local_10Cp - 1) = 0;
+                local_100a[local_10Cp + local_104e - 13] = 0;
             }
         } else {
             for (local_104e = 11; local_104e < local_108i; local_104e++) {
-                *(u8 *)((char *)&local_10Cp + local_104e + local_10Cp + 1) = *(u8 *)((char *)arg0 + local_104e);
+                local_100a[local_10Cp + local_104e - 11] = *(u8 *)((char *)arg0 + local_104e);
             }
-            *(u8 *)((char *)&local_10Cp + local_104e + local_10Cp + 1) = 0;
+            local_100a[local_10Cp + local_104e - 11] = 0;
         }
-        strcpy((char *)arg0, (char *)(int)local_100a);
+        strcpy((char *)arg0, local_100a);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

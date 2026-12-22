@@ -1,4 +1,34 @@
+/* @flags /Od /Ob1 /GX */
 #include "game.h"
+
+/* The pictures of the score display. */
+struct C_0065E030 {
+    char _00[24];
+
+    C_0065E030(char **names);
+    ~C_0065E030();
+};
+
+/* The score display, as it is made. */
+struct ScoreDisplay {
+    int f00;
+    C_0065E030 *pictures;
+    char _08[100];
+    S_00428FFC_mC *f6C;
+    u8 f70;
+    char _71[3];
+    int f74;
+};
+
+extern char *D_008FF680[];
+extern char *D_008FF698[];
+
+/* Draws one part of a picture: its place and size on the screen, its place and size in the picture,
+ * the colour and the depth. */
+inline void DrawPart(S_006587CF_m74 *picture, int kind, int x, int y, int w, int h, int u, int v, int uw, int vh, u32 r, u32 g, u32 b, float depth)
+{
+    ((Object *)picture)->func_0065E25E(kind, picture->f0C * (float)x, picture->f0C * (float)y, picture->f0C * (float)w, picture->f0C * (float)h, (float)u, (float)v, (float)uw, (float)vh, r << 16 | 0xff000000 | g << 8 | b, depth);
+}
 
 /* @draft 0x006581D0 ff7 Object::func_006581D0 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
@@ -24,30 +54,47 @@ S_00428FFC_mC *Object::func_006581D0(void)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @todo 0x0065825E ff7 func_0065825E: segment register */
+/* WHAT IT DOES: Makes the score display: loads its pictures and puts its parts in place.
+ * HOW: Takes six picture names when D_00D76FDC is 1 and two otherwise; the list of nine ends at the first
+ *      zero. If a constructor throws, the memory it was to fill is freed by code the compiler adds.
+ * Entry: this = the display
+ * Exit: returns this */
+/* @draft 0x0065825E ff7 Object::func_0065825E */
+Object *Object::func_0065825E(void)
+{
+    char *local_30l[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    int local_34c;
+    int local_38e;
 
-/* @draft 0x006583AE ff7 Object::func_006583AE */
+    if (D_00D76FDC == 1) {
+        for (local_34c = 0; local_34c <= 5; local_34c++) {
+            local_30l[local_34c] = D_008FF680[local_34c];
+        }
+    } else {
+        for (local_38e = 0; local_38e <= 1; local_38e++) {
+            local_30l[local_38e] = D_008FF698[local_38e];
+        }
+    }
+    ((ScoreDisplay *)this)->pictures = new C_0065E030(local_30l);
+    ((ScoreDisplay *)this)->f00 = 0;
+    if (!D_00D76FDC) {
+        this->func_0065840E();
+    }
+    ((ScoreDisplay *)this)->f6C = this->func_006581D0();
+    ((ScoreDisplay *)this)->f70 = 0;
+    ((ScoreDisplay *)this)->f74 = 0;
+    return this;
+}
+
+/* WHAT IT DOES: Frees the pictures and the text of the score display.
+ * HOW: The pictures have a destructor. The other handle goes to func_00670996.
+ * Entry: this = the display
+ * Exit: nothing */
+/* @implements 0x006583AE ff7 Object::func_006583AE */
 void Object::func_006583AE(void)
 {
-    int local_8a;
-    int local_4i;
-
-    {
-        int local_10m;
-
-        local_8a = ((S_006583AE_mC *)this)->f04;
-        local_4i = local_8a;
-        if (local_4i) {
-            ((Object *)local_4i)->func_0065E1E5();
-            if (1 & 1) {
-                func_0065E70A(local_4i);
-            }
-            local_10m = local_4i;
-        } else {
-            local_10m = 0;
-        }
-        func_00670996(((S_006583AE_mC *)this)->f6C);
-    }
+    delete ((ScoreDisplay *)this)->pictures;
+    func_00670996(((ScoreDisplay *)this)->f6C);
 }
 
 /* @draft 0x0065840E ff7 Object::func_0065840E */
@@ -159,30 +206,15 @@ void Object::func_006586CA(void)
     }
 }
 
-/* @draft 0x006587CF ff7 Object::func_006587CF */
+/* WHAT IT DOES: Draws one bar of the score display with its two pictures.
+ * HOW: The length of the bar is 64 times the value over its limit, less one. An empty value makes the first
+ *      picture dark. The bar goes from one colour to the other with arg1.
+ * Entry: this = the display; arg0 = the part; arg1 = how far the colour has gone; arg2 = which of the two
+ *      pictures
+ * Exit: nothing */
+/* @implements 0x006587CF ff7 Object::func_006587CF */
 void Object::func_006587CF(s16 arg0, u8 arg1, u8 arg2)
 {
-    int local_7Cl;
-    int local_78i;
-    S_006587CF_m74 *local_74j;
-    int local_70;
-    int local_6Cj;
-    int local_68h;
-    int local_64h;
-    int local_60e;
-    int local_5Ch;
-    int local_58f;
-    int local_54f;
-    S_006587CF_m74 *local_50c;
-    int local_4Cf;
-    int local_48d;
-    int local_44d;
-    int local_40b;
-    int local_3Ce;
-    int local_38b;
-    int local_34c;
-    int local_30p;
-    S_006587CF_m74 *local_2Cc;
     u8 local_28a;
     u8 local_24a;
     u8 local_20n;
@@ -215,31 +247,10 @@ void Object::func_006587CF(s16 arg0, u8 arg1, u8 arg2)
         local_18o = 128;
     }
     local_Ck = (S_006587CF_mC *)((int)this + arg0 * 20 + 8);
-    local_4Cf = local_Ck->f12 * 2;
-    local_48d = local_Ck->f12 * 2;
-    local_44d = *(u8 *)((char *)local_Ck + arg2 + 12);
-    local_40b = *(u8 *)((char *)local_Ck + arg2 + 8);
-    local_3Ce = local_Ck->f12;
-    local_38b = local_Ck->f12;
-    local_34c = local_Ck->f02 + 1;
-    local_30p = local_Ck->f00 + local_Ck->f13;
-    local_2Cc = ((S_006587CF_m80 *)this)->f04;
-    ((Object *)local_2Cc)->func_0065E25E(1, (float)local_30p * local_2Cc->f0C, (float)local_34c * local_2Cc->f0C, (float)local_38b * local_2Cc->f0C, (float)local_3Ce * local_2Cc->f0C, (float)local_40b, (float)local_44d, (float)local_48d, (float)local_4Cf, local_1Ca << 16 | ~0xffffff | local_28a * 256 | local_18o, local_4i);
-    local_70 = local_Ck->f11 * 2;
-    local_6Cj = local_Ck->f10 * 2;
-    local_68h = local_Ck->f0C;
-    local_64h = local_Ck->f08;
-    local_60e = local_Ck->f11;
-    local_5Ch = local_Ck->f10;
-    local_58f = local_Ck->f02;
-    local_54f = local_Ck->f00;
-    local_50c = ((S_006587CF_m80 *)this)->f04;
-    ((Object *)local_50c)->func_0065E25E(0, (float)local_54f * local_50c->f0C, (float)local_58f * local_50c->f0C, (float)local_5Ch * local_50c->f0C, (float)local_60e * local_50c->f0C, (float)local_64h, (float)local_68h, (float)local_6Cj, (float)local_70, 128 << 16 | ~0xffffff | 128 * 256 | 0x80, local_4i);
+    DrawPart(((S_006587CF_m80 *)this)->f04, 1, local_Ck->f00 + local_Ck->f13, local_Ck->f02 + 1, local_Ck->f12, local_Ck->f12, *(u8 *)((char *)local_Ck + arg2 + 8), *(u8 *)((char *)local_Ck + arg2 + 12), local_Ck->f12 * 2, local_Ck->f12 * 2, local_1Ca, local_28a, local_18o, local_4i);
+    DrawPart(((S_006587CF_m80 *)this)->f04, 0, local_Ck->f00, local_Ck->f02, local_Ck->f10, local_Ck->f11, local_Ck->f08, local_Ck->f0C, local_Ck->f10 * 2, local_Ck->f11 * 2, 128, 128, 128, local_4i);
     if (local_14o) {
-        local_7Cl = local_Ck->f06;
-        local_78i = local_Ck->f04;
-        local_74j = ((S_006587CF_m80 *)this)->f04;
-        ((Object *)local_74j)->func_0065E25E(0, (float)local_78i * local_74j->f0C, (float)local_7Cl * local_74j->f0C, (float)local_14o * local_74j->f0C, local_74j->f0C * 4.0f, 0.0f, 118.0f, 2.0f, 10.0f, local_24a << 16 | ~0xffffff | local_8i * 256 | local_20n, local_4i);
+        DrawPart(((S_006587CF_m80 *)this)->f04, 0, local_Ck->f04, local_Ck->f06, local_14o, 4, 0, 118, 2, 10, local_24a, local_8i, local_20n, local_4i);
     }
 }
 
@@ -384,4 +395,6 @@ void Object::func_00659002(void)
     }
 }
 
-/* @todo 0x007AB4E0 ff7 func_007AB4E0: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in Object::func_0065825E when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB4E0 ff7 by Object::func_0065825E */

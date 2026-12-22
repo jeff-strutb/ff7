@@ -43,7 +43,7 @@ NEVER_DIRS = ('build/', 'orig/', 'reference/', 'tools/wine/', 'tools/msvc')
 NEVER_EXT = ('.exe', '.dll', '.obj', '.lib', '.pdb', '.idb', '.iso', '.bin', '.cue', '.lgp', '.cab', '.mid', '.avi', '.tex', '.ff7')
 PICTURES = ('.png', '.jpg', '.jpeg', '.gif')
 RAW = re.compile(r'\*\s*\)\s*\(?\s*(0x0*(?:4[0-9A-Fa-f]{5}|[5-9A-Aa][0-9A-Fa-f]{5}|[Bb][0-4][0-9A-Fa-f]{4}))\b')
-NUMBERS = re.compile(r'\{((?:\s*[-+]?(?:0[xX][0-9A-Fa-f]+|\d+\.?\d*)[uUlLfF]*\s*,){48,})')
+NUMBERS = re.compile(r'\{((?:\s*[-+]?(?:0[xX][0-9A-Fa-f]+|\d+(?:\.\d*)?)[uUlLfF]*\s*,){48,})')
 CCOMMENT = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)
 
 

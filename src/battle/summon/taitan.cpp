@@ -952,7 +952,13 @@ S_0044246C_m50 *func_0059D404(S_0059D404_8 *arg0, int arg1, int arg2, int arg3)
     return (S_0044246C_m50 *)local_34g;
 }
 
-/* @draft 0x0059DAD1 ff7 func_0059DAD1 */
+/* WHAT IT DOES: Draws the pieces of a broken model, each triangle with its own turn and place.
+ * HOW: Moves each triangle to its middle, turns it, puts it at its own offset and keeps it above the
+ *      ground. It darkens with the value of its record. The part behind the first return is never reached:
+ *      it would draw the quads of the model in the same way.
+ * Entry: the model, three values that are not read, the camera matrix, the state of the pieces. Exit: the
+ *      packet pointer. */
+/* @implements 0x0059DAD1 ff7 func_0059DAD1 */
 S_0044246C_m50 *func_0059DAD1(S_0059DAD1_8 *arg0, int arg1, int arg2, int arg3, S_005D2B8F_C *arg4, S_0059DAD1_1C *arg5)
 {
     int local_44i;
@@ -1044,7 +1050,8 @@ S_0044246C_m50 *func_0059DAD1(S_0059DAD1_8 *arg0, int arg1, int arg2, int arg3, 
         *(int *)&local_24b += 16;
     }
     return (S_0044246C_m50 *)local_38h;
-    while ((++local_2Cg) < local_10o) {
+    local_40k = (S_0059DAD1_m40 *)local_38h;
+    for (local_2Cg = 0; local_2Cg < local_10o; local_2Cg++) {
         func_0066749B((P_00A9D7E0 *)*local_20c, (P_00A488B4 *)local_20c[1], (P_00A488B4 *)local_20c[2]);
         func_006674CD();
         *local_20c = local_Ck + local_24b->f14;

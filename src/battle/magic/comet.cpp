@@ -31,11 +31,20 @@ void func_005A6C01(int arg0, int arg1)
     func_005A6C25(arg0, arg1);
 }
 
-/* @draft 0x005A6C25 ff7 func_005A6C25 */
+/* WHAT IT DOES: Starts the comet effect.
+ * HOW: Starts the task that loads it, keeps the target mask, and hands the real start to the
+ *      shared starter. Each empty if (0) is a test the compiler left out: no code of it is
+ *      left, only a gap in the order the registers are used.
+ * Entry: the actor, the target mask.
+ * Exit: nothing; D_00BC71FC is set. */
+/* @implements 0x005A6C25 ff7 func_005A6C25 */
 void func_005A6C25(int arg0, int arg1)
 {
     func_005BEBC0((int)func_005A7CF2);
     D_00BC71FC = arg1;
+    if (0) {
+        /* left out by the compiler */
+    }
     func_005BFCAE(arg0, arg1, 0, (int)func_005A6C56);
 }
 

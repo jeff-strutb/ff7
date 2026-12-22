@@ -31,7 +31,14 @@ void func_005A4231(int arg0, int arg1)
     func_005A4255(arg0, arg1);
 }
 
-/* @draft 0x005A4255 ff7 func_005A4255 */
+/* WHAT IT DOES: Starts the cometeo effect.
+ * HOW: Starts the loader task, keeps actor and target mask, works out the middle of the
+ *      targets, starts the main task and plays the sound there. Each empty if (0) is a test the
+ *      compiler left out: no code of it is left, only a gap in the order the registers are
+ *      used.
+ * Entry: the target mask, the second value for the effect.
+ * Exit: nothing; D_00BC71C4, D_00BC71C8 and D_00BC71D0 are set. */
+/* @implements 0x005A4255 ff7 func_005A4255 */
 void func_005A4255(int arg0, int arg1)
 {
     s16 *local_4i;
@@ -40,6 +47,9 @@ void func_005A4255(int arg0, int arg1)
     D_00BC71C4 = arg0;
     D_00BC71C8 = arg1;
     func_005BFE39(arg0, (S_005BFE39_C *)&D_00BC71D0);
+    if (0) {
+        /* left out by the compiler */
+    }
     local_4i = (s16 *)(func_005BEBC0((int)func_005A42C9) * 32 + (int)&D_00BECDC8[0].f00);
     *local_4i = 0;
     func_005BFF63(33, func_005C00A2(arg0), 0);

@@ -790,7 +790,16 @@ S_0069BCD0_mF4 *func_0069D275(int arg0, int *arg1, S_0069BCD0_mF4 *arg2, S_0069C
     return arg2;
 }
 
-/* @draft 0x0069D377 ff7 func_0069D377 */
+/* WHAT IT DOES: draws the objects of a layer through the execute buffers of the device.
+ * HOW: The layer holds a list of objects, and every object has parts with a texture record of 100
+ *      bytes and an execute buffer. arg0 0 draws the parts whose texture flags have none of the
+ *      bits 0x410, arg0 1 the parts that have one. A texture whose surface reports itself lost is
+ *      restored through func_00687155 first. An object with a list of places is drawn once for
+ *      each of them, with the matrix of the place, when the stamp of the list is the present one.
+ *      The buffer is executed without clipping when f04 of the object is 0.
+ * Entry: arg0 the pass, 0 or 1. arg1 the layer. arg2 the graphics record.
+ * Exit: the parts of the pass are drawn. */
+/* @implements 0x0069D377 ff7 func_0069D377 */
 void func_0069D377(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
 {
     int local_60i;
@@ -864,8 +873,17 @@ void func_0069D377(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
                         local_40g = 1;
                     }
                     if (local_40g) {
-                        if (local_24p && (local_44f = (S_00428FFC_mC *)*(int *)((char *)local_24p + 20), local_44f && (*(int *)((char *)local_44f + 8) && (local_48e = ((Com24_0 *)*(int *)((char *)local_44f + 8))->m24(), local_48e == -0x7789fe3e && (*(int *)((char *)local_24p + 20) = (int)func_00687155(local_44f)) == 0)))) {
-                            break;
+                        if (local_24p) {
+                            local_44f = (S_00428FFC_mC *)*(int *)((char *)local_24p + 20);
+                            if (local_44f && *(int *)((char *)local_44f + 8)) {
+                                local_48e = ((Com24_0 *)*(int *)((char *)local_44f + 8))->m24();
+                                if (local_48e == -0x7789fe3e) {
+                                    *(int *)((char *)local_24p + 20) = (int)func_00687155(local_44f);
+                                    if (!*(int *)((char *)local_24p + 20)) {
+                                        break;
+                                    }
+                                }
+                            }
                         }
                         if (local_20a) {
                             if (local_28c) {

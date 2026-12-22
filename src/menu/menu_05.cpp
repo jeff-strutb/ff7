@@ -1,3 +1,4 @@
+/* @flags /Od /Ob1 */
 #include "game.h"
 
 /* @draft 0x0070E3C0 ff7 func_0070E3C0 */
@@ -33,19 +34,39 @@ void func_0070E419(void)
     }
 }
 
-/* @draft 0x0070E42E ff7 func_0070E42E */
-int func_0070E42E(void)
+/* The first set of buttons, read when D_00DB1318 is set and kept in two globals. When it is clear,
+ * the value is not set. */
+inline int PadReadFirst(void)
 {
-    int local_8a;
-    int unused_4m;
+    int buttons;
 
     if (!D_00DB1318) {
     } else {
-        local_8a = func_0070E4A9();
-        D_00999C90 = local_8a;
+        buttons = func_0070E4A9();
+        D_00999C90 = buttons;
         D_00999C84 = D_00999C90;
     }
-    return (D_00DC3182 != 255 && D_00DC3183 == 65 ? ~(D_00DC3185 | D_00DC3184 * 256) : 0) << 16 | local_8a;
+    return buttons;
+}
+
+/* The second set of buttons, from two bytes with every bit turned over. 0 when the first byte of the
+ * record is 255 or the second is not 65. */
+inline int PadReadSecond(void)
+{
+    return D_00DC3182 != 255 && D_00DC3183 == 65 ? ~(D_00DC3185 | D_00DC3184 * 256) : 0;
+}
+
+/* WHAT IT DOES: Reads the input for the menu and puts two sets of buttons together in one value.
+ * HOW: Two inline functions, one for each half. When D_00DB1318 is clear the lower half is not set and
+ *      holds what was on the stack. The one caller known does not use the value.
+ * Entry: nothing. Exit: the second set in the upper half, the first in the lower; D_00999C90 and
+ *      D_00999C84 hold the first. */
+/* @implements 0x0070E42E ff7 func_0070E42E */
+int func_0070E42E(void)
+{
+    int unused_4m;
+
+    return PadReadFirst() | PadReadSecond() << 16;
 }
 
 /* @draft 0x0070E4A9 ff7 func_0070E4A9 */

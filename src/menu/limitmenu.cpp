@@ -14,7 +14,14 @@ void func_006F8260(void)
     }
 }
 
-/* @draft 0x006F82EA ff7 func_006F82EA */
+/* WHAT IT DOES: Draws the limit menu and handles its input, for one frame.
+ * HOW: Marks which of the four levels the character has a limit of, draws them, and then runs the step in
+ *      D_00911B98: 0 choose a level to set, 1 the row at the top, 2 choose a level to look at, 3 its
+ *      limits, 4 the question before the change. A yes copies the three limits of the level to the
+ *      character's battle data. The drawing stands there twice, for the 640 by 480 and the 320 by 240
+ *      screen.
+ * Entry: frame counter, its bit 1 makes the cursors that wait blink. Exit: nothing. */
+/* @implements 0x006F82EA ff7 func_006F82EA */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_006F82EA(int arg0)
 {
@@ -23,14 +30,14 @@ void func_006F82EA(int arg0)
     int local_14d;
     int local_10c;
     int local_Ch;
-    u8 local_8g;
+    u8 local_8g[4];
     int local_4i;
 
     for (local_10c = 0; local_10c < 4; local_10c++) {
-        *(u8 *)((char *)&local_8g + local_10c) = 0;
+        local_8g[local_10c] = 0;
         for (local_14d = 0; local_14d < 3; local_14d++) {
             if (D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBB9B0]]].f22 & 1 << local_10c * 3 + local_14d) {
-                *(u8 *)((char *)&local_8g + local_10c) = 1;
+                local_8g[local_10c] = 1;
             }
         }
     }
@@ -60,7 +67,7 @@ void func_006F82EA(int arg0)
                 if (arg0 & 2) {
                     func_006E1578(D_00DBB784[0].f34 * 80 + 293, 84, 0);
                 }
-                func_006E1578(D_00DBB7F0 * 292 + 28, D_00DBB778->f0A + D_00DBB7F4 * 137 + 9 + D_00DBB82C * 34 + 96, 0);
+                func_006E1578(D_00DBB7F0 * 292 + 28, D_00DBB778->f0A + 9 + D_00DBB7F4 * 137 + D_00DBB82C * 34 + 96, 0);
                 func_006EBCC3(42, D_00DBB778->f0A + 13, (char *)func_004195AC(3, func_005C85F4(D_0090AFE8[D_00DB1818[D_00DBB9B0]], D_00DBB7F0 * 3 + D_00DBB7F4 * 6 + D_00DBB82C), 0), 7, 0x3dced917);
                 break;
             case 4:
@@ -76,7 +83,7 @@ void func_006F82EA(int arg0)
         func_006F9336(arg0);
         for (local_14d = 0; local_14d < 2; local_14d++) {
             for (local_10c = 0; local_10c < 2; local_10c++) {
-                if (*(u8 *)((char *)&local_8g + local_14d * 2 + local_10c)) {
+                if (local_8g[local_14d * 2 + local_10c]) {
                     local_4i = 7;
                 } else {
                     local_4i = 0;
@@ -84,7 +91,7 @@ void func_006F82EA(int arg0)
                 func_006EBCC3(local_10c * 292 + 56, D_00DBB778->f12 + local_14d * 137 + 30, (char *)((local_14d * 2 + local_10c) * 36 + (int)D_00910B98), local_4i, 0x3e99999a);
                 for (local_Ch = 0; local_Ch < 3; local_Ch++) {
                     if (D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBB9B0]]].f22 & 1 << local_10c * 3 + local_14d * 6 + local_Ch) {
-                        func_006EBCC3(local_10c * 293 + 75, D_00DBB778->f12 + local_14d * 137 + 13 + local_Ch * 34 + 43, (char *)func_004195AC(3, func_005C85F4(D_0090AFE8[D_00DB1818[D_00DBB9B0]], local_10c * 3 + local_14d * 6 + local_Ch), 8), local_4i, 0x3dced917);
+                        func_006EBCC3(local_10c * 293 + 75, D_00DBB778->f12 + 13 + local_14d * 137 + local_Ch * 34 + 43, (char *)func_004195AC(3, func_005C85F4(D_0090AFE8[D_00DB1818[D_00DBB9B0]], local_10c * 3 + local_14d * 6 + local_Ch), 8), local_4i, 0x3dced917);
                     }
                 }
             }
@@ -117,7 +124,7 @@ void func_006F82EA(int arg0)
                 if (arg0 & 2) {
                     func_006E6F3D(D_00DBB784[0].f34 * 40 + 147, 42, 0);
                 }
-                func_006E6F3D(D_00DBB7F0 * 146 + 14, D_00DBB778->f0A + D_00DBB7F4 * 69 + 5 + D_00DBB82C * 17 + 48, 0);
+                func_006E6F3D(D_00DBB7F0 * 146 + 14, D_00DBB778->f0A + 5 + D_00DBB7F4 * 69 + D_00DBB82C * 17 + 48, 0);
                 func_006F0CEA(21, D_00DBB778->f0A + 7, (char *)func_004195AC(3, func_005C85F4(D_0090AFE8[D_00DB1818[D_00DBB9B0]], D_00DBB7F0 * 3 + D_00DBB7F4 * 6 + D_00DBB82C), 0), 7, 0x3dced917);
                 break;
             case 4:
@@ -133,7 +140,7 @@ void func_006F82EA(int arg0)
         func_006F9504(arg0);
         for (local_14d = 0; local_14d < 2; local_14d++) {
             for (local_10c = 0; local_10c < 2; local_10c++) {
-                if (*(u8 *)((char *)&local_8g + local_14d * 2 + local_10c)) {
+                if (local_8g[local_14d * 2 + local_10c]) {
                     local_4i = 7;
                 } else {
                     local_4i = 0;
@@ -141,7 +148,7 @@ void func_006F82EA(int arg0)
                 func_006F0CEA(local_10c * 146 + 28, D_00DBB778->f12 + local_14d * 69 + 15, (char *)((local_14d * 2 + local_10c) * 36 + (int)D_00910B98), local_4i, 0x3e99999a);
                 for (local_Ch = 0; local_Ch < 3; local_Ch++) {
                     if (D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBB9B0]]].f22 & 1 << local_10c * 3 + local_14d * 6 + local_Ch) {
-                        func_006F0CEA(local_10c * 146 + 38, D_00DBB778->f12 + local_14d * 69 + 7 + local_Ch * 17 + 22, (char *)func_004195AC(3, func_005C85F4(D_0090AFE8[D_00DB1818[D_00DBB9B0]], local_10c * 3 + local_14d * 6 + local_Ch), 8), local_4i, 0x3dced917);
+                        func_006F0CEA(local_10c * 146 + 38, D_00DBB778->f12 + 7 + local_14d * 69 + local_Ch * 17 + 22, (char *)func_004195AC(3, func_005C85F4(D_0090AFE8[D_00DB1818[D_00DBB9B0]], local_10c * 3 + local_14d * 6 + local_Ch), 8), local_4i, 0x3dced917);
                     }
                 }
             }
@@ -158,7 +165,7 @@ void func_006F82EA(int arg0)
                 D_00911B98 = 1;
             } else {
                 if (func_0041AAE4(32)) {
-                    if (*(u8 *)((char *)&local_8g + D_00DBB784[0].f00 * 2 + D_00DBB780)) {
+                    if (local_8g[D_00DBB784[0].f00 * 2 + D_00DBB780]) {
                         func_006EAEF0((S_006EAEF0_8 *)D_00DBB860, 0, 1, 1, 2, 0, 0, 1, 2, 0, 0, 0, 1, 0, 0);
                         D_00911B98 = 4;
                     } else {
@@ -206,7 +213,7 @@ void func_006F82EA(int arg0)
             break;
         case 2:
             if (func_0041AAE4(32)) {
-                if (*(u8 *)((char *)&local_8g + D_00DBB7F4 * 2 + D_00DBB7F0)) {
+                if (local_8g[D_00DBB7F4 * 2 + D_00DBB7F0]) {
                     D_00911B98 = 3;
                     local_14d = 0;
                     for (local_18f = local_14d; local_14d < 3; local_14d++) {

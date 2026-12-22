@@ -1,6 +1,17 @@
 #include "game.h"
 
-/* @draft 0x005E84C0 ff7 func_005E84C0 */
+/* The compare against this zero is in the original though nothing uses its result. The compiler
+ * drops such a compare unless one side is volatile. */
+static volatile const float g_rest_angle = 0.0f;
+
+/* WHAT IT DOES: Builds a model and its parts from the hierarchy data of a battle model file.
+ * HOW: Reads the number of parts and allocates the model. With parts, a first pass loads the geometry of
+ *      every part and a second pass fills in the parent, a number and the object of each. A count of zero
+ *      or less gives a model of one part. The number that belongs to the whole model is compared with zero
+ *      and the result is not used.
+ * Entry: the loader state, two values that are not read, the file data, the render settings, the renderer
+ *      record, the parent. Exit: the model, or 0 when there is no data or no memory. */
+/* @implements 0x005E84C0 ff7 func_005E84C0 */
 S_00428FFC_mC *func_005E84C0(S_005DFD30_8 *arg0, int arg1, int arg2, int *arg3, S_00695761_mD0 *arg4, S_00673C7E_8 *arg5, S_00428FFC_mC *arg6)
 {
     int local_50i;
@@ -48,6 +59,8 @@ S_00428FFC_mC *func_005E84C0(S_005DFD30_8 *arg0, int arg1, int arg2, int *arg3, 
                 *(int *)&local_14n += 2;
                 local_4i = *local_14n;
                 local_14n++;
+                if (local_20p == g_rest_angle) {
+                }
                 local_18a->f00 = 0.0f;
                 local_28b = local_14n;
                 for (local_1Cd = 0; local_1Cd < *(int *)((char *)local_10o + 16); local_1Cd++) {

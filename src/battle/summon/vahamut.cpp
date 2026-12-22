@@ -659,7 +659,13 @@ void func_004992F8(void)
     }
 }
 
-/* @draft 0x004994B0 ff7 func_004994B0 */
+/* WHAT IT DOES: Draws two layers of a model that turn against each other while they fade in and out.
+ * HOW: The frame number gives the strength over four phases of 10, 25, 50 and 60 frames. Each layer gets
+ *      its height, its angle and a scale of two. During 30 frames a further value goes up and is given to
+ *      the textures. Each empty if (0) is a test the compiler left out: no code of it is left, only a gap
+ *      in the order the registers are used.
+ * Entry: nothing. Exit: nothing; the task is ended or its frame count goes up. */
+/* @implements 0x004994B0 ff7 func_004994B0 */
 void func_004994B0(void)
 {
     S_00663133_8 *local_1Ck;
@@ -674,6 +680,12 @@ void func_004994B0(void)
     local_18f = (S_005D2B8F_C *)func_00660AC0(0);
     local_1Ck = (S_00663133_8 *)((int)local_18f + 30);
     local_Ch = (P_00A97BB4 *)((int)local_1Ck + 30);
+    if (0) {
+        /* left out by the compiler */
+    }
+    if (0) {
+        /* left out by the compiler */
+    }
     local_8g = local_10c->f02;
     if (local_8g < 10) {
         D_007F2AE2 = 0x1000;

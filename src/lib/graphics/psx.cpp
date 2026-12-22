@@ -246,29 +246,37 @@ void func_0066146A(int arg0, ...)
     *(Block8 *)((char *)D_00900AD0 + 8) = *(Block8 *)&arg0;
 }
 
-/* @draft 0x00661480 ff7 func_00661480 */
+/* WHAT IT DOES: gives the distance of the view plane for an opening angle. Nothing is known to
+ *      reach it.
+ * HOW: It is arg0 divided by twice the tangent of half the angle.
+ * Entry: arg0 the size of the view, arg1 the angle in degrees.
+ * Exit: the distance. */
+/* @implements 0x00661480 ff7 func_00661480 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-double func_00661480(double arg0, int arg1, double arg2)
+double func_00661480(double arg0, double arg1)
 {
-    float local_4i;
-
-    local_4i = arg2;
-    return arg0 / (tan(func_006798F4(local_4i) / 2.0) * 2.0);
+    return arg0 / (tan(func_006798F4(arg1) / 2.0) * 2.0);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006614AE ff7 func_006614AE */
+/* WHAT IT DOES: gives the opening angle for a distance of the view plane.
+ * HOW: It is twice the arc tangent of arg0 over twice the distance, turned into degrees.
+ * Entry: arg0 the size of the view, arg1 the distance.
+ * Exit: the angle in degrees. */
+/* @implements 0x006614AE ff7 func_006614AE */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-float func_006614AE(double arg0, int arg1, double arg2)
+float func_006614AE(double arg0, double arg1)
 {
-    float local_4i;
-
-    local_4i = atan(arg0 / (2.0 * arg2)) * 2.0;
-    return func_00679908(local_4i);
+    return func_00679908(atan(arg0 / (2.0 * arg1)) * 2.0);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006614DC ff7 func_006614DC */
+/* WHAT IT DOES: sets the distance of the view plane and makes the projection that belongs to it.
+ * HOW: The angle for the distance is worked out by func_006614AE from the size kept at +8 of the
+ *      record and stored in f99C, then func_0067C37E builds the matrix.
+ * Entry: arg0 the distance, as a whole number.
+ * Exit: D_00900AD0->f00 is the distance, or 1 when arg0 is 0 or there is no graphics record. */
+/* @implements 0x006614DC ff7 func_006614DC */
 void func_006614DC(int arg0)
 {
     S_0040AA70_m8 *local_8a;
@@ -279,7 +287,7 @@ void func_006614DC(int arg0)
     if (arg0) {
         local_8a = func_00675C8B();
         if (local_8a) {
-            local_8a->f99C = ((float (*)(int, int, double))func_006614AE)(D_00900AD0->f08, D_00900AD0->f0C, D_00900AD0->f00);
+            local_8a->f99C = func_006614AE(*(double *)((char *)D_00900AD0 + 8), D_00900AD0->f00);
             func_0067C37E(*(int *)((char *)local_8a + 0x99c), local_8a->f9A0, *(int *)((char *)local_8a + 0x9a4), *(int *)((char *)local_8a + 0x9a8), *(int *)((char *)local_8a + 0x9ac), (float)(int)local_8a->f850, (float)(int)local_8a->f854, local_8a);
             local_4i = 0;
         }
@@ -673,7 +681,18 @@ void func_00661F59(void)
     }
 }
 
-/* @todo 0x00661FBD ff7 func_00661FBD: intrinsic without its operands */
+/* WHAT IT DOES: gives the cosine of an angle in whole numbers.
+ * HOW: The angle is turned into degrees, 4096 being a full turn, and the cosine is taken in
+ *      floating point.
+ * Entry: arg0 the angle.
+ * Exit: the cosine times 4096. */
+/* @implements 0x00661FBD ff7 func_00661FBD */
+#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+int func_00661FBD(int angle)
+{
+    return (int)(cos(func_006798F4((float)angle * 0.087890625f)) * 4096.0);
+}
+#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x00661FE7 ff7 func_00661FE7 */
 void func_00661FE7(int arg0)
@@ -681,7 +700,18 @@ void func_00661FE7(int arg0)
     func_00661FBD(arg0);
 }
 
-/* @todo 0x00661FF8 ff7 func_00661FF8: intrinsic without its operands */
+/* WHAT IT DOES: gives the sine of an angle in whole numbers.
+ * HOW: The angle is turned into degrees, 4096 being a full turn, and the sine is taken in floating
+ *      point.
+ * Entry: arg0 the angle.
+ * Exit: the sine times 4096. */
+/* @implements 0x00661FF8 ff7 func_00661FF8 */
+#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+int func_00661FF8(int angle)
+{
+    return (int)(sin(func_006798F4((float)angle * 0.087890625f)) * 4096.0);
+}
+#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x00662022 ff7 func_00662022 */
 void func_00662022(int arg0)
@@ -689,17 +719,20 @@ void func_00662022(int arg0)
     func_00661FF8(arg0);
 }
 
-/* @draft 0x00662033 ff7 func_00662033 */
+/* WHAT IT DOES: gives the angle of a direction.
+ * HOW: The arc tangent of arg0 over arg1 is taken in floating point, turned into degrees and then
+ *      into the unit in which 4096 is a full turn.
+ * Entry: arg0 the vertical part, arg1 the horizontal part.
+ * Exit: the angle, from -2048 to 2048. */
+/* @implements 0x00662033 ff7 func_00662033 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_00662033(int arg0, int arg1)
 {
-    float local_10g;
     int local_Cg;
     double local_8i;
 
-    local_8i = atan2((float)arg0, (float)arg1);
-    local_10g = local_8i;
-    local_Cg = (int)(func_00679908(local_10g) * 11.377778f);
+    local_8i = atan2(arg0, arg1);
+    local_Cg = (int)(func_00679908(local_8i) * 11.377778f);
     return local_Cg;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

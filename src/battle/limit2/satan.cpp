@@ -1,5 +1,8 @@
 #include "game.h"
 
+/* The model file: its length, then its data at +4 (D_007DC254). */
+extern int D_007DC250[];
+
 /* @draft 0x0045BFA0 ff7 func_0045BFA0 */
 void func_0045BFA0(void)
 {
@@ -79,7 +82,14 @@ void func_0045C15A(int arg0, int arg1)
     D_00BEC99C = 1;
 }
 
-/* @draft 0x0045C1D3 ff7 func_0045C1D3 */
+/* WHAT IT DOES: Sets up the model of the effect and draws its first pose.
+ * HOW: Copies the screen rectangle for the screen mode, starts the task that follows, and
+ *      places that task in the middle of the units in D_00A31BE0, turned to the side the actor
+ *      looks from. It saves the places and states of the ten units, works out the difference
+ *      between the two point tables of the model, and draws the first of them.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0045C1D3 ff7 func_0045C1D3 */
 void func_0045C1D3(void)
 {
     S_0045C1D3_m14 *local_14i;
@@ -130,19 +140,24 @@ void func_0045C1D3(void)
     func_0045E2B3((S_0045E2B3_8 *)D_007D96C4, (S_0045E2B3_C *)D_007DC254, (S_0045E2B3_10 *)D_00A31BE8);
     func_0045DFA6();
     func_0045DF24();
-    local_10d->f04 = (int)D_007DC254;
+    local_10d->f04 = (int)&D_007DC250[1];
     func_0045C407(local_10d);
     func_0045CE5A((int)D_007E23B0, (int)D_00A32608, D_00A32590);
 }
 
-/* @draft 0x0045C407 ff7 func_0045C407 */
+/* WHAT IT DOES: Draws a model file: its two kinds of faces, one after the other.
+ * HOW: The faces stand after the points: their offset is the length word of the point table,
+ *      plus 4. Each kind is drawn by its own function, which returns where the next one starts.
+ * Entry: the drawing record: f00 the point table, f04 the second table.
+ * Exit: nothing; f2C of the record is cleared. */
+/* @implements 0x0045C407 ff7 func_0045C407 */
 void func_0045C407(P_00A21A58 *arg0)
 {
     P_00824EA0 *local_8a;
     S_0045C702_m4 *local_4i;
 
     local_8a = (P_00824EA0 *)arg0->f04;
-    local_4i = (S_0045C702_m4 *)(arg0->f00 + *(int *)arg0->f00 + 4);
+    local_4i = (S_0045C702_m4 *)(4 + arg0->f00 + *(int *)arg0->f00);
     arg0->f2C = 0;
     local_4i = func_0045C465(arg0, local_8a, (int *)local_4i);
     local_4i = func_0045C702(arg0, local_8a, (int *)local_4i);

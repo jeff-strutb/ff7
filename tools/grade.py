@@ -69,6 +69,8 @@ STATUSES = 'EXACT', 'DIFF', 'COMPILE-ERROR', 'MISSING'
 DIR32, REL32 = 0x06, 0x14
 
 TAG = re.compile(r'@(implements|draft)\s+0x([0-9A-Fa-f]{1,8})\s+ff7\s+([A-Za-z_~][\w:~]*)')
+# code the compiler makes for a function: the clean-up of a new when the constructor throws
+MADE = re.compile(r'@made\s+0x([0-9A-Fa-f]{1,8})\s+ff7\s+by\s+([A-Za-z_~][\w:~]*)')
 FLAGS = re.compile(r'@flags\s+([^*\n]+)')
 SKIP = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])+\'', re.S)
 DIRECTIVE = re.compile(r'^[ \t]*#(?:[^\n]*\\\n)*[^\n]*', re.M)
@@ -294,7 +296,8 @@ class Known:
                     for x in {n, plain(n)}:
                         lib[x].add(number(r['va']))
         self.tables = first, declared, lib
-        self.special = {'__except_list': {0}}
+        # operator new and delete, which the compiler calls by these names in new, delete and their clean-up
+        self.special = {'__except_list': {0}, '??2@YAPAXI@Z': {0x65E6F0}, '??3@YAXPAX@Z': {0x65E70A}}
         self.cache = {}
 
     def of(self, sym):
@@ -388,6 +391,8 @@ class Grader:
     def __init__(self, obj, tagged):
         """tagged: the Fn of the source that ought to be in the object"""
         self.o, self.where = obj, {}
+        self.open = set()                               # the data same() is comparing right now
+        self.also = []                                  # code outside the function that same() found alike
         self.spans = {}                                 # section -> [(start, end, va)]
         by = collections.defaultdict(list)
         for f in obj.fns:
@@ -420,7 +425,7 @@ class Grader:
         n = min(width, end - off) if width else end - off
         ours = blob[off:off + n]
         if not width:                                   # what aligns the next object is not data
-            cut = max(len(ours.rstrip(b'\0')) + 1, n - 7)
+            cut = max([len(ours.rstrip(b'\0')) + 1, n - 7] + [o + 4 - off for o in rel if off <= o < off + n])
             ours = ours[:cut]
         if not ours or depth > 8 or not IMAGE.holds(va):
             return False
@@ -428,13 +433,23 @@ class Grader:
         rels = [o for o in rel if off <= o < off + len(ours)]
         if not rels:
             return ours == theirs
-        mask = bytearray(ours)
-        for o in rels:
-            k = o - off
-            if k + 4 > len(ours) or self.check(sec, o, struct.unpack_from('<I', theirs, k)[0], va + k, depth + 1)[0] != 'ok':
+        if (sec, off, va) in self.open:                 # handler, tables and clean-up code lead back to each other;
+            return True                                 # the comparison further out has the last word
+        self.open.add((sec, off, va))
+        try:
+            mask = bytearray(ours)
+            for o in rels:
+                k = o - off
+                if k + 4 > len(ours) or self.check(sec, o, struct.unpack_from('<I', theirs, k)[0], va + k, depth + 1)[0] != 'ok':
+                    return False
+                mask[k:k + 4] = theirs[k:k + 4]
+            if bytes(mask) != theirs:
                 return False
-            mask[k:k + 4] = theirs[k:k + 4]
-        return bytes(mask) == theirs
+            if self.o.code(sec):
+                self.also.append((va, va + len(ours)))
+            return True
+        finally:
+            self.open.discard((sec, off, va))
 
     def check(self, sec, off, field, site, depth=0):
         """Does the relocation at off lead where the original's does, whose field at the address
@@ -824,6 +839,7 @@ def run(src):
         g = Grader(Obj(open(objects(src)[0], 'rb').read()), [f for f in fns if f not in failed])
         named = {f.name for f in fns}
         res['notes'] += ['%s is defined without a tag' % plain(f[3]) for f in g.o.fns if plain(f[3]) not in named and f[3][:2] != '??' and f[3][:1] != '$']
+    also = {}
     for f in fns:
         want = token_address(f.name)
         if want is not None and want != f.va:
@@ -835,10 +851,20 @@ def run(src):
         elif f not in g.where:
             row.update(status='MISSING', reason='the file does not define it')
         elif not CHECK:
+            g.also = []
             row.update(g.grade(f))
+            if row['status'] == 'EXACT':
+                also[f.name] = g.also
         if row['status'] == 'MISSING':
             res['notes'].append('%s: tagged, but the file does not define it' % f.name)
         res['rows'].append(row)
+    for va, by in MADE.findall(text):
+        va = int(va, 16)
+        size = SIZES.of.get(va, (0,))[0]
+        ok = size and any(a <= va and va + size <= b for a, b in also.get(by, ()))
+        res['rows'].append(dict(dict.fromkeys(COLUMNS, ''), va='0x%08X' % va, name='by ' + by, file=res['file'], tag='made', size=size,
+                                status='EXACT' if ok else 'DIFF', diff_bytes=0 if ok else size,
+                                reason='' if ok else '%s is not exact or does not lead to it' % by, implied=[]))
     if DIFFS and g:
         p = os.path.join(OUT, 'diff', os.path.relpath(objects(src)[0], os.path.join(OUT, 'obj'))[:-4] + '.diff')
         os.makedirs(os.path.dirname(p), exist_ok=True)

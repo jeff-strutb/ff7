@@ -586,7 +586,14 @@ void func_00788E96(void)
     }
 }
 
-/* @draft 0x007890DF ff7 func_007890DF */
+/* WHAT IT DOES: Makes the engine noise of the enemy submarines near the player
+ *      and sets the warnings about them.
+ * HOW: Every live enemy nearer than 320 counts with the square of its nearness
+ *      for the volume, and with its side, left or right, for the balance. Both
+ *      are averaged, limited, and sent as sound commands 165 and 173. An alerted
+ *      enemy, and one behind the player that faces it, each set a warning bit.
+ * Entry: nothing. Exit: nothing; the warning bits are set. */
+/* @implements 0x007890DF ff7 func_007890DF */
 void func_007890DF(void)
 {
     int local_18;
@@ -628,7 +635,7 @@ void func_007890DF(void)
                 local_Cg += local_14g * local_14g;
             }
         }
-    } while ((*(int *)&local_4i += 112) < (int)D_0097BDA8);
+    } while ((u32)(*(int *)&local_4i += 112) < (u32)D_0097BDA8);
     if (local_8g) {
         local_10e /= 256;
         local_Cg /= 256;

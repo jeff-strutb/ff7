@@ -129,7 +129,15 @@ void func_00741F37(void)
     func_006648F0(D_0095B04C);
 }
 
-/* @draft 0x00742009 ff7 func_00742009 */
+/* WHAT IT DOES: Draws one frame of the world map.
+ * HOW: Clears the screen, begins the scene, runs the routine in D_00DD7EE4 and ends the scene.
+ *      When D_00DD7FD4 is set it does so a second time. Then, when D_00DD7FC4 or D_00DF5BD4
+ *      asks for it, hands over the routines of the next part of the game. Each empty if (0) is
+ *      a test the compiler left out: no code of it is left, only a gap in the order the
+ *      registers are used.
+ * Entry: the game's main record.
+ * Exit: nothing. */
+/* @implements 0x00742009 ff7 func_00742009 */
 void func_00742009(S_0040AA70_m8 *arg0)
 {
     int unused_E4k[52];
@@ -192,6 +200,12 @@ void func_00742009(S_0040AA70_m8 *arg0)
             func_0066E00A((S_00428FFC_mC *)D_00E1D9DC[0], arg0);
         }
         func_006609BB(arg0);
+        if (0) {
+            /* left out by the compiler */
+        }
+        if (0) {
+            /* left out by the compiler */
+        }
     }
     if (D_00DD7FC4) {
         D_00DD7FC8 = 0;

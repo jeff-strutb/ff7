@@ -1,3 +1,4 @@
+/* @flags /Od /Ob1 */
 #include "game.h"
 
 /* @draft 0x005EF440 ff7 Object::func_005EF440 */
@@ -157,7 +158,20 @@ void Object::func_005EFA3A(S_005EFA3A_8 *arg0)
     }
 }
 
-/* @draft 0x005EFACA ff7 Object::func_005EFACA */
+/* One of the two sets of texture coordinates for the corners of a quad. */
+inline S_005EFACA_m64 *QuadTexture(int arg0)
+{
+    return arg0 ? (S_005EFACA_m64 *)&D_008F7550[0].f00 : (S_005EFACA_m64 *)D_008F7570;
+}
+
+/* WHAT IT DOES: Draws a textured quad twice, each corner darkened by its depth.
+ * HOW: Gets the depth of the four corners and from it a grey for each. If no corner is in front of the
+ *      near limit, nothing is drawn. If all are, the corners are projected here and written as two
+ *      quads of finished vertices. If only some are, two polygons with view coordinates are queued for
+ *      clipping. The second quad uses the other set of texture coordinates or the other corner order.
+ * Entry: the array that holds corners 0 and 2, and the address of the one that holds corners 1 and 3.
+ * Exit: nothing. */
+/* @implements 0x005EFACA ff7 Object::func_005EFACA */
 void Object::func_005EFACA(S_005F26C9_8 *arg0, int arg1)
 {
     int local_D8a;
@@ -209,150 +223,141 @@ void Object::func_005EFACA(S_005F26C9_8 *arg0, int arg1)
     int local_8i;
     int local_4i;
 
-    {
-        S_005EFACA_m64 *local_E0d;
-
-        local_4i = -1;
-        if (0) {
-            local_E0d = (S_005EFACA_m64 *)&D_008F7550[0].f00;
+    local_4i = -1;
+    local_64b = QuadTexture(0);
+    local_8i = 0;
+    local_50p = 0;
+    local_48m = arg0;
+    local_44m = arg1 + 8;
+    local_40n = (int)arg0 + 64;
+    local_3Cb = arg1 + 72;
+    for (local_4Cc = 0; local_4Cc < 4; local_4Cc++) {
+        local_70a = this->func_005F26C9((S_005F26C9_8 *)*(int *)((char *)&local_48m + local_4Cc * 4), ((S_005EFACA_mDC *)this)->f80);
+        if (local_70a < 0.0f) {
+            local_8i = 1;
+        }
+        if (local_70a > 0.0f) {
+            local_50p = 1;
+        }
+        local_68b = this->func_005F27A8(local_70a);
+        local_6Ce = (int)(local_68b * 255.0f);
+        *(int *)((char *)&local_60o + local_4Cc * 4) = local_6Ce << 16 | ~0xffffff | local_6Ce * 256 | local_6Ce;
+    }
+    if (local_50p) {
+        if (!local_8i) {
+            func_0066DC3B(2, ((S_005EFACA_mDC *)this)->fA0);
+            this->func_005F25A9(arg0, ((S_005EFACA_mDC *)this)->f84, (S_005F25A9_10 *)(int)&local_80d);
+            this->func_005F25A9((S_005F26C9_8 *)(arg1 + 8), ((S_005EFACA_mDC *)this)->f84, (S_005F25A9_10 *)(int)&local_90b);
+            this->func_005F25A9((S_005F26C9_8 *)((int)arg0 + 64), ((S_005EFACA_mDC *)this)->f84, (S_005F25A9_10 *)(int)&local_A0n);
+            this->func_005F25A9((S_005F26C9_8 *)(arg1 + 72), ((S_005EFACA_mDC *)this)->f84, (S_005F25A9_10 *)(int)&local_B0a);
+            local_B4 = (S_005EFACA_mC4 *)((S_005EFACA_mDC *)this)->fA0->f70;
+            local_B4->f00 = local_80d;
+            local_B4->f04 = local_7Cg;
+            local_B4->f08 = local_78p;
+            local_B4->f0C = local_74a;
+            local_B4->f10 = local_60o;
+            local_B4->f14 = local_4i;
+            local_B4->f18 = (S_00428FFC_mC *)D_008F7550[0].f00;
+            local_B4->f1C = (S_005F42BB_m4 *)D_008F7550[0].f04;
+            local_B8p = (S_005EFACA_mB8 *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 64);
+            local_B8p->f00 = local_90b;
+            local_B8p->f04 = local_8Ce;
+            local_B8p->f08 = local_88b;
+            local_B8p->f0C = local_84c;
+            local_B8p->f10 = local_5Cb;
+            local_B8p->f14 = local_4i;
+            local_B8p->f18 = D_008F7558;
+            local_B8p->f1C = D_008F755C;
+            local_BC = (S_005EFACA_mBC *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 32);
+            local_BC->f00 = local_A0n;
+            local_BC->f04 = local_9Ch;
+            local_BC->f08 = local_98e;
+            local_BC->f0C = local_94e;
+            local_BC->f10 = local_58o;
+            local_BC->f14 = local_4i;
+            local_BC->f18 = D_008F7560;
+            local_BC->f1C = D_008F7564;
+            local_C0p = (S_005EFACA_mC0 *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 96);
+            local_C0p->f00 = local_B0a;
+            local_C0p->f04 = local_ACd;
+            local_C0p->f08 = local_A8n;
+            local_C0p->f0C = local_A4n;
+            local_C0p->f10 = local_54p;
+            local_C0p->f14 = local_4i;
+            local_C0p->f18 = D_008F7568;
+            local_C0p->f1C = D_008F756C;
+            *(int *)((char *)((S_005EFACA_mDC *)this)->fA0 + 112) += (int)((S_005EFACA_mDC *)this)->fA0->f40;
+            local_C4c = (S_005EFACA_mC4 *)((S_005EFACA_mDC *)this)->fA0->f70;
+            local_C4c->f00 = local_80d;
+            local_C4c->f04 = local_7Cg;
+            local_C4c->f08 = local_78p;
+            local_C4c->f0C = local_74a;
+            local_C4c->f10 = local_60o;
+            local_C4c->f14 = local_4i;
+            local_C4c->f18 = local_64b->f00;
+            local_C4c->f1C = local_64b->f04;
+            local_C8b = (S_005EFACA_mC8 *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 32);
+            local_C8b->f00 = local_90b;
+            local_C8b->f04 = local_8Ce;
+            local_C8b->f08 = local_88b;
+            local_C8b->f0C = local_84c;
+            local_C8b->f10 = local_5Cb;
+            local_C8b->f14 = local_4i;
+            local_C8b->f18 = local_64b->f08;
+            local_C8b->f1C = local_64b->f0C;
+            local_CCf = (S_005EFACA_mCC *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 64);
+            local_CCf->f00 = local_A0n;
+            local_CCf->f04 = local_9Ch;
+            local_CCf->f08 = local_98e;
+            local_CCf->f0C = local_94e;
+            local_CCf->f10 = local_58o;
+            local_CCf->f14 = local_4i;
+            local_CCf->f18 = local_64b->f10;
+            local_CCf->f1C = local_64b->f14;
+            local_D0b = (S_005EFACA_mD0 *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 96);
+            local_D0b->f00 = local_B0a;
+            local_D0b->f04 = local_ACd;
+            local_D0b->f08 = local_A8n;
+            local_D0b->f0C = local_A4n;
+            local_D0b->f10 = local_54p;
+            local_D0b->f14 = local_4i;
+            local_D0b->f18 = local_64b->f18;
+            local_D0b->f1C = local_64b->f1C;
         } else {
-            local_E0d = (S_005EFACA_m64 *)D_008F7570;
-        }
-        local_64b = local_E0d;
-        local_8i = 0;
-        local_50p = 0;
-        local_48m = arg0;
-        local_44m = arg1 + 8;
-        local_40n = (int)arg0 + 64;
-        local_3Cb = arg1 + 72;
-        for (local_4Cc = 0; local_4Cc < 4; local_4Cc++) {
-            local_70a = this->func_005F26C9((S_005F26C9_8 *)*(int *)((char *)&local_48m + local_4Cc * 4), ((S_005EFACA_mDC *)this)->f80);
-            if (local_70a < 0.0f) {
-                local_8i = 1;
+            local_D4a = 0;
+            this->func_005F265B(arg0, ((S_005EFACA_mDC *)this)->f80, (S_005F265B_10 *)(int)&local_38n);
+            this->func_005F265B((S_005F26C9_8 *)(arg1 + 8), ((S_005EFACA_mDC *)this)->f80, (S_005F265B_10 *)(int)local_2Co);
+            this->func_005F265B((S_005F26C9_8 *)((int)arg0 + 64), ((S_005EFACA_mDC *)this)->f80, (S_005F265B_10 *)(int)local_20);
+            this->func_005F265B((S_005F26C9_8 *)(arg1 + 72), ((S_005EFACA_mDC *)this)->f80, (S_005F265B_10 *)(int)local_14m);
+            func_006725DB(((S_005EFACA_mDC *)this)->fA8, ((S_005EFACA_mDC *)this)->fA4);
+            func_0066BF60(((S_005EFACA_mDC *)this)->fA8->f00);
+            local_D4a = ((S_005EFACA_mDC *)this)->fA8->f04;
+            for (local_4Cc = 0; local_4Cc < 4; local_4Cc++) {
+                *(int *)((char *)local_D4a + local_4Cc * 12 + 12) = *(int *)((char *)&local_38n + local_4Cc * 12);
+                *(int *)((char *)local_D4a + local_4Cc * 12 + 16) = *(int *)((char *)&local_34o + local_4Cc * 12);
+                *(int *)((char *)local_D4a + local_4Cc * 12 + 20) = *(int *)((char *)&local_30l + local_4Cc * 12);
+                *(int *)((char *)local_D4a + local_4Cc * 4 + 92) = *(int *)((char *)&local_60o + local_4Cc * 4);
+                *(int *)((char *)local_D4a + local_4Cc * 4 + 108) = 0x3f000000;
+                *(int *)((char *)local_D4a + local_4Cc * 8 + 60) = *(int *)((char *)local_64b + local_4Cc * 8);
+                *(int *)((char *)local_D4a + local_4Cc * 8 + 64) = *(int *)((char *)local_64b + local_4Cc * 8 + 4);
             }
-            if (local_70a > 0.0f) {
-                local_50p = 1;
-            }
-            local_68b = this->func_005F27A8(local_70a);
-            local_6Ce = (int)(local_68b * 255.0f);
-            *(int *)((char *)&local_60o + local_4Cc * 4) = local_6Ce << 16 | ~0xffffff | local_6Ce * 256 | local_6Ce;
-        }
-        if (local_50p) {
-            if (!local_8i) {
-                func_0066DC3B(2, ((S_005EFACA_mDC *)this)->fA0);
-                this->func_005F25A9(arg0, ((S_005EFACA_mDC *)this)->f84, (S_005F25A9_10 *)(int)&local_80d);
-                this->func_005F25A9((S_005F26C9_8 *)(arg1 + 8), ((S_005EFACA_mDC *)this)->f84, (S_005F25A9_10 *)(int)&local_90b);
-                this->func_005F25A9((S_005F26C9_8 *)((int)arg0 + 64), ((S_005EFACA_mDC *)this)->f84, (S_005F25A9_10 *)(int)&local_A0n);
-                this->func_005F25A9((S_005F26C9_8 *)(arg1 + 72), ((S_005EFACA_mDC *)this)->f84, (S_005F25A9_10 *)(int)&local_B0a);
-                local_B4 = (S_005EFACA_mC4 *)((S_005EFACA_mDC *)this)->fA0->f70;
-                local_B4->f00 = local_80d;
-                local_B4->f04 = local_7Cg;
-                local_B4->f08 = local_78p;
-                local_B4->f0C = local_74a;
-                local_B4->f10 = local_60o;
-                local_B4->f14 = local_4i;
-                local_B4->f18 = (S_00428FFC_mC *)D_008F7550[0].f00;
-                local_B4->f1C = (S_005F42BB_m4 *)D_008F7550[0].f04;
-                local_B8p = (S_005EFACA_mB8 *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 64);
-                local_B8p->f00 = local_90b;
-                local_B8p->f04 = local_8Ce;
-                local_B8p->f08 = local_88b;
-                local_B8p->f0C = local_84c;
-                local_B8p->f10 = local_5Cb;
-                local_B8p->f14 = local_4i;
-                local_B8p->f18 = D_008F7558;
-                local_B8p->f1C = D_008F755C;
-                local_BC = (S_005EFACA_mBC *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 32);
-                local_BC->f00 = local_A0n;
-                local_BC->f04 = local_9Ch;
-                local_BC->f08 = local_98e;
-                local_BC->f0C = local_94e;
-                local_BC->f10 = local_58o;
-                local_BC->f14 = local_4i;
-                local_BC->f18 = D_008F7560;
-                local_BC->f1C = D_008F7564;
-                local_C0p = (S_005EFACA_mC0 *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 96);
-                local_C0p->f00 = local_B0a;
-                local_C0p->f04 = local_ACd;
-                local_C0p->f08 = local_A8n;
-                local_C0p->f0C = local_A4n;
-                local_C0p->f10 = local_54p;
-                local_C0p->f14 = local_4i;
-                local_C0p->f18 = D_008F7568;
-                local_C0p->f1C = D_008F756C;
-                *(int *)((char *)((S_005EFACA_mDC *)this)->fA0 + 112) += (int)((S_005EFACA_mDC *)this)->fA0->f40;
-                local_C4c = (S_005EFACA_mC4 *)((S_005EFACA_mDC *)this)->fA0->f70;
-                local_C4c->f00 = local_80d;
-                local_C4c->f04 = local_7Cg;
-                local_C4c->f08 = local_78p;
-                local_C4c->f0C = local_74a;
-                local_C4c->f10 = local_60o;
-                local_C4c->f14 = local_4i;
-                local_C4c->f18 = local_64b->f00;
-                local_C4c->f1C = local_64b->f04;
-                local_C8b = (S_005EFACA_mC8 *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 32);
-                local_C8b->f00 = local_90b;
-                local_C8b->f04 = local_8Ce;
-                local_C8b->f08 = local_88b;
-                local_C8b->f0C = local_84c;
-                local_C8b->f10 = local_5Cb;
-                local_C8b->f14 = local_4i;
-                local_C8b->f18 = local_64b->f08;
-                local_C8b->f1C = local_64b->f0C;
-                local_CCf = (S_005EFACA_mCC *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 64);
-                local_CCf->f00 = local_A0n;
-                local_CCf->f04 = local_9Ch;
-                local_CCf->f08 = local_98e;
-                local_CCf->f0C = local_94e;
-                local_CCf->f10 = local_58o;
-                local_CCf->f14 = local_4i;
-                local_CCf->f18 = local_64b->f10;
-                local_CCf->f1C = local_64b->f14;
-                local_D0b = (S_005EFACA_mD0 *)((int)((S_005EFACA_mDC *)this)->fA0->f70 + 96);
-                local_D0b->f00 = local_B0a;
-                local_D0b->f04 = local_ACd;
-                local_D0b->f08 = local_A8n;
-                local_D0b->f0C = local_A4n;
-                local_D0b->f10 = local_54p;
-                local_D0b->f14 = local_4i;
-                local_D0b->f18 = local_64b->f18;
-                local_D0b->f1C = local_64b->f1C;
-            } else {
-                local_D4a = 0;
-                this->func_005F265B(arg0, ((S_005EFACA_mDC *)this)->f80, (S_005F265B_10 *)(int)&local_38n);
-                this->func_005F265B((S_005F26C9_8 *)(arg1 + 8), ((S_005EFACA_mDC *)this)->f80, (S_005F265B_10 *)(int)local_2Co);
-                this->func_005F265B((S_005F26C9_8 *)((int)arg0 + 64), ((S_005EFACA_mDC *)this)->f80, (S_005F265B_10 *)(int)local_20);
-                this->func_005F265B((S_005F26C9_8 *)(arg1 + 72), ((S_005EFACA_mDC *)this)->f80, (S_005F265B_10 *)(int)local_14m);
-                func_006725DB(((S_005EFACA_mDC *)this)->fA8, ((S_005EFACA_mDC *)this)->fA4);
-                func_0066BF60(((S_005EFACA_mDC *)this)->fA8->f00);
-                local_D4a = ((S_005EFACA_mDC *)this)->fA8->f04;
-                for (local_4Cc = 0; local_4Cc < 4; local_4Cc++) {
-                    *(int *)((char *)local_D4a + local_4Cc * 12 + 12) = *(int *)((char *)&local_38n + local_4Cc * 12);
-                    *(int *)((char *)local_D4a + local_4Cc * 12 + 16) = *(int *)((char *)&local_34o + local_4Cc * 12);
-                    *(int *)((char *)local_D4a + local_4Cc * 12 + 20) = *(int *)((char *)&local_30l + local_4Cc * 12);
-                    *(int *)((char *)local_D4a + local_4Cc * 4 + 92) = *(int *)((char *)&local_60o + local_4Cc * 4);
-                    *(int *)((char *)local_D4a + local_4Cc * 4 + 108) = 0x3f000000;
-                    *(int *)((char *)local_D4a + local_4Cc * 8 + 60) = *(int *)((char *)local_64b + local_4Cc * 8);
-                    *(int *)((char *)local_D4a + local_4Cc * 8 + 64) = *(int *)((char *)local_64b + local_4Cc * 8 + 4);
+            func_006725DB(((S_005EFACA_mDC *)this)->fA8, ((S_005EFACA_mDC *)this)->fA4);
+            func_0066BF60(((S_005EFACA_mDC *)this)->fA8->f00);
+            local_D4a = ((S_005EFACA_mDC *)this)->fA8->f04;
+            for (local_4Cc = 0; local_4Cc < 4; local_4Cc++) {
+                local_D8a = local_4Cc;
+                if (local_4Cc == 1) {
+                    local_D8a = 2;
+                } else if (local_4Cc == 2) {
+                    local_D8a = 1;
                 }
-                func_006725DB(((S_005EFACA_mDC *)this)->fA8, ((S_005EFACA_mDC *)this)->fA4);
-                func_0066BF60(((S_005EFACA_mDC *)this)->fA8->f00);
-                local_D4a = ((S_005EFACA_mDC *)this)->fA8->f04;
-                for (local_4Cc = 0; local_4Cc < 4; local_4Cc++) {
-                    local_D8a = local_4Cc;
-                    if (local_4Cc == 1) {
-                        local_D8a = 2;
-                    } else if (local_4Cc == 2) {
-                        local_D8a = 1;
-                    }
-                    *(int *)((char *)local_D4a + local_D8a * 12 + 12) = *(int *)((char *)&local_38n + local_4Cc * 12);
-                    *(int *)((char *)local_D4a + local_D8a * 12 + 16) = *(int *)((char *)&local_34o + local_4Cc * 12);
-                    *(int *)((char *)local_D4a + local_D8a * 12 + 20) = *(int *)((char *)&local_30l + local_4Cc * 12);
-                    *(int *)((char *)local_D4a + local_D8a * 4 + 92) = *(int *)((char *)&local_60o + local_4Cc * 4);
-                    *(int *)((char *)local_D4a + local_D8a * 4 + 108) = 0x3f000000;
-                    *(int *)((char *)local_D4a + local_D8a * 8 + 60) = D_008F7550[local_4Cc].f00;
-                    *(int *)((char *)local_D4a + local_D8a * 8 + 64) = D_008F7550[local_4Cc].f04;
-                }
+                *(int *)((char *)local_D4a + local_D8a * 12 + 12) = *(int *)((char *)&local_38n + local_4Cc * 12);
+                *(int *)((char *)local_D4a + local_D8a * 12 + 16) = *(int *)((char *)&local_34o + local_4Cc * 12);
+                *(int *)((char *)local_D4a + local_D8a * 12 + 20) = *(int *)((char *)&local_30l + local_4Cc * 12);
+                *(int *)((char *)local_D4a + local_D8a * 4 + 92) = *(int *)((char *)&local_60o + local_4Cc * 4);
+                *(int *)((char *)local_D4a + local_D8a * 4 + 108) = 0x3f000000;
+                *(int *)((char *)local_D4a + local_D8a * 8 + 60) = D_008F7550[local_4Cc].f00;
+                *(int *)((char *)local_D4a + local_D8a * 8 + 64) = D_008F7550[local_4Cc].f04;
             }
         }
     }
@@ -364,7 +369,20 @@ void Object::func_005F03F2(S_005F26C9_8 *arg0)
     this->func_005F0447(arg0, ((S_005F03F2_m4 *)this)->f88, ((S_005F03F2_m4 *)this)->f8C, ((S_005F03F2_m4 *)this)->f94, ((S_005F03F2_m4 *)this)->f98, ((S_005F03F2_m4 *)this)->f90, ((S_005F03F2_m4 *)this)->f9C);
 }
 
-/* @draft 0x005F0447 ff7 Object::func_005F0447 */
+/* One of the two sets of texture coordinates for the corners of a triangle. */
+inline S_005F0447_m6C *TriangleTexture(int arg0)
+{
+    return arg0 ? (S_005F0447_m6C *)D_008F7590 : (S_005F0447_m6C *)D_008F75B0;
+}
+
+/* WHAT IT DOES: Draws a triangle with a colour for each corner, darkened by its depth.
+ * HOW: Gets the depth of the three corners and from it a light value for each. If none is in front of
+ *      the near limit, nothing is drawn. Bit 1 of the colour's high byte chooses the second list. If no
+ *      corner lies more than 100 behind, the corners are projected here and written as finished
+ *      vertices. If one does, a polygon with view coordinates is queued for clipping.
+ * Entry: the triangle, and for each of the two choices a vertex list, a polygon list and its state.
+ * Exit: nothing. */
+/* @implements 0x005F0447 ff7 Object::func_005F0447 */
 void Object::func_005F0447(S_005F26C9_8 *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4, S_006725DB_8 *arg5, S_006725DB_8 *arg6)
 {
     S_005F0447_mAC *local_ACe;
@@ -407,96 +425,87 @@ void Object::func_005F0447(S_005F26C9_8 *arg0, S_00428FFC_mC *arg1, S_00428FFC_m
     int local_8i;
     int local_4i;
 
-    {
-        S_005F0447_m6C *local_B4e;
-
-        local_4i = -1;
-        local_14 = 0;
-        local_64d = 0;
-        if (0) {
-            local_B4e = (S_005F0447_m6C *)D_008F7590;
+    local_4i = -1;
+    local_14 = 0;
+    local_64d = 0;
+    local_6Cf = TriangleTexture(0);
+    local_18o = 0;
+    local_54b = arg0;
+    local_50b = (int)arg0 + 8;
+    local_4Cb = (int)arg0 + 16;
+    for (local_60a = 0; local_60a < 3; local_60a++) {
+        local_70c = this->func_005F26C9((S_005F26C9_8 *)*(int *)((char *)&local_54b + local_60a * 4), ((S_005F0447_mB0 *)this)->f80);
+        if (local_70c < -100.0f) {
+            local_14 = 1;
+        }
+        if (local_70c > 0.0f) {
+            local_64d = 1;
+        }
+        *(float *)((char *)&local_10l + local_60a * 4) = this->func_005F27A8(local_70c);
+    }
+    if (local_64d) {
+        if (arg0->f1B & 2) {
+            local_58b = arg3;
+            local_68d = arg4;
+            local_5Cd = arg6;
         } else {
-            local_B4e = (S_005F0447_m6C *)D_008F75B0;
+            local_58b = arg1;
+            local_68d = arg2;
+            local_5Cd = arg5;
         }
-        local_6Cf = local_B4e;
-        local_18o = 0;
-        local_54b = arg0;
-        local_50b = (int)arg0 + 8;
-        local_4Cb = (int)arg0 + 16;
-        for (local_60a = 0; local_60a < 3; local_60a++) {
-            local_70c = this->func_005F26C9((S_005F26C9_8 *)*(int *)((char *)&local_54b + local_60a * 4), ((S_005F0447_mB0 *)this)->f80);
-            if (local_70c < -100.0f) {
-                local_14 = 1;
-            }
-            if (local_70c > 0.0f) {
-                local_64d = 1;
-            }
-            *(float *)((char *)&local_10l + local_60a * 4) = this->func_005F27A8(local_70c);
-        }
-        if (local_64d) {
-            if (arg0->f1B & 2) {
-                local_58b = arg3;
-                local_68d = arg4;
-                local_5Cd = arg6;
-            } else {
-                local_58b = arg1;
-                local_68d = arg2;
-                local_5Cd = arg5;
-            }
-            if (!local_14) {
-                func_0066DC3B(1, local_58b);
-                this->func_005F25A9(arg0, ((S_005F0447_mB0 *)this)->f84, (S_005F25A9_10 *)(int)&local_80e);
-                this->func_005F25A9((S_005F26C9_8 *)((int)arg0 + 8), ((S_005F0447_mB0 *)this)->f84, (S_005F25A9_10 *)(int)&local_90g);
-                this->func_005F25A9((S_005F26C9_8 *)((int)arg0 + 16), ((S_005F0447_mB0 *)this)->f84, (S_005F25A9_10 *)(int)&local_A0c);
-                local_24n = this->func_005F2807((int *)((int)arg0 + 24), local_10l);
-                local_20o = this->func_005F2807((int *)((int)arg0 + 28), *(float *)&local_Cl);
-                local_1C = this->func_005F2807((int *)((int)arg0 + 32), *(float *)&local_8i);
-                local_A4c = (S_005F0447_mA4 *)local_58b->f70;
-                local_A4c->f00 = local_80e;
-                local_A4c->f04 = local_7C;
-                local_A4c->f08 = local_78e;
-                local_A4c->f0C = local_74;
-                local_A4c->f10 = local_24n;
-                local_A4c->f14 = local_4i;
-                local_A4c->f18 = 0;
-                local_A4c->f1C = 0;
-                local_A8b = (S_005F0447_mA8 *)((int)local_58b->f70 + 64);
-                local_A8b->f00 = local_90g;
-                local_A8b->f04 = local_8Cj;
-                local_A8b->f08 = local_88d;
-                local_A8b->f0C = local_84d;
-                local_A8b->f10 = local_20o;
-                local_A8b->f14 = local_4i;
-                local_A8b->f18 = 0;
-                local_A8b->f1C = 0;
-                local_ACe = (S_005F0447_mAC *)((int)local_58b->f70 + 32);
-                local_ACe->f00 = local_A0c;
-                local_ACe->f04 = local_9Ci;
-                local_ACe->f08 = local_98;
-                local_ACe->f0C = local_94f;
-                local_ACe->f10 = local_1C;
-                local_ACe->f14 = local_4i;
-                local_ACe->f18 = 0;
-                local_ACe->f1C = 0;
-            } else {
-                this->func_005F265B(arg0, ((S_005F0447_mB0 *)this)->f80, (S_005F265B_10 *)(int)&local_48o);
-                this->func_005F265B((S_005F26C9_8 *)((int)arg0 + 8), ((S_005F0447_mB0 *)this)->f80, (S_005F265B_10 *)(int)local_30n);
-                this->func_005F265B((S_005F26C9_8 *)((int)arg0 + 16), ((S_005F0447_mB0 *)this)->f80, (S_005F265B_10 *)(int)local_3Cd);
-                local_24n = this->func_005F2807((int *)((int)arg0 + 24), local_10l);
-                local_1C = this->func_005F2807((int *)((int)arg0 + 28), *(float *)&local_Cl);
-                local_20o = this->func_005F2807((int *)((int)arg0 + 32), *(float *)&local_8i);
-                func_006725DB(local_5Cd, local_68d);
-                func_0066BF60(local_5Cd->f00);
-                local_18o = local_5Cd->f04;
-                for (local_60a = 0; local_60a < 3; local_60a++) {
-                    *(int *)((char *)local_18o + local_60a * 12 + 12) = *(int *)((char *)&local_48o + local_60a * 12);
-                    *(int *)((char *)local_18o + local_60a * 12 + 16) = *(int *)((char *)&local_44p + local_60a * 12);
-                    *(int *)((char *)local_18o + local_60a * 12 + 20) = *(int *)((char *)&local_40a + local_60a * 12);
-                    *(int *)((char *)local_18o + local_60a * 4 + 92) = *(int *)((char *)&local_24n + local_60a * 4);
-                    *(int *)((char *)local_18o + local_60a * 4 + 108) = 0x3f000000;
-                    *(int *)((char *)local_18o + local_60a * 8 + 60) = (int)local_6Cf[local_60a].f00;
-                    *(int *)((char *)local_18o + local_60a * 8 + 64) = (int)local_6Cf[local_60a].f04;
-                }
+        if (!local_14) {
+            func_0066DC3B(1, local_58b);
+            this->func_005F25A9(arg0, ((S_005F0447_mB0 *)this)->f84, (S_005F25A9_10 *)(int)&local_80e);
+            this->func_005F25A9((S_005F26C9_8 *)((int)arg0 + 8), ((S_005F0447_mB0 *)this)->f84, (S_005F25A9_10 *)(int)&local_90g);
+            this->func_005F25A9((S_005F26C9_8 *)((int)arg0 + 16), ((S_005F0447_mB0 *)this)->f84, (S_005F25A9_10 *)(int)&local_A0c);
+            local_24n = this->func_005F2807((int *)((int)arg0 + 24), local_10l);
+            local_20o = this->func_005F2807((int *)((int)arg0 + 28), *(float *)&local_Cl);
+            local_1C = this->func_005F2807((int *)((int)arg0 + 32), *(float *)&local_8i);
+            local_A4c = (S_005F0447_mA4 *)local_58b->f70;
+            local_A4c->f00 = local_80e;
+            local_A4c->f04 = local_7C;
+            local_A4c->f08 = local_78e;
+            local_A4c->f0C = local_74;
+            local_A4c->f10 = local_24n;
+            local_A4c->f14 = local_4i;
+            local_A4c->f18 = 0;
+            local_A4c->f1C = 0;
+            local_A8b = (S_005F0447_mA8 *)((int)local_58b->f70 + 64);
+            local_A8b->f00 = local_90g;
+            local_A8b->f04 = local_8Cj;
+            local_A8b->f08 = local_88d;
+            local_A8b->f0C = local_84d;
+            local_A8b->f10 = local_20o;
+            local_A8b->f14 = local_4i;
+            local_A8b->f18 = 0;
+            local_A8b->f1C = 0;
+            local_ACe = (S_005F0447_mAC *)((int)local_58b->f70 + 32);
+            local_ACe->f00 = local_A0c;
+            local_ACe->f04 = local_9Ci;
+            local_ACe->f08 = local_98;
+            local_ACe->f0C = local_94f;
+            local_ACe->f10 = local_1C;
+            local_ACe->f14 = local_4i;
+            local_ACe->f18 = 0;
+            local_ACe->f1C = 0;
+        } else {
+            this->func_005F265B(arg0, ((S_005F0447_mB0 *)this)->f80, (S_005F265B_10 *)(int)&local_48o);
+            this->func_005F265B((S_005F26C9_8 *)((int)arg0 + 8), ((S_005F0447_mB0 *)this)->f80, (S_005F265B_10 *)(int)local_30n);
+            this->func_005F265B((S_005F26C9_8 *)((int)arg0 + 16), ((S_005F0447_mB0 *)this)->f80, (S_005F265B_10 *)(int)local_3Cd);
+            local_24n = this->func_005F2807((int *)((int)arg0 + 24), local_10l);
+            local_1C = this->func_005F2807((int *)((int)arg0 + 28), *(float *)&local_Cl);
+            local_20o = this->func_005F2807((int *)((int)arg0 + 32), *(float *)&local_8i);
+            func_006725DB(local_5Cd, local_68d);
+            func_0066BF60(local_5Cd->f00);
+            local_18o = local_5Cd->f04;
+            for (local_60a = 0; local_60a < 3; local_60a++) {
+                *(int *)((char *)local_18o + local_60a * 12 + 12) = *(int *)((char *)&local_48o + local_60a * 12);
+                *(int *)((char *)local_18o + local_60a * 12 + 16) = *(int *)((char *)&local_44p + local_60a * 12);
+                *(int *)((char *)local_18o + local_60a * 12 + 20) = *(int *)((char *)&local_40a + local_60a * 12);
+                *(int *)((char *)local_18o + local_60a * 4 + 92) = *(int *)((char *)&local_24n + local_60a * 4);
+                *(int *)((char *)local_18o + local_60a * 4 + 108) = 0x3f000000;
+                *(int *)((char *)local_18o + local_60a * 8 + 60) = (int)local_6Cf[local_60a].f00;
+                *(int *)((char *)local_18o + local_60a * 8 + 64) = (int)local_6Cf[local_60a].f04;
             }
         }
     }
@@ -1217,10 +1226,15 @@ float Object::func_005F27A8(float arg0)
     return 1.0f - (arg0 - (float)D_00C30E00) / (float)(D_00C30E04 - D_00C30E00);
 }
 
-/* @draft 0x005F2807 ff7 Object::func_005F2807 */
+/* WHAT IT DOES: Scales a colour by a light value and changes its byte order.
+ * HOW: Multiplies the first three bytes by the light value, puts the first in bits 16 to 23, the second
+ *      in bits 8 to 15 and the third in bits 0 to 7, and sets the high byte to 255.
+ * Entry: the colour, and the light value.
+ * Exit: the new colour. */
+/* @implements 0x005F2807 ff7 Object::func_005F2807 */
 S_00428FFC_mC *Object::func_005F2807(int *arg0, float arg1)
 {
-    u8 local_4i[8];
+    u8 local_4i[4];
 
     *(int *)local_4i = *arg0;
     local_4i[0] = (int)((float)local_4i[0] * arg1);

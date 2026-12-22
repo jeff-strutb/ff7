@@ -144,7 +144,14 @@ void func_006A58B9(int arg0, S_006AEDD1_10 *arg1, S_006AEDD1_10 *arg2, S_006AEDD
     }
 }
 
-/* @draft 0x006A5B98 ff7 func_006A5B98 */
+/* WHAT IT DOES: clips one edge of a polygon against one side of the view volume.
+ * HOW: func_006A57A7 tells for both ends whether they are inside. An end that is inside is taken
+ *      as it is. Where the edge crosses the side, func_006A58B9 makes a new corner in the buffer
+ *      at +236, which has 8 places of 96 bytes for each side.
+ * Entry: arg0 the side, arg1 the number of corners so far, arg2 their list, arg3 and arg4 the ends
+ *      of the edge, arg5 the record of the clipper.
+ * Exit: the new number of corners. */
+/* @implements 0x006A5B98 ff7 func_006A5B98 */
 int func_006A5B98(int arg0, int arg1, int *arg2, S_006AEDD1_10 *arg3, S_006AEDD1_10 *arg4, S_006A5CE6_1C *arg5)
 {
     S_006AEDD1_10 *local_4i;
@@ -154,7 +161,7 @@ int func_006A5B98(int arg0, int arg1, int *arg2, S_006AEDD1_10 *arg3, S_006AEDD1
             arg2[arg1] = (int)arg4;
             arg1++;
         } else {
-            local_4i = (S_006AEDD1_10 *)(arg0 * 768 + 236 + (int)arg5 + arg1 * 96);
+            local_4i = (S_006AEDD1_10 *)&((char (*)[8][96])((char *)arg5 + 236))[arg0][arg1];
             arg2[arg1] = (int)local_4i;
             local_4i->f20 = 0;
             local_4i->f3C = 0;
@@ -163,7 +170,7 @@ int func_006A5B98(int arg0, int arg1, int *arg2, S_006AEDD1_10 *arg3, S_006AEDD1
         }
     } else {
         if (func_006A57A7(arg0, arg4, arg5)) {
-            local_4i = (S_006AEDD1_10 *)(arg0 * 768 + 236 + (int)arg5 + arg1 * 96);
+            local_4i = (S_006AEDD1_10 *)&((char (*)[8][96])((char *)arg5 + 236))[arg0][arg1];
             arg2[arg1] = (int)local_4i;
             local_4i->f20 = 0;
             local_4i->f3C = 0;

@@ -11,7 +11,12 @@ void func_006EB655(u8 arg0)
     D_009106F4 = arg0;
 }
 
-/* @draft 0x006EB662 ff7 func_006EB662 */
+/* WHAT IT DOES: Measures how wide a text is on the 640 by 480 screen.
+ * HOW: Adds the two parts of each letter's width: the space before it in the upper three bits, the letter
+ *      in the lower five. The codes 250 to 254 take the next letter from another part of the table. While
+ *      D_00DB28C4 is set the parts are scaled by 5/3 and not by 2.
+ * Entry: the text, ended by 255 or by the length in D_009106F4. Exit: the width in pixels. */
+/* @implements 0x006EB662 ff7 func_006EB662 */
 int func_006EB662(char *arg0)
 {
     int local_Cb;
@@ -51,18 +56,24 @@ int func_006EB662(char *arg0)
             local_4i = 0;
         }
         if (D_00DB28C4) {
-            local_Cb += (int)((float)(*(u8 *)((char *)D_00DAAB74 + *(u8 *)arg0 + local_4i) >> 5) * 1.6666666f);
-            local_Cb += (int)((float)(*(u8 *)((char *)D_00DAAB74 + *(u8 *)arg0 + local_4i) & 0x1f) * 1.6666666f);
+            local_Cb += (int)((float)(D_00DAAB74[*(u8 *)arg0 + local_4i] >> 5) * 1.6666666f);
+            local_Cb += (int)((float)(D_00DAAB74[*(u8 *)arg0 + local_4i] & 0x1f) * 1.6666666f);
         } else {
-            local_Cb = (*(u8 *)((char *)D_00DAAB74 + *(u8 *)arg0 + local_4i) >> 5) * 2 + local_Cb;
-            local_Cb = (*(u8 *)((char *)D_00DAAB74 + *(u8 *)arg0 + local_4i) & 0x1f) * 2 + local_Cb;
+            local_Cb = (D_00DAAB74[*(u8 *)arg0 + local_4i] >> 5) * 2 + local_Cb;
+            local_Cb = (D_00DAAB74[*(u8 *)arg0 + local_4i] & 0x1f) * 2 + local_Cb;
         }
         (*(int *)&arg0)++;
     }
     return local_Cb;
 }
 
-/* @draft 0x006EB80E ff7 func_006EB80E */
+/* WHAT IT DOES: Draws one letter on the 640 by 480 screen.
+ * HOW: The letter's place in the font is its number divided by 21, 24 pixels to a cell; the codes 250 to
+ *      254 in the lower byte take it from another part of the font. Writes four vertices, then adds the
+ *      width of the letter to x. Code 248 draws nothing.
+ * Entry: x, y, color, the letter (with a code, the letter is in the upper byte), depth. Exit: the x for
+ *      the next letter. */
+/* @implements 0x006EB80E ff7 func_006EB80E */
 int func_006EB80E(int arg0, int arg1, int arg2, u16 arg3, int arg4)
 {
     S_006EB80E_m4C *local_4Cl;
@@ -150,9 +161,9 @@ int func_006EB80E(int arg0, int arg1, int arg2, u16 arg3, int arg4)
         local_20p = D_00DB25F4;
     }
     if (D_00DB28C4) {
-        arg0 += (int)((float)(*(u8 *)((char *)D_00DAAB74 + local_1Cc + arg3) >> 5) * 1.6666666f);
+        arg0 += (int)((float)(D_00DAAB74[arg3 + local_1Cc] >> 5) * 1.6666666f);
     } else {
-        arg0 = (*(u8 *)((char *)D_00DAAB74 + local_1Cc + arg3) >> 5) * 2 + arg0;
+        arg0 = (D_00DAAB74[arg3 + local_1Cc] >> 5) * 2 + arg0;
     }
     if (func_006C3DB2() && func_0066DC3B(1, local_20p)) {
         local_28b = (float)local_14n * 0.00390625f;
@@ -199,9 +210,9 @@ int func_006EB80E(int arg0, int arg1, int arg2, u16 arg3, int arg4)
         local_20p->f7C = (S_00428FFC_mC *)(arg2 * 2);
     }
     if (D_00DB28C4) {
-        arg0 += (int)((float)(*(u8 *)((char *)D_00DAAB74 + local_1Cc + arg3) & 0x1f) * 1.6666666f);
+        arg0 += (int)((float)(D_00DAAB74[arg3 + local_1Cc] & 0x1f) * 1.6666666f);
     } else {
-        arg0 = (*(u8 *)((char *)D_00DAAB74 + local_1Cc + arg3) & 0x1f) * 2 + arg0;
+        arg0 = (D_00DAAB74[arg3 + local_1Cc] & 0x1f) * 2 + arg0;
     }
     return arg0;
 }
@@ -2066,7 +2077,12 @@ void func_006F0502(void)
     func_0066014A(0, 0, 640, 480, local_4i);
 }
 
-/* @draft 0x006F0718 ff7 func_006F0718 */
+/* WHAT IT DOES: Measures how wide a text is on the 320 by 240 screen.
+ * HOW: Adds the two parts of each letter's width: the space before it in the upper three bits, the letter
+ *      in the lower five. The codes 250 to 254 take the next letter from another part of the table. While
+ *      D_00DB28C4 is set the parts are scaled by 5/6.
+ * Entry: the text, ended by 255 or by the length in D_009106F4. Exit: the width in pixels. */
+/* @implements 0x006F0718 ff7 func_006F0718 */
 int func_006F0718(char *arg0)
 {
     int local_Cb;
@@ -2106,18 +2122,24 @@ int func_006F0718(char *arg0)
             local_4i = 0;
         }
         if (D_00DB28C4) {
-            local_Cb += (int)((float)(*(u8 *)((char *)D_00DAAB74 + *(u8 *)arg0 + local_4i) >> 5) * 0.8333333f);
-            local_Cb += (int)((float)(*(u8 *)((char *)D_00DAAB74 + *(u8 *)arg0 + local_4i) & 0x1f) * 0.8333333f);
+            local_Cb += (int)((float)(D_00DAAB74[*(u8 *)arg0 + local_4i] >> 5) * 0.8333333f);
+            local_Cb += (int)((float)(D_00DAAB74[*(u8 *)arg0 + local_4i] & 0x1f) * 0.8333333f);
         } else {
-            local_Cb += *(u8 *)((char *)D_00DAAB74 + *(u8 *)arg0 + local_4i) >> 5;
-            local_Cb += *(u8 *)((char *)D_00DAAB74 + *(u8 *)arg0 + local_4i) & 0x1f;
+            local_Cb += D_00DAAB74[*(u8 *)arg0 + local_4i] >> 5;
+            local_Cb += D_00DAAB74[*(u8 *)arg0 + local_4i] & 0x1f;
         }
         (*(int *)&arg0)++;
     }
     return local_Cb;
 }
 
-/* @draft 0x006F08C1 ff7 func_006F08C1 */
+/* WHAT IT DOES: Draws one letter on the 320 by 240 screen.
+ * HOW: The letter's place in the font is its number divided by 21, 12 pixels to a cell; the codes 250 to
+ *      254 in the lower byte take it from another part of the font. Writes four vertices, then adds the
+ *      width of the letter to x. Code 248 draws nothing.
+ * Entry: x, y, color, the letter (with a code, the letter is in the upper byte), depth. Exit: the x for
+ *      the next letter. */
+/* @implements 0x006F08C1 ff7 func_006F08C1 */
 int func_006F08C1(int arg0, int arg1, int arg2, u16 arg3, int arg4)
 {
     S_006F08C1_m3C *local_3Cn;
@@ -2182,9 +2204,9 @@ int func_006F08C1(int arg0, int arg1, int arg2, u16 arg3, int arg4)
     local_8h = arg3 % 21 * 12;
     local_Cj += arg3 / 21 * 12;
     if (D_00DB28C4) {
-        arg0 += (int)((float)(*(u8 *)((char *)D_00DAAB74 + local_10n + arg3) >> 5) * 0.8333333f);
+        arg0 += (int)((float)(D_00DAAB74[arg3 + local_10n] >> 5) * 0.8333333f);
     } else {
-        arg0 += *(u8 *)((char *)D_00DAAB74 + local_10n + arg3) >> 5;
+        arg0 += D_00DAAB74[arg3 + local_10n] >> 5;
     }
     if (func_006C3DB2() && func_0066DC3B(1, D_00DB2630)) {
         local_18p = (float)local_8h * 0.00390625f;
@@ -2231,9 +2253,9 @@ int func_006F08C1(int arg0, int arg1, int arg2, u16 arg3, int arg4)
         D_00DB2630->f7C = (S_00428FFC_mC *)(arg2 * 2);
     }
     if (D_00DB28C4) {
-        arg0 += (int)((float)(*(u8 *)((char *)D_00DAAB74 + local_10n + arg3) & 0x1f) * 0.8333333f);
+        arg0 += (int)((float)(D_00DAAB74[arg3 + local_10n] & 0x1f) * 0.8333333f);
     } else {
-        arg0 += *(u8 *)((char *)D_00DAAB74 + local_10n + arg3) & 0x1f;
+        arg0 += D_00DAAB74[arg3 + local_10n] & 0x1f;
     }
     return arg0;
 }

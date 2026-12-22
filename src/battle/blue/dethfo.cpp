@@ -1,5 +1,8 @@
 #include "game.h"
 
+/* Sets or clears the semi transparency bit of a primitive. The value is the code byte, read back. */
+#define SET_SEMI_TRANS(p, on) ((on) ? ((p)->f07 = (p)->f07 | 2) : ((p)->f07 = (p)->f07 & ~2))
+
 /* @draft 0x0056F220 ff7 func_0056F220 */
 void func_0056F220(void)
 {
@@ -227,11 +230,17 @@ void func_0056F96D(void)
     }
 }
 
-/* @draft 0x0056FA28 ff7 func_0056FA28 */
+/* WHAT IT DOES: Draws a picture of 166 lines as strips, each moved sideways by a wave.
+ * HOW: For each line it takes the wave value for the running phase and scales it. The strip is
+ *      written as a sprite, then as a textured quad at the place and size that the screen mode
+ *      (D_0099E20C) asks for. The quad is made semi transparent and drawn. The macro tests a
+ *      constant at run time, and the comma keeps the compiler from working it out.
+ * Entry: the height of the wave (0 is none), the phase step for a line, the first phase, the
+ *        brightness.
+ * Exit: nothing. */
+/* @implements 0x0056FA28 ff7 func_0056FA28 */
 void func_0056FA28(int arg0, int arg1, int arg2, int arg3)
 {
-    u8 local_74i[4];
-    int unused_70p;
     int local_6Cj[10];
     int local_44h[5];
     int local_30f;
@@ -322,13 +331,7 @@ void func_0056FA28(int arg0, int arg1, int arg2, int arg3)
         local_28->f24 = local_4i->f0C + local_4i->f10;
         local_28->f25 = local_4i->f0D + local_4i->f12;
         func_006669F7(0.5f, 1.0f);
-        if (1) {
-            local_28->f07 = local_28->f07 | 2;
-            local_74i[3] = local_28->f07;
-        } else {
-            local_28->f07 = local_28->f07 & ~0x2;
-            local_74i[3] = local_28->f07;
-        }
+        SET_SEMI_TRANS(local_28, (0, 1));
         func_00669EEE((S_00669EEE_m64 *)local_28);
     }
 }

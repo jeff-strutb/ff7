@@ -1,5 +1,7 @@
 #include "game.h"
 
+/* @flags /Od /Ob1 */
+
 /* @draft 0x00501360 ff7 func_00501360 */
 void func_00501360(void)
 {
@@ -1207,19 +1209,20 @@ S_0044246C_m50 *func_00503DA7(S_00503DA7_8 *arg0, int arg1, int arg2, int arg3)
     return (S_0044246C_m50 *)local_34;
 }
 
-/* @draft 0x0050473A ff7 func_0050473A */
+/* A random number from low up to low + range, or the fixed value. */
+inline int RandomRange(int fixed, int value, int range, int low)
+{
+    return fixed ? value : rand() % range + low;
+}
+
+/* WHAT IT DOES: Starts the particles of an effect of Alexander.
+ * HOW: The number started each frame goes from 1 over 2 and 4 to 6 as the effect goes on. Each particle
+ *      gets a random place near one of the edges and three more random values. The random numbers come from
+ *      an inline helper, which can also give a fixed value. The task ends after 140 frames.
+ * Entry: nothing. Exit: nothing; tasks are started. */
+/* @implements 0x0050473A ff7 func_0050473A */
 void func_0050473A(void)
 {
-    int local_44i;
-    int local_40k;
-    int local_3Ck;
-    int local_38h;
-    int local_34f;
-    int local_30g;
-    int local_2Cg;
-    int local_28e;
-    int local_24b;
-    int unused_20m;
     S_0050473A_m1C *local_1Cc;
     int local_18a;
     int local_14n;
@@ -1257,65 +1260,20 @@ void func_0050473A(void)
         local_1Cc->f06 = 0;
         switch (rand() % 3) {
         case 0:
-            if (0) {
-                local_24b = 0x1770;
-            } else {
-                local_24b = rand() % 0xfa0 + 0x7d0;
-            }
-            local_1Cc->f04 = local_24b;
-            if (0) {
-                local_28e = 0x1770;
-            } else {
-                local_28e = rand() % 0x2ee0 - 0x1770;
-            }
-            local_1Cc->f08 = local_28e;
+            local_1Cc->f04 = RandomRange(0, 0x1770, 0xfa0, 0x7d0);
+            local_1Cc->f08 = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
             break;
         case 1:
-            if (0) {
-                local_2Cg = 0x1770;
-            } else {
-                local_2Cg = rand() % 0xfa0 + 0x7d0;
-            }
-            local_1Cc->f04 = -local_2Cg;
-            if (0) {
-                local_30g = 0x1770;
-            } else {
-                local_30g = rand() % 0x2ee0 - 0x1770;
-            }
-            local_1Cc->f08 = local_30g;
+            local_1Cc->f04 = -RandomRange(0, 0x1770, 0xfa0, 0x7d0);
+            local_1Cc->f08 = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
             break;
         case 2:
-            if (0) {
-                local_34f = 0x1770;
-            } else {
-                local_34f = rand() % 0x2ee0 - 0x1770;
-            }
-            local_1Cc->f04 = local_34f;
-            if (0) {
-                local_38h = 0x1770;
-            } else {
-                local_38h = rand() % 0xfa0 + 0x7d0;
-            }
-            local_1Cc->f08 = local_38h;
+            local_1Cc->f04 = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
+            local_1Cc->f08 = RandomRange(0, 0x1770, 0xfa0, 0x7d0);
         }
-        if (0) {
-            local_3Ck = 100;
-        } else {
-            local_3Ck = rand() % 80 + 20;
-        }
-        local_1Cc->f0E = -local_3Ck;
-        if (0) {
-            local_40k = 64;
-        } else {
-            local_40k = rand() % 64;
-        }
-        local_1Cc->f0C = -local_40k;
-        if (0) {
-            local_44i = 0x5000;
-        } else {
-            local_44i = rand() % 0x3800 + 0x1800;
-        }
-        local_1Cc->f14 = local_44i;
+        local_1Cc->f0E = -RandomRange(0, 100, 80, 20);
+        local_1Cc->f0C = -RandomRange(0, 64, 64, 0);
+        local_1Cc->f14 = RandomRange(0, 0x5000, 0x3800, 0x1800);
     }
     local_Ck->f02++;
     if (local_Ck->f02 >= 140) {

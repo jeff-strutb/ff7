@@ -1,4 +1,23 @@
+/* @flags /Od /Ob1 */
 #include "game.h"
+
+/* A colour made from the number a model holds. */
+struct C_00729500 {
+    int value;
+
+    C_00729500(int colour);
+};
+
+/* The part of the drawer that fades a colour with its depth. */
+struct Fader {
+    int func_00728993(C_00729500 colour, float depth, int mode);
+};
+
+/* A model's colour with red and blue changed over, as the screen wants it. */
+inline u32 SwapColour(u32 c)
+{
+    return (c & 0xff0000) >> 16 | 0xff000000 | c & 0xff00 | (c & 0xff) << 16;
+}
 
 /* @draft 0x00727C60 ff7 Object::func_00727C60 */
 u8 Object::func_00727C60(S_00428FFC_mC *arg0, int arg1)
@@ -261,7 +280,7 @@ void Object::func_00728319(int arg0, int arg1, int arg2, int arg3)
             this->func_00728496(local_4i->f10, local_4i->f14, arg3);
             break;
         case 1:
-            this->func_007285E9((int)local_4i->f10, local_4i->f14, arg3);
+            this->func_007285E9((S_00728706_8 *)local_4i->f10, local_4i->f14, arg3);
             break;
         case 2:
             this->func_00728D79((S_00728D79_8 *)local_4i->f10, local_4i->f14, arg3);
@@ -272,12 +291,13 @@ void Object::func_00728319(int arg0, int arg1, int arg2, int arg3)
     }
 }
 
-/* @draft 0x00728496 ff7 Object::func_00728496 */
+/* WHAT IT DOES: Draws the plain faces of a model, each corner with a colour of its own.
+ * HOW: Changes red and blue over and hands the three corners and colours to the drawer.
+ * Entry: this = the model; arg0 = the faces; arg1 = how many; arg2 = not used
+ * Exit: nothing */
+/* @implements 0x00728496 ff7 Object::func_00728496 */
 void Object::func_00728496(S_00728706_8 *arg0, int arg1, int arg2)
 {
-    int local_2C;
-    int local_28h;
-    int local_24f;
     int local_20g;
     int local_1Ch;
     int local_18b;
@@ -292,27 +312,50 @@ void Object::func_00728496(S_00728706_8 *arg0, int arg1, int arg2)
         local_1Ch = arg0->f10;
         local_18b = arg0->f14;
         local_14p = arg0->f12;
-        local_24f = arg0->f04;
-        local_10a = (u32)(local_24f & 0xff0000) >> 16 | ~0xffffff | local_24f & 0xff00 | (local_24f & 0xff) << 16;
-        local_28h = arg0->f0C;
-        local_Cj = (u32)(local_28h & 0xff0000) >> 16 | ~0xffffff | local_28h & 0xff00 | (local_28h & 0xff) << 16;
-        local_2C = arg0->f08;
-        local_8h = (u32)(local_2C & 0xff0000) >> 16 | ~0xffffff | local_2C & 0xff00 | (local_2C & 0xff) << 16;
+        local_10a = SwapColour(arg0->f04);
+        local_Cj = SwapColour(arg0->f0C);
+        local_8h = SwapColour(arg0->f08);
         ((Object *)D_00917950->f274)->func_0072AE6B((int)local_4i + local_1Ch * 16 + 16, (int)local_4i + local_18b * 16 + 16, (int)local_4i + local_14p * 16 + 16, local_10a, local_Cj, local_8h);
     }
 }
 
-/* @todo 0x007285E9 ff7 Object::func_007285E9: esp read before it is set */
+/* WHAT IT DOES: Draws the plain faces of a model, darker the further away they are.
+ * HOW: Func_00728993 works out the colour of each corner from its depth.
+ * Entry: this = the model; arg0 = the faces; arg1 = how many; arg2 = handed on to func_00728993
+ * Exit: nothing */
+/* @implements 0x007285E9 ff7 Object::func_007285E9 */
+void Object::func_007285E9(S_00728706_8 *arg0, int arg1, int arg2)
+{
+    int local_30k;
+    int local_2Ci[3];
+    int local_20d;
+    int local_1Cf[3];
+    int local_10n[3];
+    P_00A21A58 *local_4h;
 
-/* @draft 0x00728706 ff7 Object::func_00728706 */
+    local_4h = func_00660AC0(0);
+    for (local_20d = 0; local_20d < arg1; local_20d++, arg0++) {
+        local_1Cf[0] = arg0->f10;
+        local_1Cf[1] = arg0->f14;
+        local_1Cf[2] = arg0->f12;
+        local_2Ci[0] = arg0->f04;
+        local_2Ci[1] = arg0->f0C;
+        local_2Ci[2] = arg0->f08;
+        for (local_30k = 0; local_30k < 3; local_30k++) {
+            local_10n[local_30k] = ((Fader *)this)->func_00728993(local_2Ci[local_30k], *(float *)((int)local_4h + local_1Cf[local_30k] * 16 + 24), arg2);
+        }
+        ((Object *)D_00917950->f274)->func_0072AE6B((int)local_4h + local_1Cf[0] * 16 + 16, (int)local_4h + local_1Cf[1] * 16 + 16, (int)local_4h + local_1Cf[2] * 16 + 16, local_10n[0], local_10n[1], local_10n[2]);
+    }
+}
+
+/* WHAT IT DOES: Draws the faces of a model with the fourth part of the colour lowered.
+ * HOW: Changes red and blue over and lowers the fourth part of the colour. The corners are divided by their
+ *      depth and written into the buffer of the drawing mode.
+ * Entry: this = the model; arg0 = the faces; arg1 = how many; arg2 = 1 to give them depth 0
+ * Exit: three corners are written for each face when there is room */
+/* @implements 0x00728706 ff7 Object::func_00728706 */
 void Object::func_00728706(S_00728706_8 *arg0, int arg1, int arg2)
 {
-    int local_50i;
-    int local_4Cm;
-    int local_48g;
-    int local_44h;
-    int local_40i;
-    int local_3Ci;
     S_00728706_m38 *local_38f;
     int local_34;
     int local_30e;
@@ -334,19 +377,13 @@ void Object::func_00728706(S_00728706_8 *arg0, int arg1, int arg2)
         local_18a = arg0->f14;
         local_14n = arg0->f12;
         if (arg2) {
-            local_3Ci = arg0->f04;
-            local_10o = ((u32)(local_3Ci & 0xff0000) >> 16 | ~0xffffff | local_3Ci & 0xff00 | (local_3Ci & 0xff) << 16) & 0xeffffff;
-            local_40i = arg0->f0C;
-            local_Ck = ((u32)(local_40i & 0xff0000) >> 16 | ~0xffffff | local_40i & 0xff00 | (local_40i & 0xff) << 16) & 0xeffffff;
-            local_44h = arg0->f08;
-            local_8i = ((u32)(local_44h & 0xff0000) >> 16 | ~0xffffff | local_44h & 0xff00 | (local_44h & 0xff) << 16) & 0xeffffff;
+            local_10o = SwapColour(arg0->f04) & 0xeffffff;
+            local_Ck = SwapColour(arg0->f0C) & 0xeffffff;
+            local_8i = SwapColour(arg0->f08) & 0xeffffff;
         } else {
-            local_48g = arg0->f04;
-            local_10o = ((u32)(local_48g & 0xff0000) >> 16 | ~0xffffff | local_48g & 0xff00 | (local_48g & 0xff) << 16) & 0x5fffffff;
-            local_4Cm = arg0->f0C;
-            local_Ck = ((u32)(local_4Cm & 0xff0000) >> 16 | ~0xffffff | local_4Cm & 0xff00 | (local_4Cm & 0xff) << 16) & 0x5fffffff;
-            local_50i = arg0->f08;
-            local_8i = ((u32)(local_50i & 0xff0000) >> 16 | ~0xffffff | local_50i & 0xff00 | (local_50i & 0xff) << 16) & 0x5fffffff;
+            local_10o = SwapColour(arg0->f04) & 0x5fffffff;
+            local_Ck = SwapColour(arg0->f0C) & 0x5fffffff;
+            local_8i = SwapColour(arg0->f08) & 0x5fffffff;
         }
         if (func_0066DC3B(1, ((S_00728706_m54 *)this)->f0C)) {
             for (local_24c = 0; local_24c < 3; local_24c++) {
@@ -383,7 +420,12 @@ int Object::func_00728993(u8 arg0, float arg1, int arg2)
     return local_8i[0] << 16 | ~0xffffff | local_8i[1] * 256 | local_8i[2];
 }
 
-/* @draft 0x00728A62 ff7 Object::func_00728A62 */
+/* WHAT IT DOES: Finds the picture page that a face with a picture belongs to.
+ * HOW: The answer is kept in the face with bit 0x8000 set, so the search is done once. The three fields of
+ *      the page word must agree and the place in the picture must be inside the window of the page.
+ * Entry: this = the model; arg0 = the face
+ * Exit: returns the entry of D_00953B60, or 0 */
+/* @implements 0x00728A62 ff7 Object::func_00728A62 */
 S_00728C33_10 *Object::func_00728A62(S_00728D79_8 *arg0)
 {
     u16 local_2C;
@@ -406,9 +448,17 @@ S_00728C33_10 *Object::func_00728A62(S_00728D79_8 *arg0)
         local_Cj = local_4i >> 7 & 3;
         local_10a = local_4i & 0xf;
         local_14p = local_4i >> 4 & 1;
-        if (local_Cj == D_00953B60[local_8h].f04 && (local_10a == D_00953B60[local_8h].f08 && (local_14p == D_00953B60[local_8h].f0C && (local_24f = arg0->f04 & 0xff, local_28h = arg0->f04 >> 8 & 0xff, local_20g = D_00953B60[local_8h].f3C, local_18b = D_00953B60[local_8h].f40, local_2C = D_00953B60[local_8h].f44, local_1Ch = D_00953B60[local_8h].f48, local_24f >= local_20g && (local_24f < local_20g + local_2C && (local_28h >= local_18b && local_28h < local_18b + local_1Ch)))))) {
-            arg0->f0A = local_8h | 0x8000;
-            return (S_00728C33_10 *)(local_8h * 76 + (int)&D_00953B60[0].f00);
+        if (local_Cj == D_00953B60[local_8h].f04 && local_10a == D_00953B60[local_8h].f08 && local_14p == D_00953B60[local_8h].f0C) {
+            local_24f = arg0->f04 & 0xff;
+            local_28h = arg0->f04 >> 8 & 0xff;
+            local_20g = D_00953B60[local_8h].f3C;
+            local_18b = D_00953B60[local_8h].f40;
+            local_2C = D_00953B60[local_8h].f44;
+            local_1Ch = D_00953B60[local_8h].f48;
+            if (local_24f >= local_20g && local_24f < local_20g + local_2C && local_28h >= local_18b && local_28h < local_18b + local_1Ch) {
+                arg0->f0A = local_8h | 0x8000;
+                return (S_00728C33_10 *)(local_8h * 76 + (int)&D_00953B60[0].f00);
+            }
         }
     }
     return 0;

@@ -375,9 +375,46 @@ void func_0065D479(int arg0, int arg1, int arg2)
     func_0065D492(arg0, arg1, arg2);
 }
 
-/* @todo 0x0065D492 ff7 func_0065D492: fxch st(3) */
+/* WHAT IT DOES: Multiplies a point by a matrix.
+ * HOW: Each of the four results is the sum over a column of the matrix, with the last row added. Hand-
+ *      written assembly in the original.
+ * Entry: arg0 = the matrix, four rows of four; arg1 = x, y, z; arg2 = where the result goes
+ * Exit: arg2 holds x, y, z, w */
+/* @draft 0x0065D492 ff7 func_0065D492 */
+void func_0065D492(int arg0, int arg1, int arg2)
+{
+    float *local_Cf;
+    float *local_8c;
+    float *local_4h;
 
-/* @todo 0x0065D51C ff7 func_0065D51C: fld1: inline assembly */
+    local_4h = (float *)arg0;
+    local_8c = (float *)arg1;
+    local_Cf = (float *)arg2;
+    local_Cf[0] = local_8c[0] * local_4h[0] + local_8c[1] * local_4h[4] + local_8c[2] * local_4h[8] + local_4h[12];
+    local_Cf[1] = local_8c[0] * local_4h[1] + local_8c[1] * local_4h[5] + local_8c[2] * local_4h[9] + local_4h[13];
+    local_Cf[2] = local_8c[0] * local_4h[2] + local_8c[1] * local_4h[6] + local_8c[2] * local_4h[10] + local_4h[14];
+    local_Cf[3] = local_8c[0] * local_4h[3] + local_8c[1] * local_4h[7] + local_8c[2] * local_4h[11] + local_4h[15];
+}
+
+/* WHAT IT DOES: Divides a point by its depth.
+ * HOW: Works out 1 / w once and multiplies by it. Hand-written assembly in the original.
+ * Entry: arg0 = x, y, z, w; arg1 = where the result goes
+ * Exit: arg1 holds x / w, y / w, z / w, 1 / w */
+/* @draft 0x0065D51C ff7 func_0065D51C */
+void func_0065D51C(int arg0, int arg1)
+{
+    float local_Cf;
+    float *local_8c;
+    float *local_4h;
+
+    local_4h = (float *)arg0;
+    local_8c = (float *)arg1;
+    local_Cf = 1.0f / local_4h[3];
+    local_8c[0] = local_4h[0] * local_Cf;
+    local_8c[1] = local_4h[1] * local_Cf;
+    local_8c[2] = local_4h[2] * local_Cf;
+    local_8c[3] = local_Cf;
+}
 
 /* @draft 0x0065D556 ff7 Object::func_0065D556 */
 void Object::func_0065D556(void)

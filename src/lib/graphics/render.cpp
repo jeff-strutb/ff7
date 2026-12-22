@@ -1,5 +1,10 @@
 #include "game.h"
 
+/* A colour that is copied as a record. */
+struct ColorWord {
+    int word;
+};
+
 /* @draft 0x00688010 ff7 func_00688010 */
 S_00428FFC_mC *func_00688010(void)
 {
@@ -54,7 +59,18 @@ void func_0068813E(int *arg0)
     }
 }
 
-/* @draft 0x00688168 ff7 func_00688168 */
+/* WHAT IT DOES: makes the textures for the records of a list.
+ * HOW: A record for the whole list and an entry of 12 bytes for each texture are made. For every
+ *      record of 20 bytes the options are translated from its flags and from arg6. Flag 0x800
+ *      loads the name in f04 through func_00670A6F with the kind that the flags 0x1000, 0x400 and
+ *      0x40 choose, and flag 0x200 the name in f08 through func_0069E796. Without it the name in
+ *      f04 is loaded by func_0067412A, and flag 0x100 loads the second name and ties it to the
+ *      first texture. The kind of the entry is raised by 4 when the low three bits of the flags
+ *      are 0 to 3.
+ * Entry: arg0, arg1 and arg5 are kept in the list. arg2 the path the names belong to. arg3 the
+ *      number of records. arg4 the records. arg6 the options for all of them.
+ * Exit: the list, also in D_00DA426C, or 0 when there was no memory. */
+/* @implements 0x00688168 ff7 func_00688168 */
 S_00428FFC_mC *func_00688168(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4, S_00428FFC_mC *arg5, S_00688168_20 *arg6)
 {
     int local_168m[50];
@@ -102,7 +118,7 @@ S_00428FFC_mC *func_00688168(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FF
                     if (local_88a->f0C) {
                         local_8Cc->f54 = local_88a->f0C;
                     } else {
-                        local_8Cc->f54 = arg6->f08;
+                        *(ColorWord *)&local_8Cc->f54 = *(ColorWord *)&arg6->f08;
                     }
                 }
                 local_94b = local_Cj->f910;

@@ -618,7 +618,12 @@ void func_00798C95(S_0040AA70_m8 *arg0)
     }
 }
 
-/* @draft 0x00798D01 ff7 func_00798D01 */
+/* WHAT IT DOES: Builds the ground of the sea from a stage's map.
+ * HOW: The map holds a digit for each of its 64 by 64 cells. The digit gives the
+ *      height, in steps of 64, and two bytes of the color; the place follows
+ *      from the row and the column, 64 units to a cell.
+ * Entry: the map. Exit: nothing; the points of the ground are set. */
+/* @implements 0x00798D01 ff7 func_00798D01 */
 void func_00798D01(s8 *arg0)
 {
     int local_Cb;
@@ -629,7 +634,7 @@ void func_00798D01(s8 *arg0)
         for (local_Cb = 0; local_Cb < 64; local_Cb++) {
             *(int *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 12) = -0xff7f40;
             *(float *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16) = (float)((local_Cb - 32) * 64 + 32);
-            local_4i = *(s8 *)((char *)arg0 + local_8 * 64 + local_Cb) - 48;
+            local_4i = arg0[local_8 * 64 + local_Cb] - 48;
             *(float *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 4) = (float)((local_4i * 64 << 12) + 0x1ff000 >> 12);
             *(float *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 8) = (float)((64 - (local_8 + 32)) * 64 - 32);
             *(u8 *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 12) = 192 - local_4i * 21;

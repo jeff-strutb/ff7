@@ -921,7 +921,21 @@ void func_00478D26(void)
     }
 }
 
-/* @draft 0x00478E4F ff7 func_00478E4F */
+/* The surface at D_007EB6C4: 17 rings of 32 points, one record of 30 words for each quad between two
+ * rings, then a colour for each ring. */
+struct RingMesh {
+    /* 0x00000 */ s16 points[17][32][4];
+    /* 0x01100 */ int prims[16][32][30];
+    /* 0x10100 */ int colors[17];
+};
+
+/* WHAT IT DOES: Draws a round surface that changes its shape and colours.
+ * HOW: The first frame builds the mesh. For 10 frames and then for 30 more the three values that shape the
+ *      mesh move from one set to the next. All 16 rings of 32 quads are drawn with the colours of their
+ *      rings, from one of two sets of packets. After that a circle is projected for 30 frames, and the task
+ *      waits 40 more and ends.
+ * Entry: nothing. Exit: nothing; the task is ended or its frame count goes up. */
+/* @implements 0x00478E4F ff7 func_00478E4F */
 void func_00478E4F(void)
 {
     int local_2C;
@@ -971,7 +985,7 @@ void func_00478E4F(void)
             func_00666D40();
             for (local_14p = 0; local_14p < 16; local_14p++) {
                 for (local_1Ch = 0; local_1Ch < 32; local_1Ch++) {
-                    local_18b = (S_00478E4F_m18 *)(local_14p * 0xf00 + 0x1100 + (int)D_007EB6C4 + local_1Ch * 120);
+                    local_18b = (S_00478E4F_m18 *)(((RingMesh *)D_007EB6C4)->prims[local_14p][local_1Ch]);
                     D_00A55804->f18 = func_0066767F(local_18b->f00, local_18b->f04, local_18b->f08, local_18b->f0C, (int)D_00A55804 + 28, (int *)((int)D_00A55804 + 32));
                     if (!(D_00A55804->f20 & 0x60000)) {
                         *(int *)((char *)local_18b + D_00A76AA0 * 52 + 32) = *(int *)((char *)D_007EB6C4 + local_14p * 4 + 0x10100);
@@ -1076,7 +1090,12 @@ void func_004793D3(S_00663133_8 *arg0, S_004793D3_C *arg1)
     }
 }
 
-/* @draft 0x004794FC ff7 func_004794FC */
+/* WHAT IT DOES: Builds the mesh of the round surface: the quads of 16 rings and the points of 17.
+ * HOW: Each quad gets the addresses of its four points, texture coordinates from a circle that grows with
+ *      the ring, and its colours, which are darker in the last ring. It is done for both sets of packets.
+ *      The points lie on circles in one plane.
+ * Entry: nothing. Exit: nothing; the mesh is filled in. */
+/* @implements 0x004794FC ff7 func_004794FC */
 void func_004794FC(void)
 {
     int local_20k;
@@ -1092,7 +1111,7 @@ void func_004794FC(void)
         local_4i = local_Ch * 6;
         local_8g = local_4i + 6 < 96 ? local_4i + 6 : 95;
         for (local_14e = 0; local_14e < 32; local_14e++) {
-            local_10c = (S_004794FC_m10 *)(local_Ch * 0xf00 + 0x1100 + (int)D_007EB6C4 + local_14e * 120);
+            local_10c = (S_004794FC_m10 *)(((RingMesh *)D_007EB6C4)->prims[local_Ch][local_14e]);
             local_10c->f00 = (int)D_007EB6C4 + local_Ch * 256 + local_14e * 8;
             local_10c->f04 = (int)D_007EB6C4 + local_Ch * 256 + (local_14e + 1) % 32 * 8;
             local_10c->f08 = (int)D_007EB6C4 + (local_Ch + 1) * 256 + local_14e * 8;
@@ -3900,7 +3919,19 @@ void func_00480D3D(int arg0)
     local_4i->f04 = arg0;
 }
 
-/* @draft 0x00480D69 ff7 func_00480D69 */
+/* A colour, copied whole. */
+struct ColorWord {
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 code;
+};
+
+/* WHAT IT DOES: Fades a drawn object in, holds it and fades it out while it turns.
+ * HOW: The three phases have their lengths in the record of the object. The colour is blended from and to
+ *      black, or copied whole while it is held. The angles move on by their speed every frame.
+ * Entry: nothing. Exit: nothing; the task is ended or its frame count goes up. */
+/* @implements 0x00480D69 ff7 func_00480D69 */
 void func_00480D69(void)
 {
     int local_10i;
@@ -3924,7 +3955,7 @@ void func_00480D69(void)
     } else {
         local_4i -= local_Cd->f24;
         if (local_4i < local_Cd->f26) {
-            *(int *)D_00A76A28 = local_Cd->f00;
+            *(ColorWord *)D_00A76A28 = *(ColorWord *)local_Cd;
         } else {
             local_4i -= local_Cd->f26;
             if (local_4i < local_Cd->f28) {

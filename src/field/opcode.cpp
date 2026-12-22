@@ -1,5 +1,13 @@
 #include "game.h"
 
+#pragma pack(push, 1)
+/* head of the field's script file, up to the names of its entities */
+typedef struct ScriptFile {
+    u8 unk00[32]; /* 0x00 */
+    u8 names[1];  /* 0x20: 8 bytes for each entity, then the offsets of the extra blocks */
+} ScriptFile;
+#pragma pack(pop)
+
 /* @draft 0x0060F6C0 ff7 func_0060F6C0 */
 u8 func_0060F6C0(s16 arg0, s16 arg1)
 {
@@ -987,7 +995,13 @@ void func_0061265A(void)
     func_00612712(3, local_4i, local_10i, local_Cd);
 }
 
-/* @draft 0x00612712 ff7 func_00612712 */
+/* WHAT IT DOES: Asks another entity to run a script, in one of the three ways the script language has.
+ * HOW: Way 1 asks and goes on whatever happens, way 2 waits until the request is taken, way 3 waits until the script
+ *      is done. A request of the priority the entity has now is refused, a less urgent one is stored as a script
+ *      waiting at its priority, and a more urgent one starts at once and puts the present place aside.
+ * Entry: the way, the entity (255 for none), the priority, the script.
+ * Exit: 0 when the asking script goes on, 1 when it has to come back to this opcode. */
+/* @implements 0x00612712 ff7 func_00612712 */
 int func_00612712(s16 arg0, u8 arg1, u8 arg2, u8 arg3)
 {
     s16 local_4i;
@@ -1033,8 +1047,8 @@ int func_00612712(s16 arg0, u8 arg1, u8 arg2, u8 arg3)
             }
         } else {
             local_4i = *(u16 *)((char *)D_00CB0C98 + 6) * 4;
-            *(s16 *)((char *)D_00CB0D70 + arg1 * 16 + arg2 * 2) = *(u8 *)((char *)D_00CB0C98 + local_4i + D_00CB0C98->f02 * 8 + arg1 * 64 + arg3 * 2 + 32);
-            *(s16 *)((char *)D_00CB0D70 + arg2 * 2 + arg1 * 16) = *(s16 *)((char *)D_00CB0D70 + arg1 * 16 + arg2 * 2) | *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + arg1 * 64 + arg3 * 2 + local_4i + 33) * 256;
+            *(s16 *)((char *)D_00CB0D70 + arg1 * 16 + arg2 * 2) = ((u8 *)D_00CB0C98)[D_00CB0C98->f02 * 8 + arg1 * 64 + arg3 * 2 + local_4i + 32];
+            *(s16 *)((char *)D_00CB0D70 + arg1 * 16 + arg2 * 2) |= ((u8 *)D_00CB0C98 + (D_00CB0C98->f02 * 8 + arg1 * 64 + 32) + arg3 * 2)[local_4i + 1] * 256;
             switch (arg0) {
             case 1:
             case 2:
@@ -1050,8 +1064,8 @@ int func_00612712(s16 arg0, u8 arg1, u8 arg2, u8 arg3)
         *(u8 *)((char *)D_00CB1098 + arg1 * 8 + arg2) = arg3;
         *(s16 *)((char *)D_00CB0D70 + arg1 * 16 + D_00CB21E0[arg1] * 2) = D_00CB23A8[arg1];
         local_4i = *(u16 *)((char *)D_00CB0C98 + 6) * 4;
-        D_00CB23A8[arg1] = *(u8 *)((char *)D_00CB0C98 + local_4i + D_00CB0C98->f02 * 8 + arg1 * 64 + arg3 * 2 + 32);
-        D_00CB23A8[arg1] |= *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + arg1 * 64 + arg3 * 2 + local_4i + 33) * 256;
+        D_00CB23A8[arg1] = ((u8 *)D_00CB0C98)[D_00CB0C98->f02 * 8 + arg1 * 64 + arg3 * 2 + local_4i + 32];
+        D_00CB23A8[arg1] |= ((u8 *)D_00CB0C98 + (D_00CB0C98->f02 * 8 + arg1 * 64 + 32) + arg3 * 2)[local_4i + 1] * 256;
         D_00CB21E0[arg1] = arg2;
         if (D_00CB1220[arg1] != 255) {
             D_00CB2210[D_00CB1220[arg1]].f63 = 0;
@@ -1091,7 +1105,11 @@ int func_00612CAC(void)
     return 0;
 }
 
-/* @draft 0x00612DB7 ff7 func_00612DB7 */
+/* WHAT IT DOES: Opcode that ends the present script and goes on with another one at a given priority.
+ * HOW: The argument holds the priority in its upper three bits and the script in its lower five. Every priority that
+ *      is passed on the way is marked as done and its waiting place is cleared.
+ * Entry: nothing; the argument stands at the entity's script place. Exit: 0. */
+/* @implements 0x00612DB7 ff7 func_00612DB7 */
 int func_00612DB7(void)
 {
     s16 local_Cb;
@@ -1109,8 +1127,8 @@ int func_00612DB7(void)
     }
     *(u8 *)((char *)D_00CB1098 + D_00CB2014 * 8 + local_Cb) = local_8;
     local_4i = *(u16 *)((char *)D_00CB0C98 + 6) * 4;
-    D_00CB23A8[D_00CB2014] = *(u8 *)((char *)D_00CB0C98 + local_4i + D_00CB0C98->f02 * 8 + D_00CB2014 * 64 + local_8 * 2 + 32);
-    D_00CB23A8[D_00CB2014] |= *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + D_00CB2014 * 64 + local_8 * 2 + local_4i + 33) * 256;
+    D_00CB23A8[D_00CB2014] = ((u8 *)D_00CB0C98)[D_00CB0C98->f02 * 8 + D_00CB2014 * 64 + local_8 * 2 + local_4i + 32];
+    D_00CB23A8[D_00CB2014] |= ((u8 *)D_00CB0C98 + (D_00CB0C98->f02 * 8 + D_00CB2014 * 64 + 32) + local_8 * 2)[local_4i + 1] * 256;
     D_00CB21E0[D_00CB2014] = local_Cb;
     return 0;
 }
@@ -1383,15 +1401,18 @@ int func_00613B13(void)
     return 0;
 }
 
-/* @draft 0x00613C4B ff7 func_00613C4B */
+/* WHAT IT DOES: Returns the offset of one of the extra blocks of the field's script file.
+ * HOW: The table of offsets stands behind the entities' names, four bytes each, lowest byte first.
+ * Entry: the block's number. Exit: its offset. */
+/* @implements 0x00613C4B ff7 func_00613C4B */
 int func_00613C4B(s16 arg0)
 {
     int local_4i;
 
-    local_4i = *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + arg0 * 4 + 32);
-    local_4i |= *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + arg0 * 4 + 33) * 256;
-    local_4i |= *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + arg0 * 4 + 34) << 16;
-    local_4i |= *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + arg0 * 4 + 35) << 24;
+    local_4i = ((ScriptFile *)D_00CB0C98)->names[D_00CB0C98->f02 * 8 + arg0 * 4];
+    local_4i |= ((ScriptFile *)D_00CB0C98)->names[D_00CB0C98->f02 * 8 + arg0 * 4 + 1] * 256;
+    local_4i |= ((ScriptFile *)D_00CB0C98)->names[D_00CB0C98->f02 * 8 + arg0 * 4 + 2] << 16;
+    local_4i |= ((ScriptFile *)D_00CB0C98)->names[D_00CB0C98->f02 * 8 + arg0 * 4 + 3] << 24;
     return local_4i;
 }
 
@@ -3466,7 +3487,11 @@ int func_0061AF9C(void)
     return 0;
 }
 
-/* @draft 0x0061B12C ff7 func_0061B12C */
+/* WHAT IT DOES: Opcode that adds a colour to a run of palette entries.
+ * HOW: Copies the entries from one stored palette to another and adds a signed amount to each of the three colours,
+ *      which stay between 0 and 31. An entry that was not 0 but becomes 0 gets its top bit.
+ * Entry: nothing; the arguments stand at the entity's script place. Exit: 0. */
+/* @implements 0x0061B12C ff7 func_0061B12C */
 int func_0061B12C(void)
 {
     u16 local_2C;
@@ -3527,14 +3552,17 @@ int func_0061B12C(void)
         }
         *(s16 *)((char *)D_00CB12B8 + local_1Ch * 32 + local_28h * 2) = local_10a * 0x400 | local_24f * 32 | local_Cj | local_2C & 0x8000;
         if (!*(u16 *)((char *)D_00CB12B8 + local_1Ch * 32 + local_28h * 2) && local_2C) {
-            *(s16 *)((char *)D_00CB12B8 + local_28h * 2 + local_1Ch * 32) = *(s16 *)((char *)D_00CB12B8 + local_1Ch * 32 + local_28h * 2) | 0x8000;
+            *(u16 *)((char *)D_00CB12B8 + local_1Ch * 32 + local_28h * 2) |= 0x8000;
         }
     }
     D_00CB23A8[D_00CB2014] += 10;
     return 0;
 }
 
-/* @draft 0x0061B3E9 ff7 func_0061B3E9 */
+/* WHAT IT DOES: Opcode that adds a colour to a part of a palette, from a given entry on.
+ * HOW: The same as func_0061B12C, but the first entry is an argument too.
+ * Entry: nothing; the arguments stand at the entity's script place. Exit: 0. */
+/* @implements 0x0061B3E9 ff7 func_0061B3E9 */
 int func_0061B3E9(void)
 {
     u16 local_30k;
@@ -3598,14 +3626,19 @@ int func_0061B3E9(void)
         }
         *(s16 *)((char *)D_00CB12B8 + local_20d * 32 + local_2Ck * 2) = local_14p * 0x400 | local_28i * 32 | local_10a | local_30k & 0x8000;
         if (!*(u16 *)((char *)D_00CB12B8 + local_20d * 32 + local_2Ck * 2) && local_30k) {
-            *(s16 *)((char *)D_00CB12B8 + local_2Ck * 2 + local_20d * 32) = *(s16 *)((char *)D_00CB12B8 + local_20d * 32 + local_2Ck * 2) | 0x8000;
+            *(u16 *)((char *)D_00CB12B8 + local_20d * 32 + local_2Ck * 2) |= 0x8000;
         }
     }
     D_00CB23A8[D_00CB2014] += 11;
     return 0;
 }
 
-/* @draft 0x0061B6DB ff7 func_0061B6DB */
+/* WHAT IT DOES: Opcode that multiplies a run of palette entries by a colour.
+ * HOW: Copies the entries from one stored palette to another and multiplies each of the three colours by a factor of
+ *      which 64 stands for 1. Colours stop at 31, entries that are 0 are left out, and an entry that becomes 0 gets
+ *      its top bit.
+ * Entry: nothing; the arguments stand at the entity's script place. Exit: 0. */
+/* @implements 0x0061B6DB ff7 func_0061B6DB */
 int func_0061B6DB(void)
 {
     u16 local_2C;
@@ -3648,14 +3681,17 @@ int func_0061B6DB(void)
         }
         *(s16 *)((char *)D_00CB12B8 + local_1Ch * 32 + local_28h * 2) = local_10a * 0x400 | local_24f * 32 | local_Cj | local_2C & 0x8000;
         if (!*(u16 *)((char *)D_00CB12B8 + local_1Ch * 32 + local_28h * 2)) {
-            *(s16 *)((char *)D_00CB12B8 + local_28h * 2 + local_1Ch * 32) = *(s16 *)((char *)D_00CB12B8 + local_1Ch * 32 + local_28h * 2) | 0x8000;
+            *(u16 *)((char *)D_00CB12B8 + local_1Ch * 32 + local_28h * 2) |= 0x8000;
         }
     }
     D_00CB23A8[D_00CB2014] += 10;
     return 0;
 }
 
-/* @draft 0x0061B93E ff7 func_0061B93E */
+/* WHAT IT DOES: Opcode that multiplies a part of a palette by a colour, from a given entry on.
+ * HOW: The same as func_0061B6DB, but the first entry is an argument too.
+ * Entry: nothing; the arguments stand at the entity's script place. Exit: 0. */
+/* @implements 0x0061B93E ff7 func_0061B93E */
 int func_0061B93E(void)
 {
     u16 local_30k;
@@ -3701,7 +3737,7 @@ int func_0061B93E(void)
         }
         *(s16 *)((char *)D_00CB12B8 + local_20d * 32 + local_2Ck * 2) = local_14p * 0x400 | local_28i * 32 | local_10a | local_30k & 0x8000;
         if (!*(u16 *)((char *)D_00CB12B8 + local_20d * 32 + local_2Ck * 2)) {
-            *(s16 *)((char *)D_00CB12B8 + local_2Ck * 2 + local_20d * 32) = *(s16 *)((char *)D_00CB12B8 + local_20d * 32 + local_2Ck * 2) | 0x8000;
+            *(u16 *)((char *)D_00CB12B8 + local_20d * 32 + local_2Ck * 2) |= 0x8000;
         }
     }
     D_00CB23A8[D_00CB2014] += 11;
@@ -4619,13 +4655,19 @@ int func_0061E67B(void)
     return 0;
 }
 
-/* @draft 0x0061E6FC ff7 func_0061E6FC */
+/* WHAT IT DOES: Opcode with a second number that chooses one of eleven actions.
+ * HOW: 255 and 250 pass 512 numbers with the bits 0xc600 to func_006C201F or func_006C21BA, 249 passes 80 numbers to
+ *      func_006C22AA, 254 and 253 call one function, 252, 251 and 245 set one global, 248 and 247 write and read
+ *      D_00DB240C, and 246 copies a text into D_00DB1EC4, at one of five places 256 bytes apart. Any other number is
+ *      skipped.
+ * Entry: nothing; the arguments stand at the entity's script place. Exit: 0. */
+/* @implements 0x0061E6FC ff7 func_0061E6FC */
 int func_0061E6FC(void)
 {
     u16 local_14i;
     u16 local_10d;
     int local_Cf;
-    s16 local_8f;
+    u16 local_8f;
     u8 *local_4i;
 
     switch ((u32)*(u8 *)((char *)D_00CB0C98 + D_00CB23A8[D_00CB2014] + 1)) {
@@ -4865,7 +4907,11 @@ int func_0061F220(void)
     return 0;
 }
 
-/* @draft 0x0061F2E7 ff7 func_0061F2E7 */
+/* WHAT IT DOES: Opcode that stores the bank and the address of a variable in two tables.
+ * HOW: Keeps the bank in D_00CB1290 and the address, two bytes with the lower first, in D_00CB1F50. Each row
+ *      has eight places.
+ * Entry: nothing; the arguments stand at the entity's script place. Exit: 0. */
+/* @implements 0x0061F2E7 ff7 func_0061F2E7 */
 int func_0061F2E7(void)
 {
     s16 local_8a;
@@ -4875,7 +4921,7 @@ int func_0061F2E7(void)
     local_4i = (u8)((int (*)(int, int))func_0060F6C0)(1, 3);
     *(u8 *)((char *)D_00CB1290 + local_8a * 8 + local_4i) = *(u8 *)((char *)D_00CB0C98 + D_00CB23A8[D_00CB2014] + 1) & 0xf;
     *(s16 *)((char *)D_00CB1F50 + local_8a * 16 + local_4i * 2) = *(u8 *)((char *)D_00CB0C98 + D_00CB23A8[D_00CB2014] + 4);
-    *(s16 *)((char *)D_00CB1F50 + local_4i * 2 + local_8a * 16) = *(s16 *)((char *)D_00CB1F50 + local_8a * 16 + local_4i * 2) | *(u8 *)((char *)D_00CB0C98 + D_00CB23A8[D_00CB2014] + 5) * 256;
+    *(s16 *)((char *)D_00CB1F50 + local_8a * 16 + local_4i * 2) |= *(u8 *)((char *)D_00CB0C98 + D_00CB23A8[D_00CB2014] + 5) * 256;
     D_00CB23A8[D_00CB2014] += 6;
     return 0;
 }
@@ -4987,7 +5033,10 @@ int func_0061F703(void)
     return 0;
 }
 
-/* @draft 0x0061F771 ff7 func_0061F771 */
+/* WHAT IT DOES: Opcode that passes an amount for one character to func_006C1D7F.
+ * HOW: Finds the character's place in the party of three. A character who is not there is left out.
+ * Entry: nothing; the arguments stand at the entity's script place. Exit: 0. */
+/* @implements 0x0061F771 ff7 func_0061F771 */
 int func_0061F771(void)
 {
     int local_8a;
@@ -4999,7 +5048,7 @@ int func_0061F771(void)
         local_8a = D_00DB1FCD[local_8a];
         for (local_4i = 0; local_4i < 3; local_4i++) {
             if (D_00DB1818[local_4i] == local_8a) {
-                func_006C1D7F(local_4i, func_0060FCDC(2, 3));
+                ((void (*)(int, int))func_006C1D7F)(local_4i, func_0060FCDC(2, 3));
             }
         }
     }
@@ -5027,7 +5076,10 @@ int func_0061F82C(void)
     return 0;
 }
 
-/* @draft 0x0061F8E7 ff7 func_0061F8E7 */
+/* WHAT IT DOES: Opcode that passes an amount for one character to func_006C1C2A.
+ * HOW: Finds the character's place in the party of three. A character who is not there is left out.
+ * Entry: nothing; the arguments stand at the entity's script place. Exit: 0. */
+/* @implements 0x0061F8E7 ff7 func_0061F8E7 */
 int func_0061F8E7(void)
 {
     int local_8a;
@@ -5039,7 +5091,7 @@ int func_0061F8E7(void)
         local_8a = D_00DB1FCD[local_8a];
         for (local_4i = 0; local_4i < 3; local_4i++) {
             if (D_00DB1818[local_4i] == local_8a) {
-                func_006C1C2A(local_4i, func_0060FCDC(2, 3));
+                ((void (*)(int, int))func_006C1C2A)(local_4i, func_0060FCDC(2, 3));
             }
         }
     }
@@ -5112,10 +5164,20 @@ int func_0061FB93(void)
     return 0;
 }
 
-/* @draft 0x0061FBEF ff7 func_0061FBEF */
+/* WHAT IT DOES: Opcode that tells the script whether func_0073DCFC or func_00739073 says yes.
+ * HOW: Writes 1 to the variable when one of them does, else 0.
+ * Entry: nothing; the argument stands at the entity's script place. Exit: 0. */
+/* @implements 0x0061FBEF ff7 func_0061FBEF */
 int func_0061FBEF(void)
 {
-    func_0060F9ED(2, 2, func_0073DCFC() || func_00739073() ? (s8)1 : (s8)0);
+    u8 busy;
+
+    if (func_0073DCFC() || func_00739073()) {
+        busy = 1;
+    } else {
+        busy = 0;
+    }
+    func_0060F9ED(2, 2, busy);
     D_00CB23A8[D_00CB2014] += 3;
     return 0;
 }

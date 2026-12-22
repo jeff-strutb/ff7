@@ -13,7 +13,13 @@ void func_005F5BB0(void)
     }
 }
 
-/* @draft 0x005F5C06 ff7 func_005F5C06 */
+/* WHAT IT DOES: Copies an 8-bit picture into a 32-bit buffer with each pixel doubled in both directions.
+ * HOW: Looks each pixel up in the colour table, whose entries are 6 bytes long, writes the 16-bit
+ *      colour twice into one 32-bit word, and writes that word to a line and to the one below it.
+ * Entry: the buffer, the record with the colour table, the pixels, width, height, and the step
+ *        between two double lines in 32-bit words.
+ * Exit: 1, or 0 when the pixels or the colour table are missing. */
+/* @implements 0x005F5C06 ff7 func_005F5C06 */
 int func_005F5C06(int *arg0, S_005F5C06_C *arg1, u8 *arg2, u16 arg3, u16 arg4, u32 arg5)
 {
     u16 local_14i;
@@ -32,7 +38,7 @@ int func_005F5C06(int *arg0, S_005F5C06_C *arg1, u8 *arg2, u16 arg3, u16 arg4, u
     }
     for (local_10d = 0; local_10d < arg4; local_10d++) {
         for (local_14i = 0; local_14i < arg3; local_14i++) {
-            local_8f = *(s16 *)((char *)arg1->f04 + *(u8 *)((char *)arg2 + local_14i + local_10d * arg3) * 6);
+            local_8f = *(s16 *)((char *)arg1->f04 + arg2[local_10d * arg3 + local_14i] * 6);
             local_4i = local_8f << 16 | local_8f;
             local_Cf[(local_10d * arg5 + local_14i)] = local_4i;
             local_Cf[(local_10d * arg5 + (arg5 >> 1) + local_14i)] = local_4i;
@@ -41,7 +47,12 @@ int func_005F5C06(int *arg0, S_005F5C06_C *arg1, u8 *arg2, u16 arg3, u16 arg4, u
     return 1;
 }
 
-/* @draft 0x005F5D3B ff7 func_005F5D3B */
+/* WHAT IT DOES: Copies an 8-bit picture into a 16-bit buffer.
+ * HOW: Looks each pixel up in the colour table, whose entries are 6 bytes long, and writes its colour.
+ * Entry: the buffer, the record with the colour table, the pixels, width, height, and the length of
+ *        a line in bytes.
+ * Exit: 1, or 0 when the pixels or the colour table are missing. */
+/* @implements 0x005F5D3B ff7 func_005F5D3B */
 int func_005F5D3B(s16 *arg0, S_005F5D3B_C *arg1, u8 *arg2, u16 arg3, u16 arg4, int arg5)
 {
     u16 local_10i;
@@ -59,7 +70,7 @@ int func_005F5D3B(s16 *arg0, S_005F5D3B_C *arg1, u8 *arg2, u16 arg3, u16 arg4, i
     }
     for (local_Cd = 0; local_Cd < arg4; local_Cd++) {
         for (local_10i = 0; local_10i < arg3; local_10i++) {
-            local_4i = *(s16 *)((char *)arg1->f04 + *(u8 *)((char *)arg2 + local_10i + local_Cd * arg3) * 6);
+            local_4i = *(s16 *)((char *)arg1->f04 + arg2[local_Cd * arg3 + local_10i] * 6);
             local_8e[(((u32)(local_Cd * arg5) >> 1) + local_10i)] = local_4i;
         }
     }
@@ -346,10 +357,22 @@ void func_005F7245(int arg0, S_005F42BB_m4 *arg1, S_005F7245_10 *arg2, S_005F724
     }
 }
 
-/* @draft 0x005F72D4 ff7 func_005F72D4 */
+/* WHAT IT DOES: Scales three colour parts and packs them into a 16-bit pixel.
+ * HOW: Multiplies each part by the scale and divides by 128. The first part goes to bit 10 when
+ *      D_00CB0568 is 1, and to bit 11 when it is not. The second goes to bit 5, the third to bit 0.
+ * Entry: the three parts, and the scale, where 128 leaves a part as it is.
+ * Exit: the pixel. */
+/* @implements 0x005F72D4 ff7 func_005F72D4 */
 s16 func_005F72D4(u8 arg0, u8 arg1, u8 arg2, u16 arg3)
 {
-    return D_00CB0568 == 1 ? (s16)(arg0 * arg3 / 128 * 0x400 | arg1 * arg3 / 128 * 32 | arg2 * arg3 / 128) : (s16)(arg0 * arg3 / 128 * 0x800 | arg1 * arg3 / 128 * 32 | arg2 * arg3 / 128);
+    s16 local_4i;
+
+    if (D_00CB0568 == 1) {
+        local_4i = arg0 * arg3 / 128 * 0x400 | arg1 * arg3 / 128 * 32 | arg2 * arg3 / 128;
+    } else {
+        local_4i = arg0 * arg3 / 128 * 0x800 | arg1 * arg3 / 128 * 32 | arg2 * arg3 / 128;
+    }
+    return local_4i;
 }
 
 /* @draft 0x005F73B9 ff7 func_005F73B9 */

@@ -1,5 +1,13 @@
 #include "game.h"
 
+/* A colour, blue first in memory. */
+struct Colour {
+    u8 blue;
+    u8 green;
+    u8 red;
+    u8 alpha;
+};
+
 /* @draft 0x00697B70 ff7 func_00697B70 */
 void func_00697B70(S_00698728_mCC *arg0)
 {
@@ -291,7 +299,69 @@ void func_0069853A(int arg0)
 {
 }
 
-/* @todo 0x0069853F ff7 func_0069853F: fistp dword ptr [ebp - 0x28] */
+/* WHAT IT DOES: Gives each triangle of a model the average colour of its three corners.
+ * HOW: Hand-written assembly in the original where the sums are turned into bytes (fistp). For
+ * each triangle the red, green, blue and alpha of its corners are added, multiplied by a third
+ * and rounded. The sums can never lie halfway between two numbers, so adding a half and
+ * cutting off gives the same.
+ * Entry: the model.
+ * Exit: the model has a new table with one colour for each triangle. Nothing is done if there
+ * is no memory. */
+/* @draft 0x0069853F ff7 func_0069853F */
+void func_0069853F(int arg0)
+{
+    S_00698728_mCC *poly;
+    S_00698DCD_m58 *group;
+    u16 *triangle;
+    Colour source;
+    Colour average;
+    float blue;
+    float green;
+    float red;
+    float alpha;
+    int group_index;
+    int corner;
+    int vertex;
+    int i;
+
+    poly = (S_00698728_mCC *)arg0;
+    if (!poly) {
+        return;
+    }
+    poly->f54 = (S_005F42BB_m4 *)func_0065FA29(poly->f24, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 0x162);
+    if (!poly->f54) {
+        return;
+    }
+    group = (S_00698DCD_m58 *)poly->f6C;
+    for (group_index = 0; group_index < poly->f34; group_index++) {
+        triangle = (u16 *)((int)poly->f5C + *(int *)((char *)group + 4) * 24);
+        for (i = 0; i < group->f08; i++) {
+            red = 0.0f;
+            green = 0.0f;
+            blue = 0.0f;
+            alpha = 0.0f;
+            for (corner = 0; corner < 3; corner++) {
+                vertex = triangle[corner + 1];
+                source = ((Colour *)poly->f50)[group->f0C + vertex];
+                red += source.red;
+                green += source.green;
+                blue += source.blue;
+                alpha += source.alpha;
+            }
+            red *= 0.33333334f;
+            green *= 0.33333334f;
+            blue *= 0.33333334f;
+            alpha *= 0.33333334f;
+            average.red = (u8)(int)(red + 0.5f);
+            average.green = (u8)(int)(green + 0.5f);
+            average.blue = (u8)(int)(blue + 0.5f);
+            average.alpha = (u8)(int)(alpha + 0.5f);
+            ((Colour *)poly->f54)[*(int *)((char *)group + 4) + i] = average;
+            triangle += 12;
+        }
+        *(int *)&group += 56;
+    }
+}
 
 /* @draft 0x00698728 ff7 func_00698728 */
 S_00428FFC_mC *func_00698728(S_0067D642_8 *arg0, int arg1, S_00428FFC_mC *arg2)
@@ -424,7 +494,14 @@ int func_00698D71(S_00698D71_8 *arg0, S_00698D71_C *arg1, int *arg2, int *arg3)
     return local_4i;
 }
 
-/* @draft 0x00698DCD ff7 func_00698DCD */
+/* WHAT IT DOES: Joins the equal vertices of a model.
+ * HOW: Allocates six tables. In each group every vertex is compared with the ones before it,
+ * by position, colour and, if the group has them, texture coordinates. The triangles are
+ * pointed at the first of the equal ones, the rest are closed up, and all counts and start
+ * numbers are corrected. The messages with the number of matches are switched off.
+ * Entry: the model.
+ * Exit: the model holds each vertex of a group once. The tables are freed. */
+/* @implements 0x00698DCD ff7 func_00698DCD */
 void func_00698DCD(S_00698728_mCC *arg0)
 {
     int local_210m;
@@ -482,21 +559,25 @@ void func_00698DCD(S_00698728_mCC *arg0)
                     local_68e = (S_00698D71_8 *)((int)arg0->f40 + (local_58c->f0C + local_2Cd) * 12);
                     local_5Ci = (int *)((local_58c->f0C + local_2Cd) * 4 + (int)arg0->f50);
                     for (local_4Cg = 0; local_4Cg < local_2Cd; local_4Cg++) {
-                        if (local_2Cd != local_4Cg && (local_60f = (S_00698D71_C *)((int)arg0->f40 + (local_58c->f0C + local_4Cg) * 12), local_64e = (int *)((local_58c->f0C + local_4Cg) * 4 + (int)arg0->f50), func_00698D71(local_68e, local_60f, local_5Ci, local_64e))) {
-                            if (local_58c->f30) {
-                                local_6Ck = (S_00698D28_8 *)((local_58c->f2C + local_2Cd) * 8 + (int)arg0->f4C);
-                                local_70h = (S_00698D28_C *)((local_58c->f2C + local_4Cg) * 8 + (int)arg0->f4C);
-                                if (func_00698D28(local_6Ck, local_70h)) {
+                        if (local_2Cd != local_4Cg) {
+                            local_60f = (S_00698D71_C *)((int)arg0->f40 + (local_58c->f0C + local_4Cg) * 12);
+                            local_64e = (int *)((local_58c->f0C + local_4Cg) * 4 + (int)arg0->f50);
+                            if (func_00698D71(local_68e, local_60f, local_5Ci, local_64e)) {
+                                if (local_58c->f30) {
+                                    local_6Ck = (S_00698D28_8 *)((local_58c->f2C + local_2Cd) * 8 + (int)arg0->f4C);
+                                    local_70h = (S_00698D28_C *)((local_58c->f2C + local_4Cg) * 8 + (int)arg0->f4C);
+                                    if (func_00698D28(local_6Ck, local_70h)) {
+                                        local_1C[(local_58c->f0C + local_2Cd)] = local_4Cg;
+                                        local_Cl[(local_58c->f2C + local_2Cd)] = local_4Cg;
+                                        local_30p++;
+                                        local_20n++;
+                                        break;
+                                    }
+                                } else {
                                     local_1C[(local_58c->f0C + local_2Cd)] = local_4Cg;
-                                    local_Cl[(local_58c->f2C + local_2Cd)] = local_4Cg;
-                                    local_30p++;
                                     local_20n++;
                                     break;
                                 }
-                            } else {
-                                local_1C[(local_58c->f0C + local_2Cd)] = local_4Cg;
-                                local_20n++;
-                                break;
                             }
                         }
                     }
@@ -505,9 +586,11 @@ void func_00698DCD(S_00698728_mCC *arg0)
                     sprintf((int)local_138k, (int)"MATCHES: %d OUT OF %d \n", local_20n, local_58c->f10);
                     func_006648F0((char *)(int)local_138k);
                 }
-                if (0 && local_58c->f30) {
-                    sprintf((int)local_200k, (int)"T MATCHES: %d OUT OF %d \n", local_30p, local_58c->f10);
-                    func_006648F0((char *)(int)local_200k);
+                if (0) {
+                    if (local_58c->f30) {
+                        sprintf((int)local_200k, (int)"T MATCHES: %d OUT OF %d \n", local_30p, local_58c->f10);
+                        func_006648F0((char *)(int)local_200k);
+                    }
                 }
                 *(int *)&local_58c += 56;
             }
@@ -545,13 +628,12 @@ void func_00698DCD(S_00698728_mCC *arg0)
                         }
                     } else {
                         *(Block12 *)((char *)arg0->f40 + (local_8i + local_2Cd - local_38b) * 12) = *(Block12 *)((char *)arg0->f40 + (local_8i + local_2Cd) * 12);
-                        *(int *)((char *)arg0->f50 + (local_8i + local_2Cd - local_38b) * 4) = *(int *)((char *)arg0->f50 + (local_8i + local_2Cd) * 4);
+                        *(Colour *)((char *)arg0->f50 + (local_8i + local_2Cd - local_38b) * 4) = *(Colour *)((char *)arg0->f50 + (local_8i + local_2Cd) * 4);
                         if (arg0->f3C) {
                             *(int *)((char *)arg0->f74 + (local_8i + local_2Cd - local_38b) * 4) = *(int *)((char *)arg0->f74 + (local_8i + local_2Cd) * 4);
                         }
                         if (local_58c->f30) {
-                            *(int *)((char *)arg0->f4C + (local_34p + local_2Cd - local_40b) * 8) = *(int *)((char *)arg0->f4C + (local_34p + local_2Cd) * 8);
-                            *(int *)((char *)arg0->f4C + (local_34p + local_2Cd - local_40b) * 8 + 4) = *(int *)((char *)arg0->f4C + (local_34p + local_2Cd) * 8 + 4);
+                            *(Block8 *)((char *)arg0->f4C + (local_34p + local_2Cd - local_40b) * 8) = *(Block8 *)((char *)arg0->f4C + (local_34p + local_2Cd) * 8);
                         }
                     }
                     local_10l[(local_8i + local_2Cd)] = local_18o;
@@ -584,7 +666,7 @@ void func_00698DCD(S_00698728_mCC *arg0)
             }
             local_58c = (S_00698DCD_m58 *)arg0->f6C;
             for (local_3Cf = 0; local_3Cf < arg0->f34; local_3Cf++) {
-                local_210m = local_58c->f0C + local_58c->f10 + (-1) - local_4i[(local_58c->f0C + local_58c->f10) - 1];
+                local_210m = local_58c->f0C + local_58c->f10 - 1 - local_4i[local_58c->f0C + local_58c->f10 - 1];
                 local_58c->f0C -= local_4i[local_58c->f0C];
                 local_58c->f10 = local_210m - local_58c->f0C + 1;
                 if (local_58c->f30) {

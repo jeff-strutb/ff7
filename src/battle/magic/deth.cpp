@@ -725,7 +725,14 @@ void func_00563B24(S_00562DA2_m28 *arg0, S_00563B24_C *arg1, int arg2)
     }
 }
 
-/* @draft 0x00563D35 ff7 func_00563D35 */
+/* WHAT IT DOES: Draws four of the lights of the effect and pushes them away from the centre.
+ * HOW: The slot holds the number of the first light (f18) in the ring of 144. Each light moves
+ *      away from D_00B665C0 by the root of its distance figure over 32, and is drawn as a
+ *      picture at its size. Each empty if (0) is a test the compiler left out: no code of it is
+ *      left, only a gap in the order the registers are used.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x00563D35 ff7 func_00563D35 */
 void func_00563D35(void)
 {
     S_00563D35_m24 *local_24k;
@@ -755,6 +762,9 @@ void func_00563D35(void)
             D_00B656A0[local_8h].f04 += local_Ci * local_14b >> 12;
         }
         local_20i = func_005D2AB4((P_009E5084 *)((int)&D_00B656A0[0].f00 + local_8h * 8), D_00B656A0[local_8h].f06, 0);
+        if (0) {
+            /* left out by the compiler */
+        }
         D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EB28, D_00BD27D8 + 112, 12, D_00C10118);
         local_8h++;
         if (local_8h >= 144) {
@@ -770,7 +780,14 @@ void func_00563D35(void)
     local_24k->f02++;
 }
 
-/* @draft 0x00563F2D ff7 func_00563F2D */
+/* WHAT IT DOES: Draws one light on a circle, which grows and fades.
+ * HOW: The place is a point on a circle (f12 the radius, f0C the angle) round the place of the
+ *      slot. The colour is 48 less 4 for each frame. The slot is freed at frame 11. Each empty
+ *      if (0) is a test the compiler left out: no code of it is left, only a gap in the order
+ *      the registers are used.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x00563F2D ff7 func_00563F2D */
 void func_00563F2D(void)
 {
     int local_3Cn[8];
@@ -800,6 +817,9 @@ void func_00563F2D(void)
     local_18g[1] += local_1Cl->f06;
     local_14e += local_1Cl->f08;
     local_10c = func_005D2AB4((P_009E5084 *)(int)local_18g, local_1Cl->f10, 0);
+    if (0) {
+        /* left out by the compiler */
+    }
     D_0089EB38 = func_00688985(0, D_00B665D0);
     D_0089EB3C = func_00688945(0, D_00B665D0);
     D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EB38, D_00BD27D8 + 112, 12, D_00C10118);
@@ -816,7 +836,13 @@ void func_00563F2D(void)
     local_1Cl->f02++;
 }
 
-/* @draft 0x00564101 ff7 func_00564101 */
+/* WHAT IT DOES: Draws four of the lights of the effect and pulls them to the centre.
+ * HOW: The twin of func_00563D35: the direction is turned round, and the step is the root over
+ *      64. Each empty if (0) is a test the compiler left out: no code of it is left, only a gap
+ *      in the order the registers are used.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x00564101 ff7 func_00564101 */
 void func_00564101(void)
 {
     S_00564101_m24 *local_24k;
@@ -846,6 +872,9 @@ void func_00564101(void)
             D_00B656A0[local_8h].f04 += local_Ci * local_14b >> 12;
         }
         local_20i = func_005D2AB4((P_009E5084 *)((int)&D_00B656A0[0].f00 + local_8h * 8), D_00B656A0[local_8h].f06, 0);
+        if (0) {
+            /* left out by the compiler */
+        }
         D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EB48, D_00BD27D8 + 112, 12, D_00C10118);
         local_8h++;
         if (local_8h >= 144) {

@@ -1,5 +1,13 @@
 #include "game.h"
 
+#pragma pack(push, 1)
+/* the stored colour lists of one model */
+typedef struct LitModel {
+    int unk0000;                      /* 0x0000 */
+    S_00428FFC_mC *colours[25][300]; /* 0x0004 */
+} LitModel;
+#pragma pack(pop)
+
 /* @draft 0x0064F5F0 ff7 func_0064F5F0 */
 int func_0064F5F0(S_0063922B_m4 *arg0, S_0064F840_14 *arg1, int arg2, int arg3, int arg4, int arg5)
 {
@@ -30,7 +38,12 @@ int func_0064F5F0(S_0063922B_m4 *arg0, S_0064F840_14 *arg1, int arg2, int arg3, 
     return 1;
 }
 
-/* @draft 0x0064F6C4 ff7 func_0064F6C4 */
+/* WHAT IT DOES: Gives every polygon group of a field model its lit colours, new or from the store.
+ * HOW: Goes through the groups of the model's parts and counts them in D_00D767E8. With a store in place the colour
+ *      list is taken from it, else func_0064F840 makes the list and it is put into the store.
+ * Entry: the model, the light, two numbers that choose the store's row, nonzero to use the store.
+ * Exit: nothing; the groups' colour lists, the store D_00CF2860 and D_00D767E8 are changed. */
+/* @implements 0x0064F6C4 ff7 func_0064F6C4 */
 void func_0064F6C4(S_00428FFC_mC *arg0, S_0064F840_14 *arg1, int arg2, int arg3, int arg4)
 {
     int local_18;
@@ -54,10 +67,10 @@ void func_0064F6C4(S_00428FFC_mC *arg0, S_0064F840_14 *arg1, int arg2, int arg3,
                 if (local_14g && local_10e) {
                     for (local_18 = 0; local_18 < local_8g->f04; local_18++) {
                         if (arg4) {
-                            local_14g->f10 = (S_00428FFC_mC *)*(int *)((char *)D_00CF2860 + arg2 * 30004 + arg3 * 1200 + D_00D767E8 * 4 + 4);
+                            local_14g->f10 = ((LitModel *)D_00CF2860)[arg2].colours[arg3][D_00D767E8];
                         } else {
                             func_0064F840(local_14g, local_10e, *(int *)((char *)arg0->f40 + 20), arg1, (int)local_14g + 16);
-                            *(int *)((char *)D_00CF2860 + arg2 * 30004 + arg3 * 1200 + D_00D767E8 * 4 + 4) = (int)local_14g->f10;
+                            ((LitModel *)D_00CF2860)[arg2].colours[arg3][D_00D767E8] = local_14g->f10;
                         }
                         local_14g++;
                         local_10e++;

@@ -75,17 +75,17 @@ void func_00749B1E(s16 arg0)
     }
 }
 
-/* @draft 0x00749BC1 ff7 func_00749BC1 */
+/* WHAT IT DOES: Starts the random numbers of the world map from a seed.
+ * HOW: Makes 17 words from the top bits of a simple generator, fills up to 521 words with shifts and
+ *      exclusive ors of earlier ones, copies them to D_00E1CB38 and mixes that three times.
+ * Entry: the seed.
+ * Exit: nothing; D_00E1B720 is 520, so the next number starts a new round. */
+/* @implements 0x00749BC1 ff7 func_00749BC1 */
 void func_00749BC1(int arg0)
 {
-    int local_86Ca;
-    u32 local_868l[14];
     int local_830k;
     int local_82Cl;
-    u32 local_828[15];
-    int local_7ECd;
-    int local_7E8;
-    int unused_7E4p[504];
+    u32 local_828[521];
     u32 local_4i;
 
     local_4i = 0;
@@ -96,9 +96,9 @@ void func_00749BC1(int arg0)
         }
         local_828[local_82Cl] = local_4i;
     }
-    local_7E8 = local_7E8 << 23 ^ local_828[0] >> 9 ^ local_7ECd;
+    local_828[16] = local_828[16] << 23 ^ local_828[0] >> 9 ^ local_828[15];
     for (local_82Cl = 17; local_82Cl <= 520; local_82Cl++) {
-        local_828[local_82Cl] = *(int *)((char *)&local_86Ca + local_82Cl * 4) << 23 ^ local_868l[local_82Cl] >> 9 ^ *(int *)((char *)&local_82Cl + local_82Cl * 4);
+        local_828[local_82Cl] = local_828[local_82Cl - 17] << 23 ^ local_828[local_82Cl - 16] >> 9 ^ local_828[local_82Cl - 1];
     }
     for (local_82Cl = 0; local_82Cl < 521; local_82Cl++) {
         D_00E1CB38[local_82Cl] = local_828[local_82Cl];
@@ -745,7 +745,13 @@ void func_0074B228(int arg0, int arg1, int arg2)
     }
 }
 
-/* @draft 0x0074B259 ff7 func_0074B259 */
+/* WHAT IT DOES: Sets the light and the background colours near special places of the world map.
+ * HOW: Goes through 16 records. Within the reach of one, the light and the two background colours are mixed
+ *      from the usual colour and the colour of the record, by the distance. Colour parts stop at 255.
+ *      When no record is near, the usual light is set again.
+ * Entry: the place to compare with.
+ * Exit: nothing. */
+/* @implements 0x0074B259 ff7 func_0074B259 */
 void func_0074B259(S_00749DE3_8 *arg0)
 {
     u8 local_54i[4];
@@ -782,9 +788,9 @@ void func_0074B259(S_00749DE3_8 *arg0)
             local_30d = local_4i->f1C * 0x400;
             if (local_18a < local_30d) {
                 local_1Cc = 1;
-                local_50j = D_0095B2C8 * local_18a / local_30d + (local_30d - local_18a) * local_4i->f10 * 7 / local_30d;
-                local_4Cj[1] = D_0095B2CE * local_18a / local_30d + (local_30d - local_18a) * local_4i->f11 * 7 / local_30d;
-                local_44e = D_0095B2D4 * local_18a / local_30d + (local_30d - local_18a) * local_4i->f12 * 7 / local_30d;
+                local_50j = local_18a * D_0095B2C8 / local_30d + (local_30d - local_18a) * local_4i->f10 * 7 / local_30d;
+                local_4Cj[1] = local_18a * D_0095B2CE / local_30d + (local_30d - local_18a) * local_4i->f11 * 7 / local_30d;
+                local_44e = local_18a * D_0095B2D4 / local_30d + (local_30d - local_18a) * local_4i->f12 * 7 / local_30d;
                 func_00754FC0((S_00754FC0_8 *)(int)&local_50j);
                 func_00754CDD(2);
                 local_10o = (local_18a * D_0095B218 + (local_30d - local_18a) * local_4i->f14) / local_30d;
@@ -1608,7 +1614,13 @@ void func_0074D1AB(S_007480BC_m4 *arg0, S_00756FCD_m4 *arg1)
     }
 }
 
-/* @draft 0x0074D29A ff7 func_0074D29A */
+/* WHAT IT DOES: Chooses a triangle of the list at D_00E1B778 and puts the current model at its middle.
+ * HOW: Works only while D_00E1D170 is 2. The model gives the slot that keeps the choice. Step 1 takes the
+ *      last triangle, step 2 the third or the last if that comes first, and step 3 the second in the
+ *      same way.
+ * Entry: the step, 1 to 3.
+ * Exit: nothing. */
+/* @implements 0x0074D29A ff7 func_0074D29A */
 void func_0074D29A(int arg0)
 {
     int local_18g;
@@ -1626,7 +1638,7 @@ void func_0074D29A(int arg0)
             func_0075839F((S_007583B7_C *)(int)local_10m);
             break;
         case 2:
-            D_00E1A510[local_18g] = (int)((u32)(int)D_00E1B790 < (int)D_00E1B760 ? D_00E1B790 : (char *)D_00E1B760);
+            D_00E1A510[local_18g] = (int)((P_00E1D178 *)D_00E1B778 + 2 < D_00E1B760 ? (P_00E1D178 *)D_00E1B778 + 2 : D_00E1B760);
             D_00E1C128[local_18g] = 7;
             func_0074D412((P_00E1D178 *)D_00E1A510[local_18g], (S_0074D412_C *)(int)local_10m);
             func_0075839F((S_007583B7_C *)(int)local_10m);

@@ -407,7 +407,14 @@ int func_005AA550(void)
     return local_8a;
 }
 
-/* @draft 0x005AA5AD ff7 func_005AA5AD */
+/* WHAT IT DOES: Draws one bolt of the gravity effect as a flat quad between two points.
+ * HOW: In frames 0 and 1 the far end grows out of the near one, in frames 2 and 3 the near end
+ *      follows, then the record is freed. The two ends are projected and the other two corners
+ *      stand beside them by the offsets f14 and f1C. The depths of the two ends are used for
+ *      the corners.
+ * Entry: the record of the bolt: f00 -1 when free, f02 the frame, f04 and f0C the two ends.
+ * Exit: nothing. */
+/* @implements 0x005AA5AD ff7 func_005AA5AD */
 void func_005AA5AD(S_005AA5AD_8 *arg0)
 {
     int local_5Cl;
@@ -431,12 +438,8 @@ void func_005AA5AD(S_005AA5AD_8 *arg0)
     S_005BA91C_m1C *local_4i;
 
     local_48e = (P_00A9D7E0 *)func_00660AC0(0);
-    local_48e->f08 = arg0->f0C;
-    local_48e->f00 = arg0->f04;
-    local_48e->f10 = local_48e->f08 - local_48e->f00;
-    local_48e->f0A = arg0->f0E;
-    local_48e->f02 = arg0->f06;
-    local_48e->f12 = local_48e->f0A - local_48e->f02;
+    local_48e->f10 = (local_48e->f08 = arg0->f0C) - (local_48e->f00 = arg0->f04);
+    local_48e->f12 = (local_48e->f0A = arg0->f0E) - (local_48e->f02 = arg0->f06);
     local_48e->f04 = 0;
     local_48e->f0C = 0;
     local_48e->f14 = 0;

@@ -146,7 +146,12 @@ int func_006416F3(int *arg0)
     return 1;
 }
 
-/* @draft 0x0064170E ff7 func_0064170E */
+/* WHAT IT DOES: Copies one source sheet of the field to the screen surface.
+ * HOW: Locks the surface and writes row by row what D_00CF16FE says the sheet holds: two pixels a byte or one pixel a
+ *      byte through the palette, or 16 bit pixels that are converted. One pixel a byte starts at column D_00CF1494.
+ * Entry: the sheets, the number of the sheet (0 or 1). Exit: 1, or 0 when the sheet, the surface or the palette is
+ *      missing. */
+/* @implements 0x0064170E ff7 func_0064170E */
 int func_0064170E(S_0064170E_8 *arg0, u16 arg1)
 {
     s16 *local_28k;
@@ -184,10 +189,10 @@ int func_0064170E(S_0064170E_8 *arg0, u16 arg1)
         for (local_18e = 0; local_18e < arg0[arg1].f2A; local_18e++) {
             local_1Cg = 0;
             for (local_20f = 0; local_20f < local_24i >> 1 && local_1Cg < arg0[arg1].f28; local_1Cg++, local_20f += 2) {
-                local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + (*(u8 *)((char *)local_10a + local_1Cg + local_18e * arg0[arg1].f28) & 0xf & 0xff)].f00;
+                local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + (local_10a[local_18e * arg0[arg1].f28 + local_1Cg] & 0xf & 0xff)].f00;
                 local_Ci[((local_18e * local_24i >> 1) + local_20f)] = local_4i;
                 if (local_20f < local_24i >> 1) {
-                    local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + ((*(u8 *)((char *)local_10a + local_1Cg + local_18e * arg0[arg1].f28) & 0xf0) >> 4 & 0xff)].f00;
+                    local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + ((local_10a[local_18e * arg0[arg1].f28 + local_1Cg] & 0xf0) >> 4 & 0xff)].f00;
                     local_Ci[((local_18e * local_24i >> 1) + local_20f) + 1] = local_4i;
                 }
             }
@@ -200,7 +205,7 @@ int func_0064170E(S_0064170E_8 *arg0, u16 arg1)
         for (local_18e = 0; local_18e < arg0[arg1].f2A; local_18e++) {
             local_1Cg = 0;
             for (local_20f = D_00CF1494; local_1Cg < local_24i >> 1 && local_20f < arg0[arg1].f28; local_1Cg++, local_20f++) {
-                local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + *(u8 *)((char *)local_10a + local_20f + local_18e * arg0[arg1].f28)].f00;
+                local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + local_10a[local_18e * arg0[arg1].f28 + local_20f]].f00;
                 local_Ci[((local_18e * local_24i >> 1) + local_1Cg)] = local_4i;
             }
         }
@@ -219,7 +224,12 @@ int func_0064170E(S_0064170E_8 *arg0, u16 arg1)
     return 1;
 }
 
-/* @draft 0x00641C4B ff7 func_00641C4B */
+/* WHAT IT DOES: Copies one source sheet of the field to the screen surface, always from the first column.
+ * HOW: The same as func_0064170E, but one pixel a byte ignores D_00CF1494 and the kind of sheet is read before the
+ *      surface is locked. Nothing is known to call it.
+ * Entry: the sheets, the number of the sheet (0 or 1). Exit: 1, or 0 when the sheet, the surface or the palette is
+ *      missing. */
+/* @implements 0x00641C4B ff7 func_00641C4B */
 int func_00641C4B(S_00641C4B_8 *arg0, u16 arg1)
 {
     s16 *local_28k;
@@ -257,10 +267,10 @@ int func_00641C4B(S_00641C4B_8 *arg0, u16 arg1)
         for (local_18e = 0; local_18e < arg0[arg1].f2A; local_18e++) {
             local_1Cg = 0;
             for (local_20f = 0; local_20f < local_24i >> 1 && local_1Cg < arg0[arg1].f28; local_1Cg++, local_20f += 2) {
-                local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + (*(u8 *)((char *)local_10a + local_1Cg + local_18e * arg0[arg1].f28) & 0xf & 0xff)].f00;
+                local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + (local_10a[local_18e * arg0[arg1].f28 + local_1Cg] & 0xf & 0xff)].f00;
                 local_Ci[((local_18e * local_24i >> 1) + local_20f)] = local_4i;
                 if (local_20f < local_24i >> 1) {
-                    local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + ((*(u8 *)((char *)local_10a + local_1Cg + local_18e * arg0[arg1].f28) & 0xf0) >> 4 & 0xff)].f00;
+                    local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + ((local_10a[local_18e * arg0[arg1].f28 + local_1Cg] & 0xf0) >> 4 & 0xff)].f00;
                     local_Ci[((local_18e * local_24i >> 1) + local_20f) + 1] = local_4i;
                 }
             }
@@ -272,7 +282,7 @@ int func_00641C4B(S_00641C4B_8 *arg0, u16 arg1)
         }
         for (local_18e = 0; local_18e < arg0[arg1].f2A; local_18e++) {
             for (local_1Cg = 0; local_1Cg < (local_24i >> 1 < arg0[arg1].f28 ? local_24i >> 1 : arg0[arg1].f28); local_1Cg++) {
-                local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + *(u8 *)((char *)local_10a + local_1Cg + local_18e * arg0[arg1].f28)].f00;
+                local_4i = D_00CF16F4[D_00CF16FC * D_00CF16FA + local_10a[local_18e * arg0[arg1].f28 + local_1Cg]].f00;
                 local_Ci[((local_18e * local_24i >> 1) + local_1Cg)] = local_4i;
             }
         }

@@ -108,7 +108,15 @@ void func_00682A88(S_005EF440_m4 *arg0, S_00682A88_C *arg1, S_006840A0_C *arg2, 
     }
 }
 
-/* @draft 0x00682DE5 ff7 func_00682DE5 */
+/* WHAT IT DOES: Builds the root matrix of a skeleton for one frame.
+ * HOW: Takes the ready matrix if the frame has one. Otherwise it adds the skeleton's own
+ * angles to the frame's, makes one matrix for each angle that is not 0 in the animation's
+ * order of axes, and multiplies them. The bits of a debug word turn the rotation and the
+ * position on and turn their signs round. The skeleton's own offset is added last. The casts
+ * to double make the offset load before the sum's place, as in the original.
+ * Entry: the matrix to fill, the frame, the animation, the skeleton.
+ * Exit: the matrix is filled. */
+/* @implements 0x00682DE5 ff7 func_00682DE5 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00682DE5(S_005EF440_m4 *arg0, int *arg1, S_00682DE5_10 *arg2, S_00682DE5_14 *arg3)
 {
@@ -204,14 +212,22 @@ void func_00682DE5(S_005EF440_m4 *arg0, int *arg1, S_00682DE5_10 *arg2, S_00682D
                 arg0->f38 = local_4i->f08;
             }
         }
-        arg0->f30 = local_120o->f10 + arg0->f30;
-        arg0->f34 = local_120o->f14 + arg0->f34;
-        arg0->f38 = local_120o->f18 + arg0->f38;
+        arg0->f30 = (float)((double)local_120o->f10 + arg0->f30);
+        arg0->f34 = (float)((double)local_120o->f14 + arg0->f34);
+        arg0->f38 = (float)((double)local_120o->f18 + arg0->f38);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006831C3 ff7 func_006831C3 */
+/* WHAT IT DOES: Builds the matrix of one bone from its three angles.
+ * HOW: Takes the ready matrix if the animation has one. Otherwise it makes one matrix for each
+ * angle that is not 0, in the animation's order of axes, and multiplies them. A bone with a
+ * parent is moved along z by the parent's length. The cast to double makes the length load
+ * before the sum's place, as in the original.
+ * Entry: number of the bone, matrix to fill, the angles, one value that is not used, the
+ * animation, the bone, the skeleton.
+ * Exit: returns the matrix that holds the result. */
+/* @implements 0x006831C3 ff7 func_006831C3 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 S_005EF440_m4 *func_006831C3(int arg0, S_005EF440_m4 *arg1, S_006831C3_mCC *arg2, int arg3, S_006840A0_C *arg4, S_006831C3_1C *arg5, S_00428FFC_mC *arg6)
 {
@@ -273,14 +289,24 @@ S_005EF440_m4 *func_006831C3(int arg0, S_005EF440_m4 *arg1, S_006831C3_mCC *arg2
             func_0066BFDE((int)local_40m, (int)local_10Cn, (int)arg1);
         }
         if (arg5->f08 >= 0) {
-            arg1->f38 = *(float *)((char *)*(int *)((char *)arg6 + 20) + arg5->f08 * 28 + 12) + arg1->f38;
+            arg1->f38 = (float)((double)*(float *)((char *)*(int *)((char *)arg6 + 20) + arg5->f08 * 28 + 12) + arg1->f38);
         }
     }
     return arg1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00683454 ff7 func_00683454 */
+/* WHAT IT DOES: Builds the matrix of one bone from its three angles, with the skeleton's own
+ * angles and offset added.
+ * HOW: Takes the ready matrix if the animation has one. Otherwise it adds the two sets of
+ * angles, makes one matrix for each sum that is not 0, in the animation's order of axes, and
+ * multiplies them. A bone with a parent is moved along z by the parent's length and then by
+ * the offset. The casts to double make each number load before the sum's place, as in the
+ * original.
+ * Entry: number of the bone, matrix to fill, the angles, one value that is not used, the
+ * animation, the bone, the skeleton.
+ * Exit: returns the matrix that holds the result. */
+/* @implements 0x00683454 ff7 func_00683454 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 S_005EF440_m4 *func_00683454(int arg0, S_005EF440_m4 *arg1, S_00683454_mD8 *arg2, int arg3, S_00683454_18 *arg4, S_00683454_1C *arg5, S_00683454_20 *arg6)
 {
@@ -350,10 +376,10 @@ S_005EF440_m4 *func_00683454(int arg0, S_005EF440_m4 *arg1, S_00683454_mD8 *arg2
             func_0066BFDE((int)local_40m, (int)local_118i, (int)arg1);
         }
         if (arg5->f08 >= 0) {
-            arg1->f38 = arg6->f14[arg5->f08].f0C + arg1->f38;
-            arg1->f30 = local_120->f10 + arg1->f30;
-            arg1->f34 = local_120->f14 + arg1->f34;
-            arg1->f38 = local_120->f18 + arg1->f38;
+            arg1->f38 = (float)((double)arg6->f14[arg5->f08].f0C + arg1->f38);
+            arg1->f30 = (float)((double)local_120->f10 + arg1->f30);
+            arg1->f34 = (float)((double)local_120->f14 + arg1->f34);
+            arg1->f38 = (float)((double)local_120->f18 + arg1->f38);
         }
     }
     return arg1;

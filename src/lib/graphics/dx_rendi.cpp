@@ -383,7 +383,15 @@ void func_00689D0A(int arg0, S_0040AA70_m8 *arg1)
     }
 }
 
-/* @draft 0x00689D44 ff7 func_00689D44 */
+/* WHAT IT DOES: draws one object through the execute buffers of the device.
+ * HOW: For each part f928 of the graphics record decides what is drawn. With 0 the parts whose
+ *      texture flags have one of the bits 0x410 are not drawn but noted, with their matrix, in the
+ *      list of f938 for a later pass. A texture whose surface reports itself lost is restored
+ *      through func_00687155 first. It returns at once when the restore fails. An object with a
+ *      list of places is drawn or noted once for each of them, with the matrix of the place.
+ * Entry: arg0 the object. arg1 the graphics record; f2C4 is its device, f2D0 its viewport.
+ * Exit: the parts are drawn or noted. */
+/* @implements 0x00689D44 ff7 func_00689D44 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00689D44(S_0068173D_8 *arg0, S_0040AA70_m8 *arg1)
 {
@@ -454,8 +462,17 @@ void func_00689D44(S_0068173D_8 *arg0, S_0040AA70_m8 *arg1)
                 local_30b = 1;
             }
             if (local_30b) {
-                if (local_1Cd && (local_38d = (S_00428FFC_mC *)*(int *)((char *)local_1Cd + 20), local_38d && (*(int *)((char *)local_38d + 8) && (local_3Cg = ((Com24_0 *)*(int *)((char *)local_38d + 8))->m24(), local_3Cg == -0x7789fe3e && (*(int *)((char *)local_1Cd + 20) = (int)func_00687155(local_38d)) == 0)))) {
-                    return;
+                if (local_1Cd) {
+                    local_38d = (S_00428FFC_mC *)*(int *)((char *)local_1Cd + 20);
+                    if (local_38d && *(int *)((char *)local_38d + 8)) {
+                        local_3Cg = ((Com24_0 *)*(int *)((char *)local_38d + 8))->m24();
+                        if (local_3Cg == -0x7789fe3e) {
+                            *(int *)((char *)local_1Cd + 20) = (int)func_00687155(local_38d);
+                            if (!*(int *)((char *)local_1Cd + 20)) {
+                                return;
+                            }
+                        }
+                    }
                 }
                 if (local_18n) {
                     if (local_20a) {
@@ -564,7 +581,7 @@ void func_00689D44(S_0068173D_8 *arg0, S_0040AA70_m8 *arg1)
                         local_5Cm = func_0067C05E(0, local_14o);
                         if (local_5Cm) {
                             local_58j->f10 = 1;
-                            memcpy((char *)((int)local_58j + 20), (char *)local_5Cm, 64);
+                            *(Block64 *)((char *)local_58j + 20) = *(Block64 *)local_5Cm;
                             local_58j->f54 = 0;
                         } else {
                             local_58j->f10 = 0;
@@ -594,7 +611,20 @@ void func_00689D44(S_0068173D_8 *arg0, S_0040AA70_m8 *arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0068A349 ff7 func_0068A349 */
+/* WHAT IT DOES: draws one object from its vertex and index buffers.
+ * HOW: For each part f928 of the graphics record decides what is drawn. With 0 the parts whose
+ *      texture flags have one of the bits 0x410 are noted with their matrix in the list of f938
+ *      for a later pass, unless the texture record has f48 and sorting is on (f91C); then
+ *      func_00665253 and func_0066585A put the triangles in the sorted list. A texture whose
+ *      surface reports itself lost is restored through func_00687155 first. The view and
+ *      projection matrices are set, then the part is drawn, once for each place in the list when
+ *      the object has one. A place may bring colors of its own (kind 1) or vertices of its own or
+ *      changes for func_00671105 (kind 2). A draw answered with 0x8876021C is counted by
+ *      func_006A00DC and tried again; any other error is reported through func_006646C9 and ends
+ *      the loop. The line that writes the count of the repeats is switched off.
+ * Entry: arg0 the object. arg1 the graphics record; f2E0 is its device.
+ * Exit: the parts are drawn, noted or put in the sorted list. */
+/* @implements 0x0068A349 ff7 func_0068A349 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0068A349(S_0068173D_8 *arg0, S_0040AA70_m8 *arg1)
 {
@@ -684,8 +714,17 @@ void func_0068A349(S_0068173D_8 *arg0, S_0040AA70_m8 *arg1)
                 local_2Cc = 1;
             }
             if (local_2Cc) {
-                if (local_18o && (local_38b = (S_00428FFC_mC *)*(int *)((char *)local_18o + 20), local_38b && (*(int *)((char *)local_38b + 8) && (local_3Ce = ((Com24_0 *)*(int *)((char *)local_38b + 8))->m24(), local_3Ce == -0x7789fe3e && (*(int *)((char *)local_18o + 20) = (int)func_00687155(local_38b)) == 0)))) {
-                    break;
+                if (local_18o) {
+                    local_38b = (S_00428FFC_mC *)*(int *)((char *)local_18o + 20);
+                    if (local_38b && *(int *)((char *)local_38b + 8)) {
+                        local_3Ce = ((Com24_0 *)*(int *)((char *)local_38b + 8))->m24();
+                        if (local_3Ce == -0x7789fe3e) {
+                            *(int *)((char *)local_18o + 20) = (int)func_00687155(local_38b);
+                            if (!*(int *)((char *)local_18o + 20)) {
+                                break;
+                            }
+                        }
+                    }
                 }
                 if (local_30p) {
                 } else {
@@ -937,7 +976,7 @@ void func_0068A349(S_0068173D_8 *arg0, S_0040AA70_m8 *arg1)
                         local_70j = func_0067C05E(0, local_10l);
                         if (local_70j) {
                             local_6Cj->f10 = 1;
-                            memcpy((char *)((int)local_6Cj + 20), (char *)local_70j, 64);
+                            *(Block64 *)((char *)local_6Cj + 20) = *(Block64 *)local_70j;
                             local_6Cj->f54 = 0;
                         } else {
                             local_6Cj->f10 = 0;
@@ -1112,9 +1151,17 @@ void func_0068B34C(S_0068B34C_8 *arg0)
     }
 }
 
-/* @draft 0x0068B402 ff7 func_0068B402 */
+/* WHAT IT DOES: draws one part that was noted for a later pass, through its execute buffer.
+ * HOW: The matrix kept in the note is set, or the one f58 points to. A texture whose surface
+ *      reports itself lost is restored through func_00687155 first. The part is left out when the
+ *      restore fails. The buffer is executed without clipping when f04 of the object is 0.
+ * Entry: arg0 the note: f04 the number of the part, f08 the object, f10 and f54 the kind of
+ *      matrix. arg1 the graphics record.
+ * Exit: the part is drawn. */
+/* @implements 0x0068B402 ff7 func_0068B402 */
 void func_0068B402(S_0068B402_8 *arg0, S_0040AA70_m8 *arg1)
 {
+    int local_24k;
     int local_20k;
     S_00428FFC_mC *local_1Cl;
     int local_18g;
@@ -1153,7 +1200,12 @@ void func_0068B402(S_0068B402_8 *arg0, S_0040AA70_m8 *arg1)
     if (!local_18g) {
         local_10c = local_4i->f4C[arg0->f04];
         if (local_10c) {
-            func_006646C9(((Com8_3 *)local_Ch)->m8(local_10c, (int)arg1->f2D0, local_4i->f04 ? 1 : 2), "C:\\lib\\src\\graphics\\dx_rendi.cpp", 0x937);
+            if (local_4i->f04) {
+                local_24k = 1;
+            } else {
+                local_24k = 2;
+            }
+            func_006646C9(((Com8_3 *)local_Ch)->m8(local_10c, (int)arg1->f2D0, local_24k), "C:\\lib\\src\\graphics\\dx_rendi.cpp", 0x937);
         }
     }
 }

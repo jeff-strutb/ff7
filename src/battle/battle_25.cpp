@@ -470,7 +470,14 @@ void func_005C9F84(void)
     }
 }
 
-/* @draft 0x005CA003 ff7 func_005CA003 */
+/* WHAT IT DOES: Shows what is known of each unit in the target mask: name and level, HP and MP, and its
+ *      weak elements.
+ * HOW: Takes units with a maximum HP of 30000 or more out of the mask, and shows one message if none is
+ *      left. Units of a kind already listed get no list of elements. The time each message stays up is
+ *      shorter the more messages there are, and never below 4. The call that carries the number 727 passes
+ *      it whole, though its parameter is a byte.
+ * Entry: nothing. Exit: nothing; messages are queued. */
+/* @implements 0x005CA003 ff7 func_005CA003 */
 void func_005CA003(void)
 {
     int local_68j;
@@ -549,7 +556,7 @@ void func_005CA003(void)
                 }
                 local_3Ca[0] = D_0099C78C[local_68j].f09;
                 func_005C7CC9(D_0098E4BC->f00, 116, local_10l, (u16 *)(int)local_40a);
-                func_00436DCC(local_44, 727);
+                ((void (*)(int, int))func_00436DCC)(local_44, 727);
                 local_40a[0] = D_0099C78C[local_68j].f2C;
                 local_40a[1] = D_0099C78C[local_68j].f30;
                 local_3Ca[0] = D_0099C78C[local_68j].f28;

@@ -231,7 +231,15 @@ void func_00666E54(u8 arg0, u8 arg1, u8 arg2, int arg3, S_00666E54_18 *arg4)
     arg4->f03 = arg3;
 }
 
-/* @draft 0x00666EF2 ff7 func_00666EF2 */
+/* WHAT IT DOES: works out where a texture page and a palette stand for a drawing list.
+ * HOW: The kind of the page in f38 of the texture, 4 or 8 bits, says which bits of arg0 are the
+ *      mode; the rest is the page. arg1 is split into column (times 16) and row. The row less fE0
+ *      is the palette number, not below 0. When the list has no texture the palette number is
+ *      written without having been set.
+ * Entry: arg0 the page word, arg1 the palette word, arg2 the list or 0, arg3 the record to fill.
+ * Exit: f00 and f04 the place of the palette, f08 the page, f0C the mode, f10 the palette number,
+ *      0 without a list. */
+/* @implements 0x00666EF2 ff7 func_00666EF2 */
 void func_00666EF2(int arg0, int arg1, S_00428FFC_mC *arg2, S_00666EF2_14 *arg3)
 {
     S_00428FFC_mC *local_10i;
@@ -253,6 +261,12 @@ void func_00666EF2(int arg0, int arg1, S_00428FFC_mC *arg2, S_00666EF2_14 *arg3)
             }
             local_4i = (arg1 & 0x3f) * 16;
             local_8e = arg1 >> 6;
+            if (0) {
+                /* left out by the compiler */
+            }
+            if (0) {
+                /* left out by the compiler */
+            }
             local_10i = (S_00428FFC_mC *)(local_8e - (int)local_Cd->fE0);
             if ((int)local_10i < 0) {
                 local_10i = 0;
@@ -2120,7 +2134,13 @@ void func_0066BC0E(int arg0)
     }
 }
 
-/* @draft 0x0066BCF7 ff7 func_0066BCF7 */
+/* WHAT IT DOES: mixes a color with the far color.
+ * HOW: Both colors are made floats, func_0068D79D mixes them by the share arg1 and the three
+ *      results are stored with the first and the third exchanged.
+ * Entry: arg0 the color, arg1 the share of the far color, 4096 for all of it. arg2 the place for
+ *      the result.
+ * Exit: the three bytes at arg2 are the mixed color. */
+/* @implements 0x0066BCF7 ff7 func_0066BCF7 */
 void func_0066BCF7(S_0066BCF7_8 *arg0, int arg1, P_00A76A28 *arg2)
 {
     int local_30k;
@@ -2134,7 +2154,7 @@ void func_0066BCF7(S_0066BCF7_8 *arg0, int arg1, P_00A76A28 *arg2)
     int local_10a;
     float local_Cj;
     u8 local_8h[4];
-    u8 local_4i[8];
+    u8 local_4i[4];
 
     if (arg1 >= 0x1000) {
         local_Cj = 1.0f;

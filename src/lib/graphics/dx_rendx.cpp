@@ -1,6 +1,15 @@
 #include "game.h"
 
-/* @draft 0x006A2050 ff7 func_006A2050 */
+/* WHAT IT DOES: draws the first vertex buffer of an object with the vertices the object names in
+ *      f54.
+ * HOW: A texture whose surface reports itself lost is restored through func_00687155 first. The
+ *      handle of the texture is set as state 1 and the value at +36 of the texture record as state
+ *      9. Flag 4 of the draw is cleared when f04 of the object is set, and set otherwise. A draw
+ *      answered with 0x8876021C is counted by func_006A00DC and tried again; any other error is
+ *      reported through func_006646C9 and ends the loop.
+ * Entry: arg0 the object. arg1 the graphics record; f2E0 is its device.
+ * Exit: the buffer is drawn. */
+/* @implements 0x006A2050 ff7 func_006A2050 */
 void func_006A2050(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
 {
     int local_1Ck;
@@ -18,6 +27,9 @@ void func_006A2050(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
         local_18f = ((Com24_0 *)*(int *)((char *)local_14d + 8))->m24();
         if (local_18f == -0x7789fe3e) {
             *(int *)((char *)local_10c + 20) = (int)func_00687155(local_14d);
+            /* What to do when the texture is still missing has been left empty. */
+            if (!*(int *)((char *)local_10c + 20)) {
+            }
         }
     }
     ((Com23_2 *)local_8g)->m23(1, (int)local_14d->f7C);

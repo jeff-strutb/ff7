@@ -886,7 +886,123 @@ void func_005E2366(int arg0, S_005E2366_C *arg1)
     }
 }
 
-/* @todo 0x005E23D0 ff7 func_005E23D0: add dword ptr [ebp - 0xf4], 2 */
+#pragma intrinsic(strcmp, strlen)
+
+/* One entry of a table of file names. */
+struct FileNameEntry {
+    /* 0x00 */ char *prefix;
+    /* 0x04 */ int first_index;
+    /* 0x08 */ int digit_count;
+    /* 0x0C */ int digit_pos;
+    /* 0x10 */ int count;
+    /* 0x14 */ int match_whole;
+};
+
+/* WHAT IT DOES: Turns the name of a battle file into the short name of four letters and a terminator.
+ * HOW: Finds the entry of the table whose name starts with the same four bytes, comparing the whole name
+ *      without its extension where the entry asks for it. The digits of the name are added to the first
+ *      number of the entry. The letters behind the dot give a second number, for T, P and W together with
+ *      two digits. Both numbers are written as two letters each, in base 26. An extension that is not known
+ *      is reported. The running numbers of the table are filled in the first time.
+ * Entry: the number of entries, the table, the name, the buffer for the result. Exit: the buffer is
+ *      written, or left alone when no entry fits. */
+/* @implements 0x005E23D0 ff7 func_005E23D0 */
+void func_005E23D0(int arg0, int arg1, int arg2, int arg3)
+{
+    char path[200];
+    int matched;
+    int count;
+    int number;
+    int extension;
+    int figure;
+    int place;
+    int entry_index;
+    int len;
+    int pos;
+
+    if (!((FileNameEntry *)arg1)[1].first_index) {
+        func_005E2366(arg0, (S_005E2366_C *)arg1);
+    }
+    matched = 0;
+    for (count = 0; count < arg0; count++) {
+        if (*(int *)((FileNameEntry *)arg1)->prefix == *(int *)arg2) {
+            if (((FileNameEntry *)arg1)->match_whole) {
+                func_0067E201((S_00428FFC_mC *)arg2, (s8 *)path);
+                if (!strcmp(((FileNameEntry *)arg1)->prefix, path)) {
+                    matched = 1;
+                    break;
+                }
+            } else {
+                matched = 1;
+                break;
+            }
+        }
+        arg1 += sizeof(FileNameEntry);
+    }
+    if (matched) {
+        entry_index = ((FileNameEntry *)arg1)->first_index;
+        if (((FileNameEntry *)arg1)->digit_count > 0) {
+            number = 0;
+            for (count = 0; count < ((FileNameEntry *)arg1)->digit_count; count++) {
+                figure = ((char *)arg2)[((FileNameEntry *)arg1)->digit_pos + ((FileNameEntry *)arg1)->digit_count - (count + 1)] - '0';
+                if (!count) {
+                    number = figure;
+                    place = 10;
+                } else {
+                    number += figure * place;
+                    place *= 10;
+                }
+            }
+            entry_index += number;
+        }
+        extension = 0;
+        pos = 0;
+        len = strlen((char *)arg2);
+        if (len > 0) {
+            for (pos = len - 1; pos >= 0; pos--) {
+                if (((char *)arg2)[pos] == '.') {
+                    break;
+                }
+            }
+        }
+        switch (((char *)arg2)[pos + 1]) {
+        case 'D':
+            extension = 0;
+            break;
+        case 'B':
+            extension = 1;
+            break;
+        case 'T':
+            extension = 2;
+            extension += (((char *)arg2)[pos + 2] - '0') * 10;
+            extension += ((char *)arg2)[pos + 3] - '0';
+            break;
+        case 'P':
+            extension = 12;
+            extension += (((char *)arg2)[pos + 2] - '0') * 10;
+            extension += ((char *)arg2)[pos + 3] - '0';
+            break;
+        case 'W':
+            extension = 62;
+            extension += (((char *)arg2)[pos + 2] - '0') * 10;
+            extension += ((char *)arg2)[pos + 3] - '0';
+            break;
+        case 'A':
+            extension = 78;
+            break;
+        default:
+            sprintf(path, "ERROR: EXTENSION NOT SUPPORTED %s \n", arg2);
+            func_006648F0(path);
+        }
+        ((char *)arg3)[0] = entry_index / 26 + 'A';
+        ((char *)arg3)[1] = entry_index % 26 + 'A';
+        ((char *)arg3)[2] = extension / 26 + 'A';
+        ((char *)arg3)[3] = extension % 26 + 'A';
+        ((char *)arg3)[4] = 0;
+    }
+}
+
+#pragma function(strcmp, strlen)
 
 /* @draft 0x005E2878 ff7 func_005E2878 */
 void func_005E2878(int arg0, int arg1)

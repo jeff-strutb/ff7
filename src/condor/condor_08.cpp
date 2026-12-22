@@ -203,89 +203,46 @@ s16 func_00603681(void)
     return 0;
 }
 
-/* @draft 0x006036FB ff7 func_006036FB */
-#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+/* WHAT IT DOES: Sets up the units that are on the field at the start of the fort battle.
+ * HOW: Two bits of D_00C6452C choose one of four orders of unit kinds, their number and the value of
+ *      D_00C66378. Clears the battle's counters, places the first unit in slot 52, and then the others
+ *      in the slots after it. Slots 66, 65 and 64 get kinds 17, 18 and 19 at fixed places.
+ * Entry: none.
+ * Exit: 0, or 1 when func_00607093 gives 1 for the first unit. */
+/* @implements 0x006036FB ff7 func_006036FB */
 s16 func_006036FB(void)
 {
+    u8 local_10o[11] = {1, 2, 3, 4, 12, 13, 5, 7};
+    u8 local_1Cd[11] = {1, 2, 3, 4, 12, 13, 5, 7, 8};
+    u8 local_28b[11] = {1, 2, 3, 4, 12, 13, 5, 6, 7};
+    u8 local_38f[11] = {1, 2, 3, 4, 12, 13, 5, 6, 7, 8};
     s16 local_50i[2];
     s16 local_4Cm;
     s16 local_48g;
     u16 local_44h;
     s16 local_40i;
     s16 local_3Ci;
-    u8 local_38f[4];
-    u8 local_34[4];
-    u8 local_30e[4];
     u8 *local_2Ch;
-    u8 local_28b[4];
-    u8 local_24c[4];
-    u8 local_20p[4];
-    u8 local_1Cd[4];
-    u8 local_18a[4];
-    u8 local_14n[4];
-    u8 local_10o[4];
-    u8 local_Ck[4];
-    int local_8i[1];
     S_00607093_8 *local_4i;
 
-    local_10o[0] = 1;
-    local_10o[1] = 2;
-    local_10o[2] = 3;
-    local_10o[3] = 4;
-    local_Ck[0] = 12;
-    local_Ck[1] = 13;
-    local_Ck[2] = 5;
-    local_Ck[3] = 7;
-    memset((char *)(int)local_8i, 0, 3);
-    local_1Cd[0] = 1;
-    local_1Cd[1] = 2;
-    local_1Cd[2] = 3;
-    local_1Cd[3] = 4;
-    local_18a[0] = 12;
-    local_18a[1] = 13;
-    local_18a[2] = 5;
-    local_18a[3] = 7;
-    local_14n[0] = 8;
-    memset((char *)(int)(char *)((char *)local_14n + 1), 0, 2);
-    local_28b[0] = 1;
-    local_28b[1] = 2;
-    local_28b[2] = 3;
-    local_28b[3] = 4;
-    local_24c[0] = 12;
-    local_24c[1] = 13;
-    local_24c[2] = 5;
-    local_24c[3] = 6;
-    local_20p[0] = 7;
-    memset((char *)(int)(char *)((char *)local_20p + 1), 0, 2);
-    local_38f[0] = 1;
-    local_38f[1] = 2;
-    local_38f[2] = 3;
-    local_38f[3] = 4;
-    local_34[0] = 12;
-    local_34[1] = 13;
-    local_34[2] = 5;
-    local_34[3] = 6;
-    local_30e[0] = 7;
-    local_30e[1] = 8;
-    memset((char *)(int)(char *)((char *)local_30e + 2), 0, 1);
     switch (D_00C6452C & 3) {
     case 0:
-        local_2Ch = (u8 *)(int)local_10o;
+        local_2Ch = local_10o;
         D_00C66914 = 8;
         D_00C66378 = 512;
         break;
     case 1:
-        local_2Ch = (u8 *)(int)local_1Cd;
+        local_2Ch = local_1Cd;
         D_00C66914 = 9;
         D_00C66378 = 455;
         break;
     case 2:
-        local_2Ch = (u8 *)(int)local_28b;
+        local_2Ch = local_28b;
         D_00C66914 = 9;
         D_00C66378 = 455;
         break;
     default:
-        local_2Ch = (u8 *)(int)local_38f;
+        local_2Ch = local_38f;
         D_00C66914 = 10;
         D_00C66378 = 409;
     }
@@ -424,7 +381,6 @@ s16 func_006036FB(void)
     D_00C53C90 = 7;
     return 0;
 }
-#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x00603ED7 ff7 func_00603ED7 */
 void func_00603ED7(S_00607093_8 *arg0, s16 arg1)

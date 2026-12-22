@@ -364,7 +364,15 @@ s8 func_0067507D(int arg0)
     return local_4i;
 }
 
-/* @draft 0x006750F2 ff7 func_006750F2 */
+/* WHAT IT DOES: Finds a file in one of the opened archives and gives the place of its data.
+ * HOW: Splits the path. The first two letters of the file name pick a row of the lookup table,
+ * which says where in the list of contents to look and how many entries to compare. An entry
+ * with no directory number is taken at once. Otherwise the directory of the path, or the
+ * current one if the path has none, is compared with the list of directories that share this
+ * file name.
+ * Entry: path of the file, number of the archive (0 to 17).
+ * Exit: returns the offset from the list of contents, or 0 if the file is not there. */
+/* @implements 0x006750F2 ff7 func_006750F2 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 S_00428FFC_mC *func_006750F2(char *arg0, int arg1)
 {
@@ -396,7 +404,7 @@ S_00428FFC_mC *func_006750F2(char *arg0, int arg1)
     strcpy((char *)(int)local_14, (char *)(int)local_428c);
     strcat((char *)(int)local_14, (char *)(int)local_328e);
     local_14[strlen((char *)(int)local_14)] = 0;
-    local_11Ch[0] = func_0067507D(local_14[0]) - 97;
+    local_11Ch[0] = ((s8 (*)(u8))func_0067507D)(local_14[0]) - 97;
     if (*(s8 *)((char *)local_14 + 1) == 46) {
         local_220f = 0;
     } else {
@@ -420,7 +428,7 @@ S_00428FFC_mC *func_006750F2(char *arg0, int arg1)
                 _splitpath((int)local_21Cf, (int)&local_530c, (int)local_528a, (int)local_428c, (int)local_328e);
             }
             if (local_528a[0] == 92 || local_528a[0] == 47) {
-                strncpy((int)local_118a, (int)(char *)((char *)local_528a + 1), strlen((char *)(int)local_528a));
+                strncpy((int)local_118a, (int)(char *)((char *)local_528a + 1), strlen((char *)(int)local_528a) - 1);
                 *(u8 *)((char *)local_11Ch + strlen((char *)(int)local_528a) + 3) = 0;
             } else {
                 strcpy((char *)(int)local_118a, (char *)(int)local_528a);

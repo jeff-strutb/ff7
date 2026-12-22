@@ -1,6 +1,12 @@
 #include "game.h"
 
-/* @draft 0x005DD670 ff7 func_005DD670 */
+/* WHAT IT DOES: Sorts the magic list of a party member into the order chosen in the settings.
+ * HOW: Copies the 56 entries, notes the place of each spell and empties the list. The fixed order of the
+ *      spells is spread over four groups according to the setting. Every row of three with at least one
+ *      known spell is then written back, with empty places left where a spell is missing. Two entries have
+ *      one of their bytes cleared afterwards.
+ * Entry: index of the party slot. Exit: nothing; the list of that slot is changed. */
+/* @implements 0x005DD670 ff7 func_005DD670 */
 void func_005DD670(int arg0)
 {
     int local_2BCg;
@@ -62,8 +68,7 @@ void func_005DD670(int arg0)
             if ((*local_2B4b & local_2B4b[1] & local_2B4b[2]) != 255) {
                 for (local_2B8e = 0; local_2B8e < 3; local_2B8e++) {
                     if (local_2B4b[local_2B8e] != 255) {
-                        *(int *)((char *)local_A8h + local_4i * 8) = *(int *)((char *)&local_2A0 + local_E0j[local_2B4b[local_2B8e]] * 8);
-                        local_A8h[local_4i].f04 = *(int *)((char *)local_29Cf + local_E0j[local_2B4b[local_2B8e]] * 8);
+                        ((Block8 *)local_A8h)[local_4i] = ((Block8 *)&local_2A0)[local_E0j[local_2B4b[local_2B8e]]];
                     }
                     local_4i++;
                 }

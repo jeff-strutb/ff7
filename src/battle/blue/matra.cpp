@@ -234,7 +234,14 @@ void func_0056AB08(void)
     }
 }
 
-/* @draft 0x0056B0EC ff7 func_0056B0EC */
+/* WHAT IT DOES: Flies one missile of the matra effect and draws its trail.
+ * HOW: A state machine in the missile record: start, climb along a side vector, home in on the
+ *      target with a sine swing, start the explosion, let the trail run out, end. The last six
+ *      places are kept in a ring at +0x78 with a used mark in the fourth word, and the trail is
+ *      drawn from one place to the next.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0056B0EC ff7 func_0056B0EC */
 void func_0056B0EC(void)
 {
     int local_94h[8];
@@ -366,8 +373,7 @@ void func_0056B0EC(void)
     if (local_68h) {
         local_48a = local_24n->f70;
         local_58f = local_24n->f74;
-        *(int *)((char *)local_24n + local_48a * 8 + 120) = *(int *)local_34p;
-        *(int *)((char *)local_24n + local_48a * 8 + 124) = *(int *)&local_30a;
+        ((Block8 *)local_24n)[local_48a + 15] = *(Block8 *)local_34p;
         *(s16 *)((char *)local_24n + local_48a * 8 + 126) = 1;
         local_48a++;
         if (local_48a >= 6) {

@@ -1,5 +1,61 @@
-/* @flags /Od /Ob1 */
+/* @flags /Od /Ob1 /GX */
 #include "game.h"
+
+/* The parts of the motorcycle game that are made at its start and thrown away at its end. */
+struct C_00651A4F {
+    char _00[24];
+
+    C_00651A4F();
+    ~C_00651A4F();
+};
+
+struct C_00659E70 {
+    char _00[192];
+
+    C_00659E70();
+};
+
+struct C_00659A20 {
+    char _00[8];
+
+    C_00659A20();
+    ~C_00659A20();
+};
+
+struct C_0065977D {
+    char _00[51324];
+
+    C_0065977D();
+};
+
+struct C_006590B0 {
+    char _00[24];
+
+    C_006590B0();
+};
+
+struct C_0065825E {
+    char _00[120];
+
+    C_0065825E();
+    ~C_0065825E();
+};
+
+struct C_00656C73 {
+    char _00[284];
+
+    C_00656C73();
+    ~C_00656C73();
+};
+
+/* One part of a colour, cut off at full. */
+inline u8 ColourPart(float v)
+{
+    if (v >= 255.0f) {
+        return 255;
+    }
+    return (int)v;
+}
 
 /* @draft 0x0064FF90 ff7 func_0064FF90 */
 void func_0064FF90(void)
@@ -92,26 +148,71 @@ void func_0064FFD9(void)
     D_00D7700C = 0;
 }
 
-/* @todo 0x0065023D ff7 func_0065023D: segment register */
+/* WHAT IT DOES: Starts the motorcycle game.
+ * HOW: Opens the archive high-us.lgp, reads aaaa.adr and baaa.bin, makes the parts of the game one after
+ *      the other and runs the set-up functions. If a constructor throws, the memory it was to fill is freed by
+ *      code the compiler adds.
+ * Entry: nothing
+ * Exit: returns 1, or 0 when a file or a part is missing; D_00D76FE4 = 1 on success */
+/* @draft 0x0065023D ff7 func_0065023D */
+int func_0065023D(void)
+{
+    S_0040AA70_m8 *local_18f;
+    int local_14c;
+    int local_10l;
 
-/* @draft 0x006505A5 ff7 func_006505A5 */
+    D_00D76FE4 = 0;
+    local_18f = func_00675C8B();
+    func_00661426(1);
+    func_00673C5A(D_00D76FD8);
+    D_00D76F54 = (s8 *)func_00407720();
+    if (D_008FF2B8 && !func_00674C31("high-us.lgp", 8)) {
+        return 0;
+    }
+    if (!((Object *)&D_00D76F58)->func_00651F53((S_00428FFC_mC *)"aaaa.adr", (S_00428FFC_mC *)"baaa.bin")) {
+        return 0;
+    }
+    D_00D76F50 = (S_006505A5_m44 *)new C_00651A4F;
+    func_0064FFD9();
+    D_00D7EAC8 = (S_00650C1E_mC *)new C_00659E70;
+    if (!D_00D7EAC8) {
+        return 0;
+    }
+    D_00D7EAC0 = (int)new C_00659A20;
+    if (!D_00D7EAC0) {
+        return 0;
+    }
+    ((Object *)D_00D7EAC0)->func_00659B72();
+    D_00D7EABC = (S_006592CD_8 *)new C_0065977D;
+    D_00D7EAB8 = (S_00650C1E_m18 *)new C_006590B0;
+    ((Object *)D_00D7EAB8)->func_006590F8();
+    D_00D7EAB4 = (S_00650C1E_m40 *)new C_0065825E;
+    D_00D7EAB0 = (S_006505A5_m38 *)new C_00656C73;
+    if (!D_00D7EAB0) {
+        return 0;
+    }
+    local_10l = ((int (*)(S_0040AA70_m8 *))func_0065281F)(func_00675C8B());
+    func_00652140();
+    func_0065E735(24, 240, 640, 240, 0, 0);
+    func_00651B90();
+    for (local_14c = 9; local_14c >= 0; local_14c--) {
+        func_0073BEB3(D_008FF290[local_14c], 0);
+    }
+    func_00651678();
+    func_006516CC(179, 4, 0);
+    func_006516CC(299, 3, 0);
+    D_00D76FE4 = 1;
+    return 1;
+}
+
+/* WHAT IT DOES: Ends the motorcycle game.
+ * HOW: Writes the results into the save data (the best score, or the state of the actors), then frees the
+ *      parts of the game and closes the archive.
+ * Entry: nothing
+ * Exit: nothing */
+/* @implements 0x006505A5 ff7 func_006505A5 */
 void func_006505A5(void)
 {
-    S_006505A5_m44 *local_44i;
-    int local_40k;
-    S_00650C1E_m40 *local_3Ck;
-    S_006505A5_m38 *local_38h;
-    S_006505A5_m44 *local_34f;
-    S_006505A5_m44 *local_30g;
-    int local_2Cg;
-    int local_28e;
-    S_006592CD_8 *local_24b;
-    S_00650C1E_m18 *local_20c;
-    S_00650C1E_m40 *local_1Cc;
-    S_00650C1E_m40 *local_18a;
-    S_006505A5_m38 *local_14n;
-    S_006505A5_m38 *local_10o;
-    S_00650C1E_mC *local_Ck;
     int local_8i;
     int local_4i;
 
@@ -155,56 +256,13 @@ void func_006505A5(void)
         local_8i++;
     }
     func_00652B37();
-    local_Ck = D_00D7EAC8;
-    func_0065E70A((int)local_Ck);
-    local_14n = D_00D7EAB0;
-    local_10o = local_14n;
-    if (local_10o) {
-        ((Object *)local_10o)->func_00656E52();
-        if (1 & 1) {
-            func_0065E70A((int)local_10o);
-        }
-        local_38h = local_10o;
-    } else {
-        local_38h = 0;
-    }
-    local_1Cc = D_00D7EAB4;
-    local_18a = local_1Cc;
-    if (local_18a) {
-        ((Object *)local_18a)->func_006583AE();
-        if (1 & 1) {
-            func_0065E70A((int)local_18a);
-        }
-        local_3Ck = local_18a;
-    } else {
-        local_3Ck = 0;
-    }
-    local_20c = D_00D7EAB8;
-    func_0065E70A((int)local_20c);
-    local_24b = D_00D7EABC;
-    func_0065E70A((int)local_24b);
-    local_2Cg = D_00D7EAC0;
-    local_28e = local_2Cg;
-    if (local_28e) {
-        ((Object *)local_28e)->func_00659AC7();
-        if (1 & 1) {
-            func_0065E70A(local_28e);
-        }
-        local_40k = local_28e;
-    } else {
-        local_40k = 0;
-    }
-    local_34f = D_00D76F50;
-    local_30g = local_34f;
-    if (local_30g) {
-        ((Object *)local_30g)->func_00651AE2();
-        if (1 & 1) {
-            func_0065E70A((int)local_30g);
-        }
-        local_44i = local_30g;
-    } else {
-        local_44i = 0;
-    }
+    delete (C_00659E70 *)D_00D7EAC8;
+    delete (C_00656C73 *)D_00D7EAB0;
+    delete (C_0065825E *)D_00D7EAB4;
+    delete (C_006590B0 *)D_00D7EAB8;
+    delete (C_0065977D *)D_00D7EABC;
+    delete (C_00659A20 *)D_00D7EAC0;
+    delete (C_00651A4F *)D_00D76F50;
     ((Object *)&D_00D76F58)->func_00652039();
     if (D_008FF2B8) {
         func_0067563D(8);
@@ -610,41 +668,22 @@ void func_0065152D(S_006612A9_C *arg0)
     D_00D76F50->f14 = arg0;
 }
 
-/* @draft 0x0065153D ff7 func_0065153D */
+/* WHAT IT DOES: Darkens a colour with its depth.
+ * HOW: Func_006514FB gives the depth and func_006514A3 the factor for it, 1 near and 0 far; each part of
+ *      the colour is multiplied by it and cut off at 255.
+ * Entry: arg0 = the colour; arg1 = the place; arg2 = where the result goes
+ * Exit: arg2 holds the three parts */
+/* @implements 0x0065153D ff7 func_0065153D */
 void func_0065153D(S_0065153D_8 *arg0, S_006514FB_C *arg1, S_0065153D_10 *arg2)
 {
-    u8 local_20k;
-    float local_1Cl;
-    u8 local_18g;
-    float local_14e;
-    u8 local_10c;
-    float local_Ch;
     float local_8g;
     float local_4i;
 
     local_8g = func_006514FB(D_00D76F50->f14, arg1);
     local_4i = ((float (*)(int))func_006514A3)(*(int *)&local_8g);
-    local_Ch = (float)arg0->f02 * local_4i;
-    if (local_Ch >= 255.0f) {
-        local_10c = 255;
-    } else {
-        local_10c = (int)local_Ch;
-    }
-    arg2->f02 = local_10c;
-    local_14e = (float)arg0->f01 * local_4i;
-    if (local_14e >= 255.0f) {
-        local_18g = 255;
-    } else {
-        local_18g = (int)local_14e;
-    }
-    arg2->f01 = local_18g;
-    local_1Cl = (float)arg0->f00 * local_4i;
-    if (local_1Cl >= 255.0f) {
-        local_20k = 255;
-    } else {
-        local_20k = (int)local_1Cl;
-    }
-    arg2->f00 = local_20k;
+    arg2->f02 = ColourPart((float)arg0->f02 * local_4i);
+    arg2->f01 = ColourPart((float)arg0->f01 * local_4i);
+    arg2->f00 = ColourPart((float)arg0->f00 * local_4i);
 }
 
 /* @draft 0x0065161E ff7 func_0065161E */
@@ -826,16 +865,30 @@ void func_00651B43(int arg0, int arg1)
     local_CCp = 0;
 }
 
-/* @todo 0x007AB450 ff7 func_007AB450: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB450 ff7 by func_0065023D */
 
-/* @todo 0x007AB45B ff7 func_007AB45B: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB45B ff7 by func_0065023D */
 
-/* @todo 0x007AB466 ff7 func_007AB466: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB466 ff7 by func_0065023D */
 
-/* @todo 0x007AB471 ff7 func_007AB471: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB471 ff7 by func_0065023D */
 
-/* @todo 0x007AB47C ff7 func_007AB47C: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB47C ff7 by func_0065023D */
 
-/* @todo 0x007AB487 ff7 func_007AB487: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB487 ff7 by func_0065023D */
 
-/* @todo 0x007AB492 ff7 func_007AB492: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB492 ff7 by func_0065023D */

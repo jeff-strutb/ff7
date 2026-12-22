@@ -31,23 +31,16 @@ S_00659E70_m90 *Object::func_00659E70(void)
     return (S_00659E70_m90 *)this;
 }
 
-/* @draft 0x0065A033 ff7 Object::func_0065A033 */
+/* WHAT IT DOES: Puts the camera back to its start.
+ * HOW: Finds blocks 32 and 33 of the game file, takes camera kind 7, 6 or 1 from the low bits of D_00D76FE0
+ *      and clears the places.
+ * Entry: this = the camera
+ * Exit: nothing */
+/* @implements 0x0065A033 ff7 Object::func_0065A033 */
 void Object::func_0065A033(void)
 {
-    int unused_10c;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
-
-    local_4i = Entry_00D76F64(32);
-    if (local_4i >= D_00D76F5C) {
-        local_8e = 0;
-    } else {
-        local_8e = D_00D76F58 + local_4i;
-    }
-    ((S_0065A033_m14 *)this)->f58 = local_8e;
-    local_Cd = Entry_00D76F64(33);
-    ((S_0065A033_m14 *)this)->f5C = local_Cd >= D_00D76F5C ? 0 : D_00D76F58 + local_Cd;
+    ((S_0065A033_m14 *)this)->f58 = Block_00D76F64(32);
+    ((S_0065A033_m14 *)this)->f5C = Block_00D76F64(33);
     if (D_00D76FE0 & 1) {
         ((S_0065A033_m14 *)this)->f04 = 7;
     } else if (D_00D76FE0 & 2) {
@@ -154,7 +147,14 @@ void Object::func_0065A2A8(void)
     }
 }
 
-/* @draft 0x0065A3EC ff7 Object::func_0065A3EC */
+/* WHAT IT DOES: Moves the camera, and sets how loud and from which side the others are heard.
+ * HOW: For each of the actors on the road it works out the way to the camera and its length. Entry 0 and
+ *      the nearest of the others set volume and side of their sounds. Then the place and the target of the
+ *      camera are set by its kind, the camera is lifted when an actor is close, and the angles come from the
+ *      line between the two points.
+ * Entry: this = the camera; arg0 = the place along the road
+ * Exit: the camera and the matrices made from it are set */
+/* @implements 0x0065A3EC ff7 Object::func_0065A3EC */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void Object::func_0065A3EC(int arg0)
 {
@@ -166,56 +166,27 @@ void Object::func_0065A3EC(int arg0)
     int local_3FCo;
     int local_3F8l;
     int local_3F4m[78];
-    s16 local_2BCf[2];
     S_0065A3EC_m2B4 *local_2B4p;
     int local_2B0a[20];
-    s16 local_260i[2];
     int local_258e[8];
     int local_238[2];
     int local_230f[78];
     int local_F8;
     int local_F4l;
-    int local_F0i;
-    int local_ECl;
-    int local_E8j;
-    int local_E4j;
-    s16 local_E0j[2];
     S_005D2B8F_C *local_D8g;
-    s16 local_D4[2];
-    int local_CCl[20];
     int local_7Cp[8];
-    int local_5Cp;
-    int local_58n;
-    int local_54n;
-    int local_50n;
-    s16 local_4Cn[2];
     int local_44l;
     int local_40m[8];
     int local_20m[8];
+    s16 local_2BCf[4] = {0, 0, 0};
+    int local_F0i[4] = {0, 0, 0};
+    int local_5Cp[4] = {0, 0, 0};
+    s16 local_D4[4] = {0, 0, 0};
+    s16 local_E0j[4] = {0, 0, 0};
+    s16 local_260i[4] = {0, 0, 0};
+    s16 local_4Cn[4] = {0, 0, 0};
+    int local_CCl[20];
 
-    local_2BCf[0] = 0;
-    local_2BCf[1] = 0;
-    s16 local_2B8p[2] = {0};
-    local_F0i = 0;
-    local_ECl = 0;
-    local_E8j = 0;
-    memset((char *)(int)&local_E4j, 0, 4);
-    local_5Cp = 0;
-    local_58n = 0;
-    local_54n = 0;
-    memset((char *)(int)&local_50n, 0, 4);
-    local_D4[0] = 0;
-    local_D4[1] = 0;
-    s16 local_D0i[2] = {0};
-    local_E0j[0] = 0;
-    local_E0j[1] = 0;
-    s16 local_DC[2] = {0};
-    local_260i[0] = 0;
-    local_260i[1] = 0;
-    s16 local_25C[2] = {0};
-    local_4Cn[0] = 0;
-    local_4Cn[1] = 0;
-    s16 local_48[2] = {0};
     local_2B4p = 0;
     local_D8g = 0;
     local_F4l = 0;
@@ -321,12 +292,12 @@ void Object::func_0065A3EC(int arg0)
     case 1:
         local_260i[0] = -(local_2B4p->f18 >> 9) * 4 / 3;
         local_260i[1] = 85;
-        local_25C[0] = local_2B4p->f20 >> 9;
+        local_260i[2] = local_2B4p->f20 >> 9;
         local_4Cn[0] = local_2B4p->f18 >> 8;
         local_4Cn[1] = 120;
-        local_48[0] = local_2B4p->f20 >> 8;
-        ((Object *)D_00D7EAB0)->func_00657ABB(arg0 + local_25C[0], local_260i[0], (S_006523B4_m20 *)((int)this + 24), (S_00657ABB_14 *)(int)local_E0j);
-        ((Object *)D_00D7EAB0)->func_0065792F(arg0 + local_48[0], local_4Cn[0], (S_0065792F_10 *)((int)this + 40));
+        local_4Cn[2] = local_2B4p->f20 >> 8;
+        ((Object *)D_00D7EAB0)->func_00657ABB(arg0 + local_260i[2], local_260i[0], (S_006523B4_m20 *)((int)this + 24), (S_00657ABB_14 *)(int)local_E0j);
+        ((Object *)D_00D7EAB0)->func_0065792F(arg0 + local_4Cn[2], local_4Cn[0], (S_0065792F_10 *)((int)this + 40));
         ((S_0065A3EC_m428 *)this)->f1C -= local_260i[1];
         ((S_0065A3EC_m428 *)this)->f2C -= local_4Cn[1];
         ((S_0065A3EC_m428 *)this)->f2C += local_F8 * 2;
@@ -335,12 +306,12 @@ void Object::func_0065A3EC(int arg0)
         this->func_0065B556(((S_0065A3EC_m428 *)this)->f70, ((S_0065A3EC_m428 *)this)->f68, (S_0065B556_10 *)((int)this + 116), 1);
         local_260i[0] = -(local_2B4p->f18 >> 9) * 4 / 3 + ((S_0065A3EC_m428 *)this)->f74;
         local_260i[1] = 85;
-        local_25C[0] = (local_2B4p->f20 >> 9) + ((S_0065A3EC_m428 *)this)->f7C;
+        local_260i[2] = (local_2B4p->f20 >> 9) + ((S_0065A3EC_m428 *)this)->f7C;
         local_4Cn[0] = local_2B4p->f18 >> 8;
         local_4Cn[1] = 120;
-        local_48[0] = local_2B4p->f20 >> 8;
-        ((Object *)D_00D7EAB0)->func_00657ABB(arg0 + local_25C[0], local_260i[0], (S_006523B4_m20 *)((int)this + 24), (S_00657ABB_14 *)(int)local_E0j);
-        ((Object *)D_00D7EAB0)->func_0065792F(arg0 + local_48[0], local_4Cn[0], (S_0065792F_10 *)((int)this + 40));
+        local_4Cn[2] = local_2B4p->f20 >> 8;
+        ((Object *)D_00D7EAB0)->func_00657ABB(arg0 + local_260i[2], local_260i[0], (S_006523B4_m20 *)((int)this + 24), (S_00657ABB_14 *)(int)local_E0j);
+        ((Object *)D_00D7EAB0)->func_0065792F(arg0 + local_4Cn[2], local_4Cn[0], (S_0065792F_10 *)((int)this + 40));
         ((S_0065A3EC_m428 *)this)->f1C -= local_260i[1];
         ((S_0065A3EC_m428 *)this)->f1C -= ((S_0065A3EC_m428 *)this)->f78;
         ((S_0065A3EC_m428 *)this)->f2C -= local_4Cn[1];
@@ -367,35 +338,35 @@ void Object::func_0065A3EC(int arg0)
         ((S_0065A3EC_m428 *)this)->f78 = ((S_0065A3EC_m428 *)this)->f4C;
         ((S_0065A3EC_m428 *)this)->f7C = ((S_0065A3EC_m428 *)this)->f50;
     }
-    local_F0i = ((S_0065A3EC_m428 *)this)->f28 - ((S_0065A3EC_m428 *)this)->f18;
-    local_ECl = ((S_0065A3EC_m428 *)this)->f2C - (((S_0065A3EC_m428 *)this)->f1C - ((S_0065A3EC_m428 *)this)->f88);
-    local_E8j = ((S_0065A3EC_m428 *)this)->f30 - ((S_0065A3EC_m428 *)this)->f20;
+    local_F0i[0] = ((S_0065A3EC_m428 *)this)->f28 - ((S_0065A3EC_m428 *)this)->f18;
+    local_F0i[1] = ((S_0065A3EC_m428 *)this)->f2C - (((S_0065A3EC_m428 *)this)->f1C - ((S_0065A3EC_m428 *)this)->f88);
+    local_F0i[2] = ((S_0065A3EC_m428 *)this)->f30 - ((S_0065A3EC_m428 *)this)->f20;
     ((S_0065A3EC_m428 *)this)->f08 = ((S_0065A3EC_m428 *)this)->f28;
     ((S_0065A3EC_m428 *)this)->f0C = ((S_0065A3EC_m428 *)this)->f2C - (((S_0065A3EC_m428 *)this)->f88 >> 1);
     ((S_0065A3EC_m428 *)this)->f10 = ((S_0065A3EC_m428 *)this)->f30;
-    if (func_0065B409(local_F0i * local_F0i + local_ECl * local_ECl + local_E8j * local_E8j) > 0x1000) {
-        func_00663370((P_00A21A58 *)(int)&local_F0i, (P_00A21A58 *)(int)&local_5Cp);
-        local_D4[0] = func_0065B3E8(local_58n, func_0065B409(local_5Cp * local_5Cp + local_54n * local_54n));
-        local_D4[1] = func_0065B3E8(local_54n, local_5Cp) - 0x400;
-        local_D0i[0] = 0;
+    if (func_0065B409(local_F0i[0] * local_F0i[0] + local_F0i[1] * local_F0i[1] + local_F0i[2] * local_F0i[2]) > 0x1000) {
+        func_00663370((P_00A21A58 *)(int)local_F0i, (P_00A21A58 *)(int)local_5Cp);
+        local_D4[0] = func_0065B3E8(local_5Cp[1], func_0065B409(local_5Cp[0] * local_5Cp[0] + local_5Cp[2] * local_5Cp[2]));
+        local_D4[1] = func_0065B3E8(local_5Cp[2], local_5Cp[0]) - 0x400;
+        local_D4[2] = 0;
     } else {
-        local_D4[0] = func_0065B3E8(local_ECl, func_0065B409(local_F0i * local_F0i + local_E8j * local_E8j));
-        local_D4[1] = func_0065B3E8(local_E8j, local_F0i) - 0x400;
-        local_D0i[0] = 0;
+        local_D4[0] = func_0065B3E8(local_F0i[1], func_0065B409(local_F0i[0] * local_F0i[0] + local_F0i[2] * local_F0i[2]));
+        local_D4[1] = func_0065B3E8(local_F0i[2], local_F0i[0]) - 0x400;
+        local_D4[2] = 0;
     }
     func_006613F9((S_006613F9_8 *)(int)local_258e);
     func_006613F9((S_006613F9_8 *)(int)local_41Co);
     func_006613F9((S_006613F9_8 *)(int)local_20m);
     func_006613F9((S_006613F9_8 *)(int)local_40m);
     func_006613F9((S_006613F9_8 *)(int)local_7Cp);
-    *(int *)((char *)local_40Co + 2) = local_F0i;
-    *(int *)((char *)local_40Co + 6) = local_ECl;
-    *(int *)((char *)local_404i + 2) = local_E8j;
-    local_2B8p[0] = local_DC[0];
-    local_424f = local_2B8p[0] ? 1 : 0;
+    *(int *)((char *)local_40Co + 2) = local_F0i[0];
+    *(int *)((char *)local_40Co + 6) = local_F0i[1];
+    *(int *)((char *)local_404i + 2) = local_F0i[2];
+    local_2BCf[2] = local_E0j[2];
+    local_424f = local_2BCf[2] ? 1 : 0;
     local_420g = D_00D7EAB8;
     local_420g->f00 = local_424f;
-    func_0065F0CA(local_2B8p[0], (S_0065EE1B_8 *)(int)local_40m);
+    func_0065F0CA(local_2BCf[2], (S_0065EE1B_8 *)(int)local_40m);
     func_0065F157((S_0065F157_8 *)(int)local_D4, (s16 *)(int)local_20m);
     func_0065F2B5((S_0065EA66_8 *)(int)local_20m, (S_0065F2B5_C *)(int)local_41Co, (S_0065EE85_8 *)(int)local_258e);
     func_0065F2B5((S_0065EA66_8 *)(int)local_20m, (S_0065F2B5_C *)(int)local_41Co, (S_0065EE85_8 *)(int)local_7Cp);
@@ -436,33 +407,22 @@ void Object::func_0065B42D(u8 arg0, int arg1, int arg2)
     ((S_0065B42D_m4 *)this)->f84 = arg2;
 }
 
-/* @draft 0x0065B486 ff7 Object::func_0065B486 */
+/* WHAT IT DOES: Starts one of the camera flights of the game file.
+ * HOW: Block 32 gives the length and block 33 the start inside block 34.
+ * Entry: this = the camera; arg0 = the number of the flight
+ * Exit: f64 = the length, f60 = the first entry */
+/* @implements 0x0065B486 ff7 Object::func_0065B486 */
 void Object::func_0065B486(s8 arg0)
 {
-    int unused_1Cg;
-    int local_18f;
-    int local_14d;
-    int local_10c;
     int *local_Ch;
     int *local_8g;
     int local_4i;
 
-    local_10c = Entry_00D76F64(32);
-    if (local_10c >= D_00D76F5C) {
-        local_Ch = 0;
-    } else {
-        local_Ch = (int *)(D_00D76F58 + local_10c);
-    }
-    local_14d = Entry_00D76F64(33);
-    if (local_14d >= D_00D76F5C) {
-        local_8g = 0;
-    } else {
-        local_8g = (int *)(D_00D76F58 + local_14d);
-    }
+    local_Ch = (int *)Block_00D76F64(32);
+    local_8g = (int *)Block_00D76F64(33);
     ((S_0065B486_m20 *)this)->f64 = local_Ch[arg0];
     local_4i = local_8g[arg0];
-    local_18f = Entry_00D76F64(34);
-    ((S_0065B486_m20 *)this)->f60 = (local_18f >= D_00D76F5C ? 0 : D_00D76F58 + local_18f) + local_4i;
+    ((S_0065B486_m20 *)this)->f60 = Block_00D76F64(34) + local_4i;
 }
 
 /* @draft 0x0065B556 ff7 Object::func_0065B556 */

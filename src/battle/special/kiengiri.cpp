@@ -110,7 +110,12 @@ void func_0055BB2E(void)
     }
 }
 
-/* @draft 0x0055BE51 ff7 func_0055BE51 */
+/* WHAT IT DOES: Draws the pictures of the effect one after another, turned by three angles.
+ * HOW: The picture is placed at f04 and turned by the angles at f0C with a size of 0x1600, then
+ *      drawn with the frame number. The slot is freed after the last picture.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0055BE51 ff7 func_0055BE51 */
 void func_0055BE51(void)
 {
     S_0055BE51_m4 *local_4i;
@@ -118,7 +123,7 @@ void func_0055BE51(void)
     local_4i = (S_0055BE51_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
     D_0089E458 = func_00688985(7, D_00B6458C);
     D_0089E45C = func_00688945(7, D_00B6458C);
-    func_0055BF2B((P_009E5084 *)((int)local_4i + 4), local_4i->f0C, local_4i->f10, 0x1600);
+    func_0055BF2B((P_009E5084 *)((int)local_4i + 4), *(Block8 *)&local_4i->f0C, 0x1600);
     D_0089E464 = local_4i->f02;
     D_00B64588 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E458, D_00BD27D8 + 112, 12, D_00B64588);
     if (!D_00DB2454 && D_0089E458) {
@@ -130,7 +135,7 @@ void func_0055BE51(void)
 }
 
 /* @draft 0x0055BF2B ff7 func_0055BF2B */
-int func_0055BF2B(P_009E5084 *arg0, int arg1, int arg2, s16 arg3)
+int func_0055BF2B(P_009E5084 *arg0, Block8 arg1, s16 arg2)
 {
     int unused_14o[4];
     int local_4i;
@@ -138,7 +143,7 @@ int func_0055BF2B(P_009E5084 *arg0, int arg1, int arg2, s16 arg3)
     func_00663133((S_00663133_8 *)D_00BEE1E0);
     func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
     func_0066298C(arg0, (P_00A21A58 *)D_00B645A2, (int *)(int)&local_4i);
-    D_00B645A0 = arg3;
+    D_00B645A0 = arg2;
     D_00B64598 = D_00B645A0;
     D_00B64590 = D_00B64598;
     func_006619F6((S_00663133_8 *)&D_00B64590, (S_005D2B8F_C *)D_00BEE1E0);

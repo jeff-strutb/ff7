@@ -224,7 +224,14 @@ S_0044246C_m50 *func_005D1B14(S_005D1B14_8 *arg0, int arg1, int arg2, S_0044246C
     return arg3;
 }
 
-/* @draft 0x005D1F6B ff7 func_005D1F6B */
+/* WHAT IT DOES: Draws one frame of a sprite animation as textured quads.
+ * HOW: Looks up the frame, clamping its number to the last one, and goes through its pieces. For each it
+ *      finds the texture set, gets a quad, and writes position, colour and texture coordinates of the four
+ *      corners, turned round where the piece asks for it. Each empty if (0) is a test the compiler left
+ *      out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: the sprite record, two values that are not read, the packet pointer. Exit: the packet pointer as
+ *      it came in. */
+/* @implements 0x005D1F6B ff7 func_005D1F6B */
 S_0044246C_m50 *func_005D1F6B(S_005D1F6B_8 *arg0, int arg1, int arg2, S_0044246C_m50 *arg3)
 {
     S_00428FFC_mC *local_90h;
@@ -378,6 +385,12 @@ S_0044246C_m50 *func_005D1F6B(S_005D1F6B_8 *arg0, int arg1, int arg2, S_0044246C
                         local_8Ck = local_8i->f0C->f14->f84;
                         local_84i = (local_24n->f0E & 0x3f) * 16;
                         local_88i = local_24n->f0E >> 6;
+                        if (0) {
+                            /* left out by the compiler */
+                        }
+                        if (0) {
+                            /* left out by the compiler */
+                        }
                         local_90h = (S_00428FFC_mC *)(local_88i - local_8Ck->fE0);
                         if ((int)local_90h < 0) {
                             local_90h = 0;
@@ -393,7 +406,14 @@ S_0044246C_m50 *func_005D1F6B(S_005D1F6B_8 *arg0, int arg1, int arg2, S_0044246C
     return arg3;
 }
 
-/* @draft 0x005D2532 ff7 func_005D2532 */
+/* WHAT IT DOES: Draws one sprite as a textured quad.
+ * HOW: Takes the texture page and the palette from the sprite record, gets a quad, and writes position,
+ *      colour and texture coordinates of its four corners. Colours of 128 and more become 255, others are
+ *      doubled. Each empty if (0) is a test the compiler left out: no code of it is left, only a gap in the
+ *      order the registers are used.
+ * Entry: the sprite record, two values that are not read, the packet pointer. Exit: the packet pointer as
+ *      it came in. */
+/* @implements 0x005D2532 ff7 func_005D2532 */
 S_0044246C_m50 *func_005D2532(S_005D2532_8 *arg0, int arg1, int arg2, S_0044246C_m50 *arg3)
 {
     S_005F42BB_m4 *local_78h;
@@ -444,6 +464,12 @@ S_0044246C_m50 *func_005D2532(S_005D2532_8 *arg0, int arg1, int arg2, S_0044246C
         }
         local_1Ca = (arg0->f0E & 0x3f) * 16;
         local_20n = arg0->f0E >> 6;
+        if (0) {
+            /* left out by the compiler */
+        }
+        if (0) {
+            /* left out by the compiler */
+        }
         local_14o = (S_00428FFC_mC *)(local_20n - (int)local_24a->fE0);
         if ((int)local_14o < 0) {
             local_14o = 0;

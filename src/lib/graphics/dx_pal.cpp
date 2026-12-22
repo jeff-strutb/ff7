@@ -1,5 +1,10 @@
 #include "game.h"
 
+/* A colour that is copied as a record. */
+struct ColorWord {
+    int word;
+};
+
 /* @draft 0x006A16C0 ff7 func_006A16C0 */
 int func_006A16C0(int arg0, S_006A1AEE_m4 *arg1)
 {
@@ -123,7 +128,17 @@ void func_006A19DA(S_006A1AEE_m4 *arg0)
     }
 }
 
-/* @draft 0x006A1AEE ff7 func_006A1AEE */
+/* WHAT IT DOES: creates a palette record with its tables.
+ * HOW: The record is cleared and gets the number of colors, of colors for each palette and of
+ *      palettes, rounded up. Three tables with an entry for each color, and at least as many as
+ *      arg1 bits can name, are always made; the colors themselves are the ones given or a new
+ *      empty table. Bit 0 of arg0 adds the colors as floats and bit 1 keeps a copy of the original
+ *      colors. The tables are then filled from the colors, and func_006A16C0 makes the palettes of
+ *      the device when the driver is number 0.
+ * Entry: arg0 the options, arg1 the bits per pixel, arg2 the colors for each palette, arg3 all the
+ *      colors, arg4 the colors or 0.
+ * Exit: the record, or 0 when something could not be made; what was made is freed then. */
+/* @implements 0x006A1AEE ff7 func_006A1AEE */
 S_00428FFC_mC *func_006A1AEE(S_00428FFC_mC *arg0, int arg1, int arg2, int arg3, int *arg4)
 {
     S_0040AA70_m8 *local_14i;
@@ -179,7 +194,7 @@ S_00428FFC_mC *func_006A1AEE(S_00428FFC_mC *arg0, int arg1, int arg2, int arg3, 
                 if (local_4i->f28) {
                     if (arg4) {
                         for (local_10d = 0; local_10d < arg3; local_10d++) {
-                            local_4i->f28[local_10d] = arg4[local_10d];
+                            ((ColorWord *)local_4i->f28)[local_10d] = ((ColorWord *)arg4)[local_10d];
                         }
                     }
                     local_Cf = 0;

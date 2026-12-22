@@ -1,5 +1,13 @@
 #include "game.h"
 
+/* A point on the screen. The effects copy it as one record. */
+#pragma pack(push, 1)
+struct ScreenXY {
+    s16 x;
+    s16 y;
+};
+#pragma pack(pop)
+
 /* @draft 0x00565E30 ff7 func_00565E30 */
 void func_00565E30(void)
 {
@@ -122,7 +130,15 @@ void func_00566110(void)
     }
 }
 
-/* @draft 0x005661F7 ff7 func_005661F7 */
+/* WHAT IT DOES: Moves the marker of the roulette from target to target and draws it.
+ * HOW: The marker steps through the list D_00B66660 with waits that are read from D_0089EC40,
+ *      until after 48 steps it stops on the chosen target. The four corners of the quad start
+ *      as one projected point and are then moved apart. The quad is drawn twice, the second
+ *      time with other texture places. After the stop the next task is started at 10 and the
+ *      slot is freed at 45.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x005661F7 ff7 func_005661F7 */
 void func_005661F7(void)
 {
     S_005661F7_m1C *local_1Ck;
@@ -161,9 +177,9 @@ void func_005661F7(void)
     func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
     func_00666D40();
     func_00662D3E((P_009E5084 *)((int)local_Cg + 48), (S_004A9F41_10 *)((int)local_Cg + 174), (P_00A21A58 *)((int)local_Cg + 4), (int *)((int)local_Cg + 12));
-    local_Cg->fBA = local_Cg->fAE;
-    local_Cg->fB6 = local_Cg->fBA;
-    local_Cg->fB2 = local_Cg->fB6;
+    *(ScreenXY *)&local_Cg->fBA = *(ScreenXY *)&local_Cg->fAE;
+    *(ScreenXY *)&local_Cg->fB6 = *(ScreenXY *)&local_Cg->fBA;
+    *(ScreenXY *)&local_Cg->fB2 = *(ScreenXY *)&local_Cg->fB6;
     func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(0, D_00B66694));
     local_4i = (S_005661F7_m4 *)func_00666D07();
     if (local_8g < 4) {

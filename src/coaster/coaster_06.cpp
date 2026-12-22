@@ -1,6 +1,13 @@
 #include "game.h"
 
-/* @draft 0x005EE9C0 ff7 func_005EE9C0 */
+/* WHAT IT DOES: Works out the two planes that bound the view on the left and on the right.
+ * HOW: Takes the four corners of the screen, 160 by 120 at depth 256, a quarter of each, and gets a
+ *      normal from the two left corners and one from the two right corners. Each plane's constant
+ *      makes a corner of its own side give 0. The value of a corner of the other side is kept as the
+ *      sign for inside, and the length of each normal is kept too.
+ * Entry: none.
+ * Exit: nothing; the globals D_00C4E9D8 to D_00C4EA0C are set. */
+/* @implements 0x005EE9C0 ff7 func_005EE9C0 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_005EE9C0(void)
 {
@@ -69,14 +76,18 @@ void func_005EE9C0(void)
     func_006635F2((P_00A21A58 *)(int)&local_40b, (P_00A21A58 *)(int)&local_30p, (S_00660C64_8 *)&D_00C4E9F0);
     D_00C4E9D8 = -(D_00C4E9E0 * (local_50c >> 2)) - D_00C4E9E4 * (local_4Cf >> 2) - D_00C4E9E8 * (local_48d >> 2);
     D_00C4E9DC = -(D_00C4E9F0 * (local_70 >> 2)) - D_00C4E9F4 * (local_6Cj >> 2) - D_00C4E9F8 * (local_68h >> 2);
-    D_00C4EA00 = D_00C4E9E8 * (local_68h >> 2) + (D_00C4E9E0 * (local_70 >> 2) + D_00C4E9E4 * (local_6Cj >> 2) + D_00C4E9D8);
-    D_00C4EA04 = D_00C4E9F8 * (local_48d >> 2) + (D_00C4E9F0 * (local_50c >> 2) + D_00C4E9F4 * (local_4Cf >> 2) + D_00C4E9DC);
+    D_00C4EA00 = D_00C4E9E0 * (local_70 >> 2) + D_00C4E9E4 * (local_6Cj >> 2) + D_00C4E9E8 * (local_68h >> 2) + D_00C4E9D8;
+    D_00C4EA04 = D_00C4E9F0 * (local_50c >> 2) + D_00C4E9F4 * (local_4Cf >> 2) + D_00C4E9F8 * (local_48d >> 2) + D_00C4E9DC;
     D_00C4EA08 = func_006631F6(D_00C4E9E0 * D_00C4E9E0 + D_00C4E9E4 * D_00C4E9E4 + D_00C4E9E8 * D_00C4E9E8);
     D_00C4EA0C = func_006631F6(D_00C4E9F0 * D_00C4E9F0 + D_00C4E9F4 * D_00C4E9F4 + D_00C4E9F8 * D_00C4E9F8);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005EEC25 ff7 func_005EEC25 */
+/* WHAT IT DOES: Tells whether a point with 32-bit coordinates lies between the two side planes.
+ * HOW: Puts the point into both plane equations and compares the signs with the inside signs.
+ * Entry: the point.
+ * Exit: 1 when it is strictly inside both planes, else 0. */
+/* @implements 0x005EEC25 ff7 func_005EEC25 */
 int func_005EEC25(S_005EEC25_8 *arg0)
 {
     int local_10i;
@@ -86,8 +97,8 @@ int func_005EEC25(S_005EEC25_8 *arg0)
 
     local_8e = 0;
     local_Cd = local_8e;
-    local_10i = D_00C4E9E8 * (arg0->f08 >> 2) + (D_00C4E9E0 * (arg0->f00 >> 2) + D_00C4E9E4 * (arg0->f04 >> 2) + D_00C4E9D8);
-    local_4i = D_00C4E9F8 * (arg0->f08 >> 2) + (D_00C4E9F0 * (arg0->f00 >> 2) + D_00C4E9F4 * (arg0->f04 >> 2) + D_00C4E9DC);
+    local_10i = D_00C4E9E0 * (arg0->f00 >> 2) + D_00C4E9E4 * (arg0->f04 >> 2) + D_00C4E9E8 * (arg0->f08 >> 2) + D_00C4E9D8;
+    local_4i = D_00C4E9F0 * (arg0->f00 >> 2) + D_00C4E9F4 * (arg0->f04 >> 2) + D_00C4E9F8 * (arg0->f08 >> 2) + D_00C4E9DC;
     if (local_10i > 0 && D_00C4EA00 > 0) {
         local_8e = 1;
     }
@@ -103,7 +114,11 @@ int func_005EEC25(S_005EEC25_8 *arg0)
     return local_8e & local_Cd;
 }
 
-/* @draft 0x005EED1E ff7 func_005EED1E */
+/* WHAT IT DOES: Tells whether a point with 16-bit coordinates lies between the two side planes.
+ * HOW: The same test as func_005EEC25, on the other kind of point.
+ * Entry: the point.
+ * Exit: 1 when it is strictly inside both planes, else 0. */
+/* @implements 0x005EED1E ff7 func_005EED1E */
 int func_005EED1E(S_005EED1E_8 *arg0)
 {
     int local_10i;
@@ -113,8 +128,8 @@ int func_005EED1E(S_005EED1E_8 *arg0)
 
     local_8e = 0;
     local_Cd = local_8e;
-    local_10i = D_00C4E9E8 * (arg0->f04 >> 2) + (D_00C4E9E0 * (arg0->f00 >> 2) + D_00C4E9E4 * (arg0->f02 >> 2) + D_00C4E9D8);
-    local_4i = D_00C4E9F8 * (arg0->f04 >> 2) + (D_00C4E9F0 * (arg0->f00 >> 2) + D_00C4E9F4 * (arg0->f02 >> 2) + D_00C4E9DC);
+    local_10i = D_00C4E9E0 * (arg0->f00 >> 2) + D_00C4E9E4 * (arg0->f02 >> 2) + D_00C4E9E8 * (arg0->f04 >> 2) + D_00C4E9D8;
+    local_4i = D_00C4E9F0 * (arg0->f00 >> 2) + D_00C4E9F4 * (arg0->f02 >> 2) + D_00C4E9F8 * (arg0->f04 >> 2) + D_00C4E9DC;
     if (local_10i > 0 && D_00C4EA00 > 0) {
         local_8e = 1;
     }
@@ -130,19 +145,32 @@ int func_005EED1E(S_005EED1E_8 *arg0)
     return local_8e & local_Cd;
 }
 
-/* @draft 0x005EEE1D ff7 func_005EEE1D */
+/* WHAT IT DOES: Gives the value of a point in the equation of the left plane.
+ * HOW: A quarter of each coordinate times the plane's normal, plus its constant.
+ * Entry: x, y and z.
+ * Exit: the value; 0 means on the plane. */
+/* @implements 0x005EEE1D ff7 func_005EEE1D */
 int func_005EEE1D(int arg0, int arg1, int arg2)
 {
-    return D_00C4E9E0 * (arg0 >> 2) + D_00C4E9E4 * (arg1 >> 2) + D_00C4E9D8 + D_00C4E9E8 * (arg2 >> 2);
+    return D_00C4E9E0 * (arg0 >> 2) + D_00C4E9E4 * (arg1 >> 2) + D_00C4E9E8 * (arg2 >> 2) + D_00C4E9D8;
 }
 
-/* @draft 0x005EEE5A ff7 func_005EEE5A */
+/* WHAT IT DOES: Gives the value of a point in the equation of the right plane.
+ * HOW: A quarter of each coordinate times the plane's normal, plus its constant.
+ * Entry: x, y and z.
+ * Exit: the value; 0 means on the plane. */
+/* @implements 0x005EEE5A ff7 func_005EEE5A */
 int func_005EEE5A(int arg0, int arg1, int arg2)
 {
-    return D_00C4E9F0 * (arg0 >> 2) + D_00C4E9F4 * (arg1 >> 2) + D_00C4E9DC + D_00C4E9F8 * (arg2 >> 2);
+    return D_00C4E9F0 * (arg0 >> 2) + D_00C4E9F4 * (arg1 >> 2) + D_00C4E9F8 * (arg2 >> 2) + D_00C4E9DC;
 }
 
-/* @draft 0x005EEE97 ff7 func_005EEE97 */
+/* WHAT IT DOES: Tells whether a point lies between the two side planes, with a margin.
+ * HOW: For each plane the point passes when it is inside or on it. If not, it passes when its value,
+ *      divided by the length of the plane's normal, is below the margin.
+ * Entry: the point, and the margin.
+ * Exit: 1 when both planes pass, else 0. */
+/* @implements 0x005EEE97 ff7 func_005EEE97 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_005EEE97(S_005EEE97_8 *arg0, s16 arg1)
 {
@@ -154,7 +182,7 @@ int func_005EEE97(S_005EEE97_8 *arg0, s16 arg1)
 
     local_14i = 0;
     local_Cf = 0;
-    local_10d = D_00C4E9E8 * (arg0->f08 >> 2) + (D_00C4E9E0 * (arg0->f00 >> 2) + D_00C4E9E4 * (arg0->f04 >> 2) + D_00C4E9D8);
+    local_10d = D_00C4E9E0 * (arg0->f00 >> 2) + D_00C4E9E4 * (arg0->f04 >> 2) + D_00C4E9E8 * (arg0->f08 >> 2) + D_00C4E9D8;
     if (D_00C4EA00 > 0 && local_10d >= 0) {
         local_14i = 1;
     }
@@ -167,7 +195,7 @@ int func_005EEE97(S_005EEE97_8 *arg0, s16 arg1)
             local_14i = 1;
         }
     }
-    local_8f = D_00C4E9F8 * (arg0->f08 >> 2) + (D_00C4E9F0 * (arg0->f00 >> 2) + D_00C4E9F4 * (arg0->f04 >> 2) + D_00C4E9DC);
+    local_8f = D_00C4E9F0 * (arg0->f00 >> 2) + D_00C4E9F4 * (arg0->f04 >> 2) + D_00C4E9F8 * (arg0->f08 >> 2) + D_00C4E9DC;
     if (D_00C4EA04 > 0 && local_8f >= 0) {
         local_Cf = 1;
     }
@@ -184,7 +212,12 @@ int func_005EEE97(S_005EEE97_8 *arg0, s16 arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005EEFE1 ff7 func_005EEFE1 */
+/* WHAT IT DOES: Tells whether a point lies on the inner side of the left plane, with a margin.
+ * HOW: It passes when it is inside or on the plane, or when its value, divided by the length of the
+ *      plane's normal, is below the margin.
+ * Entry: x, y and z of the point, and the margin.
+ * Exit: 1 when it passes, else 0. */
+/* @implements 0x005EEFE1 ff7 func_005EEFE1 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_005EEFE1(int arg0, int arg1, int arg2, s16 arg3)
 {
@@ -193,7 +226,7 @@ int func_005EEFE1(int arg0, int arg1, int arg2, s16 arg3)
     int local_4i;
 
     local_Cb = 0;
-    local_4i = D_00C4E9E8 * (arg2 >> 2) + (D_00C4E9E0 * (arg0 >> 2) + D_00C4E9E4 * (arg1 >> 2) + D_00C4E9D8);
+    local_4i = D_00C4E9E0 * (arg0 >> 2) + D_00C4E9E4 * (arg1 >> 2) + D_00C4E9E8 * (arg2 >> 2) + D_00C4E9D8;
     if (D_00C4EA00 > 0 && local_4i >= 0) {
         local_Cb = 1;
     }
@@ -210,7 +243,12 @@ int func_005EEFE1(int arg0, int arg1, int arg2, s16 arg3)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005EF084 ff7 func_005EF084 */
+/* WHAT IT DOES: Tells whether a point lies on the inner side of the right plane, with a margin.
+ * HOW: It passes when it is inside or on the plane, or when its value, divided by the length of the
+ *      plane's normal, is below the margin.
+ * Entry: x, y and z of the point, and the margin.
+ * Exit: 1 when it passes, else 0. */
+/* @implements 0x005EF084 ff7 func_005EF084 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_005EF084(int arg0, int arg1, int arg2, s16 arg3)
 {
@@ -219,7 +257,7 @@ int func_005EF084(int arg0, int arg1, int arg2, s16 arg3)
     int local_4i;
 
     local_Cb = 0;
-    local_4i = D_00C4E9F8 * (arg2 >> 2) + (D_00C4E9F0 * (arg0 >> 2) + D_00C4E9F4 * (arg1 >> 2) + D_00C4E9DC);
+    local_4i = D_00C4E9F0 * (arg0 >> 2) + D_00C4E9F4 * (arg1 >> 2) + D_00C4E9F8 * (arg2 >> 2) + D_00C4E9DC;
     if (D_00C4EA04 > 0 && local_4i >= 0) {
         local_Cb = 1;
     }

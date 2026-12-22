@@ -1,5 +1,29 @@
 #include "game.h"
 
+#pragma pack(push, 1)
+/* One command of a character's battle command window. */
+struct MenuCommand {
+    /* 0x00 */ u8 id;
+    /* 0x01 */ u8 unk01[5];
+};
+
+/* One magic, summon or enemy skill entry of a character. */
+struct MenuAbility {
+    /* 0x00 */ u8 id;
+    /* 0x01 */ u8 unk01[7];
+};
+
+/* What a character can do in battle, one record of 0x440 bytes for each member of the party.
+ * The abilities are one list: magic from 0, summons from 56, enemy skills from 72. */
+struct MateriaMenuCharacter {
+    /* 0x000 */ u8 unk000[0x4C];
+    /* 0x04C */ MenuCommand commands[16];
+    /* 0x0AC */ u8 unk0AC[0x5C];
+    /* 0x108 */ MenuAbility abilities[96];
+    /* 0x408 */ u8 unk408[0x38];
+};
+#pragma pack(pop)
+
 /* @draft 0x006FE830 ff7 func_006FE830 */
 void func_006FE830(void)
 {
@@ -465,15 +489,20 @@ void func_00700076(void)
     D_00DB245C = 1;
 }
 
-/* @draft 0x00700198 ff7 func_00700198 */
+/* WHAT IT DOES: Draws the cursors of the materia menu and the texts that belong to them, on the 640 by
+ *      480 screen.
+ * HOW: One case for each step in D_00912660. The steps that show commands, magic, summons and enemy
+ *      skills also draw the text for the entry under the cursor, when it is not empty (255).
+ * Entry: frame counter, its bit 1 makes the cursors that wait blink. Exit: nothing. */
+/* @implements 0x00700198 ff7 func_00700198 */
 void func_00700198(int arg0)
 {
     int local_10i;
     int local_Cd;
     int local_8e;
-    S_00700198_m4 *local_4i;
+    MateriaMenuCharacter *local_4i;
 
-    local_4i = (S_00700198_m4 *)(D_00DC2C20 * 0x440 + (int)D_00DABA80);
+    local_4i = (MateriaMenuCharacter *)(D_00DC2C20 * 0x440 + (int)D_00DABA80);
     switch ((u32)D_00912660) {
     case 0:
         func_006E1578(240, D_00DC28A4[0].f00 * 51 + 62, 0x3dced917);
@@ -496,7 +525,7 @@ void func_00700198(int arg0)
             local_Cd += 13;
         }
         func_006E1578(local_Cd, D_00DC2C2C->f02 + D_00DC2984 * 26 + 17, 0);
-        local_10i = *(u8 *)((char *)local_4i + (D_00DC2980 * 4 + D_00DC2984) * 6 + 76);
+        local_10i = local_4i->commands[D_00DC2980 * 4 + D_00DC2984].id;
         if (local_10i != 255) {
             func_006EBCC3(27, D_00DC2800->f0A + 13, (char *)func_004195AC(5, local_10i, 0), 7, 0x3dced917);
         }
@@ -506,7 +535,7 @@ void func_00700198(int arg0)
             func_006E1578(240, D_00DC28A4[0].f00 * 51 + 62, 0x3dcccccd);
         }
         func_006E1578(D_00DC2C2C->f08 + D_00DC29B8 * 130 + (-5), D_00DC2C2C->f0A + D_00DC29BC * 34 + 17, 0x3dcccccd);
-        local_10i = *(u8 *)((char *)local_4i + (D_00DC29B8 + D_00DC29BC * 3 + D_00DC29CC * 3) * 8 + 264);
+        local_10i = local_4i->abilities[D_00DC29B8 + D_00DC29BC * 3 + D_00DC29CC * 3].id;
         if (local_10i != 255) {
             func_006EBCC3(27, D_00DC2800->f0A + 13, (char *)func_004195AC(0, local_10i, 0), 7, 0x3dced917);
         }
@@ -516,7 +545,7 @@ void func_00700198(int arg0)
             func_006E1578(240, D_00DC28A4[0].f00 * 51 + 62, 0x3dcccccd);
         }
         func_006E1578(D_00DC2C2C->f08 + 50, D_00DC2C2C->f0A + D_00DC29F4 * 34 + 17, 0x3dcccccd);
-        local_10i = *(u8 *)((char *)local_4i + (D_00DC29F4 + D_00DC2A04 + 56) * 8 + 264);
+        local_10i = local_4i->abilities[D_00DC29F4 + 56 + D_00DC2A04].id;
         if (local_10i != 255) {
             func_006EBCC3(27, D_00DC2800->f0A + 13, (char *)func_004195AC(1, local_10i, 0), 7, 0x3dced917);
         }
@@ -526,7 +555,7 @@ void func_00700198(int arg0)
             func_006E1578(240, D_00DC28A4[0].f00 * 51 + 62, 0x3dcccccd);
         }
         func_006E1578(D_00DC2C2C->f08 + D_00DC2A28 * 200, D_00DC2C2C->f0A + D_00DC2A2C * 34 + 17, 0x3dcccccd);
-        local_10i = *(u8 *)((char *)local_4i + (D_00DC2A2C * 2 + D_00DC2A28 + 72 + D_00DC2A3C * 2) * 8 + 264);
+        local_10i = local_4i->abilities[D_00DC2A28 + 72 + D_00DC2A2C * 2 + D_00DC2A3C * 2].id;
         if (local_10i != 255) {
             func_006EBCC3(27, D_00DC2800->f0A + 13, (char *)func_004195AC(2, local_10i, 0), 7, 0x3dced917);
         }
@@ -558,15 +587,20 @@ void func_00700198(int arg0)
     }
 }
 
-/* @draft 0x007007CA ff7 func_007007CA */
+/* WHAT IT DOES: Draws the cursors of the materia menu and the texts that belong to them, on the 320 by
+ *      240 screen.
+ * HOW: One case for each step in D_00912660. The steps that show commands, magic, summons and enemy
+ *      skills also draw the text for the entry under the cursor, when it is not empty (255).
+ * Entry: frame counter, its bit 1 makes the cursors that wait blink. Exit: nothing. */
+/* @implements 0x007007CA ff7 func_007007CA */
 void func_007007CA(int arg0)
 {
     int local_10i;
     int local_Cd;
     int local_8e;
-    S_007007CA_m4 *local_4i;
+    MateriaMenuCharacter *local_4i;
 
-    local_4i = (S_007007CA_m4 *)(D_00DC2C20 * 0x440 + (int)D_00DABA80);
+    local_4i = (MateriaMenuCharacter *)(D_00DC2C20 * 0x440 + (int)D_00DABA80);
     switch ((u32)D_00912660) {
     case 0:
         func_006E6F3D(120, D_00DC28A4[0].f00 * 26 + 31, 0x3dced917);
@@ -589,7 +623,7 @@ void func_007007CA(int arg0)
             local_Cd += 7;
         }
         func_006E6F3D(local_Cd, D_00DC2C2C->f02 + D_00DC2984 * 13 + 9, 0x3c23d70a);
-        local_10i = *(u8 *)((char *)local_4i + (D_00DC2980 * 4 + D_00DC2984) * 6 + 76);
+        local_10i = local_4i->commands[D_00DC2980 * 4 + D_00DC2984].id;
         if (local_10i != 255) {
             func_006F0CEA(14, D_00DC2800->f0A + 7, (char *)func_004195AC(5, local_10i, 0), 7, 0x3dced917);
         }
@@ -599,7 +633,7 @@ void func_007007CA(int arg0)
             func_006E6F3D(120, D_00DC28A4[0].f00 * 26 + 31, 0x3dcccccd);
         }
         func_006E6F3D(D_00DC2C2C->f08 + D_00DC29B8 * 65 + (-3), D_00DC2C2C->f0A + D_00DC29BC * 17 + 9, 0x3dcccccd);
-        local_10i = *(u8 *)((char *)local_4i + (D_00DC29B8 + D_00DC29BC * 3 + D_00DC29CC * 3) * 8 + 264);
+        local_10i = local_4i->abilities[D_00DC29B8 + D_00DC29BC * 3 + D_00DC29CC * 3].id;
         if (local_10i != 255) {
             func_006F0CEA(14, D_00DC2800->f0A + 7, (char *)func_004195AC(0, local_10i, 0), 7, 0x3dced917);
         }
@@ -609,7 +643,7 @@ void func_007007CA(int arg0)
             func_006E6F3D(120, D_00DC28A4[0].f00 * 26 + 31, 0x3dcccccd);
         }
         func_006E6F3D(D_00DC2C2C->f08 + 25, D_00DC2C2C->f0A + D_00DC29F4 * 17 + 9, 0x3dcccccd);
-        local_10i = *(u8 *)((char *)local_4i + (D_00DC29F4 + D_00DC2A04 + 56) * 8 + 264);
+        local_10i = local_4i->abilities[D_00DC29F4 + 56 + D_00DC2A04].id;
         if (local_10i != 255) {
             func_006F0CEA(14, D_00DC2800->f0A + 7, (char *)func_004195AC(1, local_10i, 0), 7, 0x3dced917);
         }
@@ -619,7 +653,7 @@ void func_007007CA(int arg0)
             func_006E6F3D(120, D_00DC28A4[0].f00 * 26 + 31, 0x3dcccccd);
         }
         func_006E6F3D(D_00DC2C2C->f08 + D_00DC2A28 * 100, D_00DC2C2C->f0A + D_00DC2A2C * 17 + 9, 0x3dcccccd);
-        local_10i = *(u8 *)((char *)local_4i + (D_00DC2A2C * 2 + D_00DC2A28 + 72 + D_00DC2A3C * 2) * 8 + 264);
+        local_10i = local_4i->abilities[D_00DC2A28 + 72 + D_00DC2A2C * 2 + D_00DC2A3C * 2].id;
         if (local_10i != 255) {
             func_006F0CEA(14, D_00DC2800->f0A + 7, (char *)func_004195AC(2, local_10i, 0), 7, 0x3dced917);
         }
@@ -1272,7 +1306,14 @@ void func_00702EC0(int arg0)
     }
 }
 
-/* @draft 0x007030CB ff7 func_007030CB */
+/* WHAT IT DOES: Draws the materia menu and handles its input, for one frame.
+ * HOW: Finds the records of the character shown, draws the parts of the menu for the 640 by 480
+ *      or the 320 by 240 screen, and runs the step in D_00912660. While the lowest bit of
+ *      D_00DB2133 is set, several of the actions are refused. Each empty if (0) is a test the
+ *      compiler left out: no code of it is left, only a gap in the order the registers are
+ *      used.
+ * Entry: frame counter, handed on to the drawing. Exit: nothing. */
+/* @implements 0x007030CB ff7 func_007030CB */
 void func_007030CB(int arg0)
 {
     int local_38j;
@@ -1286,6 +1327,9 @@ void func_007030CB(int arg0)
     int local_14;
     int unused_10g[4];
 
+    if (0) {
+        /* left out by the compiler */
+    }
     local_38j = D_00DB2133 & 1;
     D_00DC2894 = (P_00DC2894 *)&D_00DC2808[0];
     D_00BF7FC0 = (S_005CD1E8_m4 *)&D_00DC2808[0];
@@ -1696,7 +1740,13 @@ void func_0070446A(int arg0)
     }
 }
 
-/* @draft 0x0070449C ff7 func_0070449C */
+/* WHAT IT DOES: Sorts the list of materia, with the order and the exchange given as functions.
+ * HOW: A quicksort without recursion: the first entry of a part divides it, two arrays of 64 hold the
+ *      parts still to do, and the larger part is put there first. The exchange inside a part moves both
+ *      ends on after it has taken their values.
+ * Entry: the list, its length, function that compares two entries by index, function that exchanges two.
+ *      Exit: 1 when sorted, 0 when 64 parts or more are waiting. */
+/* @implements 0x0070449C ff7 func_0070449C */
 s16 func_0070449C(int arg0, u32 arg1, int arg2, int arg3)
 {
     int local_210k[64];
@@ -1725,7 +1775,7 @@ s16 func_0070449C(int arg0, u32 arg1, int arg2, int arg3)
                 local_110k--;
             }
             if (local_10Cl < local_110k) {
-                ((int (*)(s16, s16, int))arg3)(local_10Cl, local_110k, (int)&arg0);
+                ((int (*)(s16, s16, int))arg3)(local_10Cl++, local_110k--, (int)&arg0);
             }
         }
         if (((s16 (*)(s16, s16, int))arg2)(local_108d, local_110k, (int)&arg0) > 0) {
@@ -2036,7 +2086,11 @@ void func_00704EB4(int arg0)
     func_006DDEE0((P_00DC5CF8 *)((int)D_00DC2800 + 80), 0.4f);
 }
 
-/* @draft 0x007054A9 ff7 func_007054A9 */
+/* WHAT IT DOES: Draws the list of materia in the exchange screen, on the 640 by 480 screen.
+ * HOW: Draws the names of ten rows, eleven while the list is moving, then the bar beside it, then the
+ *      picture of each materia. An entry of -1 is empty.
+ * Entry: nothing. Exit: nothing; the record of the bar at D_00DBBDE8 is filled. */
+/* @implements 0x007054A9 ff7 func_007054A9 */
 void func_007054A9(void)
 {
     int local_14i;
@@ -2065,7 +2119,7 @@ void func_007054A9(void)
     for (local_8f = 0; local_8f < local_14i; local_8f++) {
         local_4i = func_006C1EB3(D_00DB1A9C[local_8f + D_00DC2B1C] & 0xff);
         if (D_00DB1A9C[local_8f + D_00DC2B1C] != -1) {
-            func_006EDDBB(local_Cf - 27, local_8f * 36 + (-2) + local_10d + D_00DC2B2C * 9, 128, 32, 16, 16, local_4i, 0, 0, 0x3e4ccccd);
+            func_006EDDBB(local_Cf - 27, local_10d - 2 + local_8f * 36 + D_00DC2B2C * 9, 128, 32, 16, 16, local_4i, 0, 0, 0x3e4ccccd);
         }
     }
     func_006F0502();
@@ -2188,7 +2242,11 @@ void func_0070579E(int arg0)
     func_006E3FDD((P_00DC5CF8 *)((int)D_00DC2800 + 80), 0.4f);
 }
 
-/* @draft 0x00705D8D ff7 func_00705D8D */
+/* WHAT IT DOES: Draws the list of materia in the exchange screen, on the 320 by 240 screen.
+ * HOW: Draws the names of ten rows, eleven while the list is moving, then the bar beside it, then the
+ *      picture of each materia. An entry of -1 is empty.
+ * Entry: nothing. Exit: nothing; the record of the bar at D_00DBBDE8 is filled. */
+/* @implements 0x00705D8D ff7 func_00705D8D */
 void func_00705D8D(void)
 {
     int local_14i;
@@ -2217,7 +2275,7 @@ void func_00705D8D(void)
     for (local_8f = 0; local_8f < local_14i; local_8f++) {
         local_4i = func_006C1EB3(D_00DB1A9C[local_8f + D_00DC2B1C] & 0xff);
         if (D_00DB1A9C[local_8f + D_00DC2B1C] != -1) {
-            func_006F2F00(local_Cf - 14, local_8f * 18 + (-2) + local_10d + D_00DC2B2C * 5, 128, 32, 16, 16, local_4i, 0, 0, 0x3e4ccccd);
+            func_006F2F00(local_Cf - 14, local_10d - 2 + local_8f * 18 + D_00DC2B2C * 5, 128, 32, 16, 16, local_4i, 0, 0, 0x3e4ccccd);
         }
     }
     func_006F3CA6();

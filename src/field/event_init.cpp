@@ -271,7 +271,11 @@ void func_0060BC6A(void)
     D_00CB1218 = 0;
 }
 
-/* @draft 0x0060C5F3 ff7 func_0060C5F3 */
+/* WHAT IT DOES: Runs the start script of every entity of the field, before the field is shown.
+ * HOW: Reads the entity's first script offset from the table behind the names, runs its opcodes until one is 0, and
+ *      leaves the entity's script at the opcode after that.
+ * Entry: nothing. Exit: nothing; D_00CB23A8 holds where each entity goes on. */
+/* @implements 0x0060C5F3 ff7 func_0060C5F3 */
 void func_0060C5F3(void)
 {
     s16 local_4i;
@@ -279,8 +283,8 @@ void func_0060C5F3(void)
     D_00CB1F48 = 0;
     for (D_00CB2014 = 0; D_00CB2014 < D_00CB0C98->f02; D_00CB2014++) {
         local_4i = *(u16 *)((char *)D_00CB0C98 + 6) * 4;
-        D_00CB23A8[D_00CB2014] = *(u8 *)((char *)D_00CB0C98 + local_4i + D_00CB0C98->f02 * 8 + D_00CB2014 * 64 + 32);
-        D_00CB23A8[D_00CB2014] |= *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + D_00CB2014 * 64 + local_4i + 33) * 256;
+        D_00CB23A8[D_00CB2014] = ((u8 *)D_00CB0C98)[D_00CB0C98->f02 * 8 + D_00CB2014 * 64 + local_4i + 32];
+        D_00CB23A8[D_00CB2014] |= ((u8 *)D_00CB0C98 + (D_00CB0C98->f02 * 8 + D_00CB2014 * 64 + 32))[local_4i + 1] * 256;
         while ((D_00CB1F40 = *(u8 *)((char *)D_00CB0C98 + D_00CB23A8[D_00CB2014])) != 0) {
             ((int (*)())D_008FB5A0[D_00CB1F40])();
         }
@@ -490,7 +494,13 @@ void func_0060CD96(void)
     }
 }
 
-/* @draft 0x0060D20B ff7 func_0060D20B */
+/* WHAT IT DOES: Asks an entity to run one of its scripts at a given priority.
+ * HOW: When the entity is busy with something less urgent and nothing waits at that priority, its present place is put
+ *      aside and it goes on at the script's start. A script that is empty is not started. The model of the
+ *      entity gets its f63 cleared.
+ * Entry: entity, priority (lower is more urgent), script. Exit: 0 when the entity does something as urgent or more,
+ *      else 1. */
+/* @implements 0x0060D20B ff7 func_0060D20B */
 int func_0060D20B(s16 arg0, s16 arg1, s16 arg2)
 {
     u8 local_8Cj;
@@ -501,8 +511,8 @@ int func_0060D20B(s16 arg0, s16 arg1, s16 arg2)
     if (D_00CB21E0[arg0] > arg1) {
         if (!*(u8 *)((char *)D_00CB2228 + arg0 * 8 + arg1)) {
             local_4i = *(u16 *)((char *)D_00CB0C98 + 6) * 4;
-            local_88c = *(u8 *)((char *)D_00CB0C98 + local_4i + D_00CB0C98->f02 * 8 + arg0 * 64 + arg2 * 2 + 32);
-            local_88c |= *(u8 *)((char *)D_00CB0C98 + D_00CB0C98->f02 * 8 + arg0 * 64 + arg2 * 2 + local_4i + 33) * 256;
+            local_88c = ((u8 *)D_00CB0C98)[D_00CB0C98->f02 * 8 + arg0 * 64 + arg2 * 2 + local_4i + 32];
+            local_88c |= ((u8 *)D_00CB0C98 + (D_00CB0C98->f02 * 8 + arg0 * 64 + 32) + arg2 * 2)[local_4i + 1] * 256;
             local_8Cj = *(u8 *)((char *)D_00CB0C98 + local_88c) & 0xff;
             if (local_8Cj) {
                 *(u8 *)((char *)D_00CB1098 + arg0 * 8 + arg1) = arg2;

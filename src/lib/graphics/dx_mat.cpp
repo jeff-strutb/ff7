@@ -46,7 +46,13 @@ S_00428FFC_mC *func_00679781(void)
     return local_4i;
 }
 
-/* @draft 0x006797BB ff7 func_006797BB */
+/* WHAT IT DOES: sets one of the four colors of a material.
+ * HOW: The place is chosen first, then the four values are stored with the first and the third
+ *      exchanged.
+ * Entry: arg0 the color to set, 0 to 3. arg1 the color, blue first. arg2 the material, it may be
+ *      0.
+ * Exit: the color is stored, red first. Another number than 0 to 3 changes nothing. */
+/* @implements 0x006797BB ff7 func_006797BB */
 void func_006797BB(int arg0, S_006797BB_C *arg1, S_006A2B67_m54 *arg2)
 {
     S_006797BB_m4 *local_4i;
@@ -67,10 +73,10 @@ void func_006797BB(int arg0, S_006797BB_C *arg1, S_006A2B67_m54 *arg2)
             local_4i = (S_006797BB_m4 *)((int)arg2 + 52);
         }
         if (local_4i) {
-            local_4i->f00 = arg1->f08;
-            local_4i->f04 = arg1->f04;
+            local_4i->f00 = (double)arg1->f08;
+            local_4i->f04 = (double)arg1->f04;
             local_4i->f08 = arg1->f00;
-            local_4i->f0C = arg1->f0C;
+            local_4i->f0C = (double)arg1->f0C;
         }
     }
 }
@@ -180,7 +186,27 @@ S_00428FFC_mC *func_00679A70(void)
     return local_4i;
 }
 
-/* @todo 0x00679AC1 ff7 func_00679AC1: fxch st(2) */
+/* WHAT IT DOES: Multiplies the upper left 3 by 3 parts of two matrices. Nothing is known to reach
+ *      it.
+ * HOW: The first row is hand-written assembly in the original, with the additions in another
+ *      order.
+ * Entry: the left and the right matrix and the place for the product, each four rows of four
+ *      floats.
+ * Exit: nothing; nine numbers of the result are written, the fourth row and column stay. */
+/* @draft 0x00679AC1 ff7 func_00679AC1 */
+void func_00679AC1(float (*left)[4], float (*right)[4], float (*result)[4])
+{
+    int i;
+
+    result[0][0] = left[0][0] * right[0][0] + left[0][1] * right[1][0] + left[0][2] * right[2][0];
+    result[0][1] = left[0][0] * right[0][1] + (left[0][1] * right[1][1] + left[0][2] * right[2][1]);
+    result[0][2] = left[0][2] * right[2][2] + left[0][0] * right[0][2] + left[0][1] * right[1][2];
+    for (i = 1; i < 3; i++) {
+        result[i][0] = left[i][0] * right[0][0] + left[i][1] * right[1][0] + left[i][2] * right[2][0];
+        result[i][1] = left[i][0] * right[0][1] + left[i][1] * right[1][1] + left[i][2] * right[2][1];
+        result[i][2] = left[i][0] * right[0][2] + left[i][1] * right[1][2] + left[i][2] * right[2][2];
+    }
+}
 
 /* @draft 0x00679C4F ff7 func_00679C4F */
 void func_00679C4F(S_00679C4F_8 *arg0, S_005EF440_m4 *arg1, S_00679C4F_10 *arg2)

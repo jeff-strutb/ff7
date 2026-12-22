@@ -126,14 +126,26 @@ void func_005C845D(void)
     }
 }
 
-/* @draft 0x005C85F4 ff7 func_005C85F4 */
+#pragma pack(push, 1)
+/* One of the nine records at D_0098E4CA, seen as a table of three to a row. */
+struct FormationSlots {
+    /* 0x00 */ u8 unk00[2];
+    /* 0x02 */ u8 slots[18][3];
+};
+#pragma pack(pop)
+
+/* WHAT IT DOES: Reads one byte of a table of three to a row in one of the nine records at D_0098E4CA.
+ * HOW: The position is split into row and column. The byte is stored with 128 added, which is taken off
+ *      again.
+ * Entry: index of the record, position in the table. Exit: the value, or 127 when the index is not 0 to 8. */
+/* @implements 0x005C85F4 ff7 func_005C85F4 */
 int func_005C85F4(int arg0, int arg1)
 {
     int local_4i;
 
     local_4i = 127;
     if (arg0 >= 0 && arg0 < 9) {
-        local_4i = *(u8 *)((char *)D_0098E4CA + arg0 * 56 + (arg1 / 3) * 3 + arg1 % 3 + 2) - 128;
+        local_4i = ((FormationSlots *)D_0098E4CA)[arg0].slots[arg1 / 3][arg1 % 3] - 128;
     }
     return local_4i;
 }

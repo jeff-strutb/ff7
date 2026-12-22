@@ -212,7 +212,14 @@ int func_0041D7FF(void)
     return 0;
 }
 
-/* @draft 0x0041D991 ff7 func_0041D991 */
+/* WHAT IT DOES: Builds the tables that decode one Huffman code.
+ * HOW: This is huft_build of gzip: it counts the codes of each length, checks them, sorts the
+ *      values by length, and writes linked tables of at most m bits each. An entry holds the
+ *      operation, the number of bits, and a value or the next table.
+ * Entry: the code lengths, their number, the number of simple values, the base values and the
+ *        extra bits for the others, where the table goes, the bits to look up at once.
+ * Exit: 0 for a full code, 1 for one that is not full, 2 for bad lengths, 3 for no memory. */
+/* @implements 0x0041D991 ff7 func_0041D991 */
 int func_0041D991(u32 *arg0, u32 arg1, u32 arg2, s16 *arg3, u8 *arg4, int *arg5, int *arg6)
 {
     int local_58Cg;
@@ -355,8 +362,7 @@ int func_0041D991(u32 *arg0, u32 arg1, u32 arg2, s16 *arg3, u8 *arg4, int *arg5,
                     local_14o[0] = local_580b + 16;
                     local_10l = (int)local_8i;
                     local_580b = local_578c >> local_524m - local_588e;
-                    *(int *)((char *)*(int *)((char *)&local_9Ca + local_570a * 4) + local_580b * 8) = *(int *)local_14o;
-                    *(int *)((char *)*(int *)((char *)&local_9Ca + local_570a * 4) + local_580b * 8 + 4) = local_10l;
+                    (*(Block8 **)((char *)&local_9Ca + local_570a * 4))[local_580b] = *(Block8 *)local_14o;
                 }
             }
             local_14o[1] = local_584e - local_524m;
@@ -373,8 +379,7 @@ int func_0041D991(u32 *arg0, u32 arg1, u32 arg2, s16 *arg3, u8 *arg4, int *arg5,
             }
             local_51Cb = 1 << local_584e - local_524m;
             for (local_580b = local_578c >> local_524m; local_580b < local_57Cf; local_580b += local_51Cb) {
-                local_8i[local_580b].f00 = *(int *)local_14o;
-                local_8i[local_580b].f04 = (S_0041D991_m8 *)local_10l;
+                ((Block8 *)local_8i)[local_580b] = *(Block8 *)local_14o;
             }
             for (local_580b = 1 << local_584e - 1; local_578c & local_580b; local_580b >>= 1) {
                 local_578c ^= local_580b;
@@ -535,7 +540,14 @@ int func_0041E1F8(S_0041D991_m8 *arg0, int arg1, u32 arg2, u32 arg3)
     return 0;
 }
 
-/* @draft 0x0041E618 ff7 func_0041E618 */
+/* WHAT IT DOES: Unpacks one block that brings its own Huffman codes.
+ * HOW: This is inflate_dynamic of gzip: it reads the lengths of the codes, which are packed by
+ *      a code of their own, builds the two tables and unpacks with them. Where a table is not
+ *      full it returns -1. The call behind each of these returns frees the table as gzip does,
+ *      but is never reached. The compiler drops it from the code.
+ * Entry: the bit buffer D_0099F120 and its bit count D_0099F124.
+ * Exit: 0 when done, 1 to 3 or -1 for an error. */
+/* @implements 0x0041E618 ff7 func_0041E618 */
 int func_0041E618(void)
 {
     u32 local_528f;
@@ -683,6 +695,7 @@ int func_0041E618(void)
     if (local_508o) {
         if (local_508o == 1) {
             return -1;
+            func_0041E1C6(local_504l);
         }
         return local_508o;
     }
@@ -691,6 +704,7 @@ int func_0041E618(void)
     if (local_508o) {
         if (local_508o == 1) {
             return -1;
+            func_0041E1C6((S_0041D991_m8 *)local_51Ce);
         }
         func_0041E1C6(local_504l);
         return local_508o;

@@ -813,7 +813,14 @@ void func_0056847F(void)
     }
 }
 
-/* @draft 0x00568797 ff7 func_00568797 */
+/* WHAT IT DOES: Moves and draws the 300 streaks of the effect.
+ * HOW: Streaks younger than 10 frames only move. The others are projected at their place and at
+ *      a second point on the line from there to a fixed far point, and drawn as one line
+ *      between the two. One that leaves the screen is switched off. The speed along z and the
+ *      length of the streak grow.
+ * Entry: the work memory, the frame number.
+ * Exit: nothing. */
+/* @implements 0x00568797 ff7 func_00568797 */
 void func_00568797(S_00568797_8 *arg0, int arg1)
 {
     float local_38j;
@@ -893,7 +900,7 @@ void func_00568797(S_00568797_8 *arg0, int arg1)
             D_00B66790[local_18e].f04 += D_00B66790[local_18e].f0C;
             D_00B66790[local_18e].f0C += D_00B66790[local_18e].f0C >> 2;
             D_00B66790[local_18e].f0C -= arg1 >> 1;
-            local_1Cg = (local_1Cg >> 5) + (arg1 >> 1) + local_1Cg;
+            local_1Cg += (local_1Cg >> 5) + (arg1 >> 1);
         }
         D_00B66790[local_18e].f0E = local_1Cg;
         local_14c->f00 = local_14c->f00 & 0xffffff | 0x4000000;

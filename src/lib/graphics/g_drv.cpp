@@ -33,16 +33,21 @@ void func_0066006C(S_0040AA70_m8 *arg0)
     }
 }
 
-/* @draft 0x0066009C ff7 func_0066009C */
+/* WHAT IT DOES: gives the ratio of height to width of the view.
+ * HOW: The viewport in f850 and f854 is used when its width is above 0, otherwise the screen size
+ *      in f954 and f958.
+ * Entry: arg0 the graphics record.
+ * Exit: height divided by width, or 1 when neither width is known. */
+/* @implements 0x0066009C ff7 func_0066009C */
 float func_0066009C(S_0040AA70_m8 *arg0)
 {
     float local_4i;
 
     local_4i = 1.0f;
     if ((int)arg0->f850 > 0) {
-        local_4i = (float)(int)arg0->f854 / (float)(int)arg0->f850;
+        local_4i = (float)(int)arg0->f854 / ((float)(int)arg0->f850);
     } else if ((int)arg0->f954 > 0) {
-        local_4i = (float)(int)arg0->f958 / (float)(int)arg0->f954;
+        local_4i = (float)(int)arg0->f958 / ((float)(int)arg0->f954);
     }
     return local_4i;
 }

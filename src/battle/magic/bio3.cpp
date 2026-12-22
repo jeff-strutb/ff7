@@ -107,7 +107,13 @@ void func_005A2FAF(void)
     }
 }
 
-/* @draft 0x005A319C ff7 func_005A319C */
+/* WHAT IT DOES: Draws one mesh of the bio3 effect with a surface that ripples.
+ * HOW: As in bio2, with a larger swing, 10 frames to close, and the size multiplied by f10 of
+ *      the slot and held to 0x7FFF. The second axis has a height of 0: the function is still
+ *      called and its result multiplied by 0.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x005A319C ff7 func_005A319C */
 void func_005A319C(void)
 {
     S_005A319C_m1C *local_1Ck;
@@ -148,8 +154,7 @@ void func_005A319C(void)
     local_18f = *(int *)D_008E3A58[local_8g->f00] / 8;
     for (local_10c = 0; local_10c < local_18f; local_10c++) {
         local_14d[local_10c].f00 = local_1Ck[local_10c].f00 + (func_00661FF8(local_10c * 500 + local_8g->f02 * 300) * 50 >> 12);
-        func_00661FBD(0);
-        local_14d[local_10c].f02 = local_1Ck[local_10c].f02 + (0 * local_4i >> 12);
+        local_14d[local_10c].f02 = local_1Ck[local_10c].f02 + (func_00661FBD(0) * 0 >> 12);
     }
     func_005D2A15((P_009E5084 *)((int)local_8g + 8), 0, (S_005D2B8F_C *)&D_008E3A98);
     func_00663133((S_00663133_8 *)&D_008E3A98);

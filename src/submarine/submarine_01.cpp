@@ -1,6 +1,13 @@
 #include "game.h"
 
-/* @draft 0x00782D80 ff7 func_00782D80 */
+/* WHAT IT DOES: Works out where every live enemy submarine has to point to
+ *      reach the waypoint it is heading for.
+ * HOW: Takes the unit vector from the enemy to its waypoint and its cross
+ *      product with the up vector, or with another axis where the two are
+ *      parallel. The wanted pitch and yaw come from these two; the wanted roll
+ *      is always zero.
+ * Entry: nothing. Exit: nothing; the wanted angles of the 12 enemies are set. */
+/* @implements 0x00782D80 ff7 func_00782D80 */
 void func_00782D80(void)
 {
     int local_58i;
@@ -89,7 +96,7 @@ void func_00782D80(void)
             local_8i->f26 = -func_00783046(local_34e->f18, local_34e->f10);
             local_8i->f28 = 0;
         }
-    } while ((*(int *)&local_8i += 112) < (int)D_0097BDA8);
+    } while ((u32)(*(int *)&local_8i += 112) < (u32)D_0097BDA8);
 }
 
 /* @draft 0x00783046 ff7 func_00783046 */
@@ -187,7 +194,20 @@ int func_0078310E(P_00A21A58 *arg0)
     return local_20g;
 }
 
-/* @draft 0x00783242 ff7 func_00783242 */
+/* WHAT IT DOES: Moves the 12 enemy submarines on by one frame and lets them
+ *      notice the player and fire.
+ * HOW: A live one turns to its wanted angles by a small fixed step, moves along
+ *      its heading and nears its wanted speed; one that would leave the sea is
+ *      stopped. One without hull left sinks until it lies on the ground.
+ *      The distance and the direction to the player give the two flags for the
+ *      player in front of it and for it in front of the player. A waypoint that
+ *      is near enough is changed for the next one. A near and alerted enemy
+ *      with a loaded tube puts a torpedo in a free record of the upper 16. The sonar
+ *      ring raises the alert level, and a timer lowers it again. Last, the four
+ *      tubes load.
+ * Entry: nothing. Exit: nothing; the enemies, the torpedoes and the counts of
+ *      sinking and sunk enemies are changed. */
+/* @implements 0x00783242 ff7 func_00783242 */
 void func_00783242(void)
 {
     u32 local_11Ca;
@@ -521,10 +541,12 @@ void func_00783242(void)
                                     D_00EB2E20[local_108o].fC4 = local_110n;
                                     *(int *)((char *)local_38m + local_104o * 4 + 96) = 0;
                                 }
+                                break;
                             } else {
                                 local_108o++;
                             }
                         } while (local_108o < 32);
+                        break;
                     } else {
                         local_104o++;
                     }
@@ -556,6 +578,8 @@ void func_00783242(void)
                         case 256:
                             local_38m->f38 = 512;
                             local_38m->f3C = 45;
+                        case 0:
+                            ;
                         }
                     }
                 }
@@ -599,7 +623,7 @@ void func_00783242(void)
             } while (*(int *)((char *)local_38m + local_118m * 4 + 96) = local_11Ca, (++local_118m) < 4);
             local_68o++;
         }
-    } while ((*(int *)&local_38m += 112) < (int)D_0097BDA8);
+    } while ((u32)(*(int *)&local_38m += 112) < (u32)D_0097BDA8);
 }
 
 /* @draft 0x007844A8 ff7 func_007844A8 */
@@ -642,7 +666,12 @@ void func_007844A8(void)
     }
 }
 
-/* @draft 0x007845AB ff7 func_007845AB */
+/* WHAT IT DOES: Draws the enemy submarines that can be seen.
+ * HOW: An enemy is drawn while it sinks, or while it is live, in range and
+ *      alerted. Its place and angles go to the globals the model routine reads.
+ *      The camera's matrix is set again at the end.
+ * Entry: nothing. Exit: nothing. */
+/* @implements 0x007845AB ff7 func_007845AB */
 void func_007845AB(void)
 {
     int local_8a;
@@ -667,7 +696,7 @@ L_00784612:
             D_00ECBC64 = local_4i->f20;
             func_00795CD0(local_4i->f54);
         }
-    } while ((*(int *)&local_4i += 112) < (int)D_0097BDA8);
+    } while ((u32)(*(int *)&local_4i += 112) < (u32)D_0097BDA8);
     func_00663133((S_00663133_8 *)D_00E8ACE0);
     func_006631C7((S_00660E0B_8 *)D_00E8ACE0);
 }
@@ -811,7 +840,15 @@ void func_00784A32(S_00784A32_8 *arg0)
     } while ((u32)(int)local_4i < (int)D_0097BDA8);
 }
 
-/* @draft 0x00784B7E ff7 func_00784B7E */
+/* WHAT IT DOES: Draws the square marker around every enemy submarine that has
+ *      an alert level.
+ * HOW: Projects the enemy's place, makes four corners around it whose distance
+ *      from the middle shrinks with the range, and adds four lines to the line
+ *      list. The color is meant to follow the alert level.
+ *      A bug: the case of the lowest level runs on into the default, so that
+ *      level gets the default's color.
+ * Entry: nothing. Exit: nothing. */
+/* @implements 0x00784B7E ff7 func_00784B7E */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00784B7E(void)
 {
@@ -980,11 +1017,18 @@ void func_00784B7E(void)
                 }
             }
         }
-    } while ((*(int *)&local_1C += 112) < (int)D_0097BDA8);
+    } while ((u32)(*(int *)&local_1C += 112) < (u32)D_0097BDA8);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007851B0 ff7 func_007851B0 */
+/* WHAT IT DOES: Draws a line from the surface down to every live enemy that is
+ *      in range and alerted, with a tick at each step, to show its depth.
+ * HOW: Goes down from height 1024 in steps of 64 until the enemy's height. Each
+ *      step projects its two ends and adds the line between them and a short
+ *      one to the side at the lower end. The color follows the alert level; the
+ *      lowest level falls through to the default's color.
+ * Entry: nothing. Exit: nothing. */
+/* @implements 0x007851B0 ff7 func_007851B0 */
 void func_007851B0(void)
 {
     S_007851B0_mFC *local_FCd;
@@ -1105,7 +1149,7 @@ void func_007851B0(void)
                 }
             }
         }
-    } while ((*(int *)&local_38b += 112) < (int)D_0097BDA8);
+    } while ((u32)(*(int *)&local_38b += 112) < (u32)D_0097BDA8);
 }
 
 /* @draft 0x00785622 ff7 func_00785622 */

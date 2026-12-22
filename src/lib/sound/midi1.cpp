@@ -503,7 +503,14 @@ void func_007381D8(S_00428FFC_mC *arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00738215 ff7 func_00738215 */
+/* WHAT IT DOES: Plays a piece of music as MIDI.
+ * HOW: Leaves at once if MIDI is off, or if the piece is already playing. Piece 1 is played as
+ * 2. With sound fonts and at least 2 MB for them, the one for piece 81 is loaded, and the
+ * usual one again for any other piece. The running music is stopped, the file is read and
+ * started.
+ * Entry: number of the piece, two values that are not used.
+ * Exit: the piece plays, or a message says why not. */
+/* @implements 0x00738215 ff7 func_00738215 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00738215(int arg0, int arg1, int arg2)
 {
@@ -556,6 +563,7 @@ void func_00738215(int arg0, int arg1, int arg2)
             if (func_00738699()) {
                 D_00DCF72C = arg0;
                 func_006648F0("MIDI is playing SUCCESSFULLY!!!\n");
+                return;
             } else {
                 func_006648F0("MIDI ERROR - playback aborted\n");
                 func_0065F610((int)D_00DCED78, "C:\\lib\\src\\sound\\midi1.cpp", 0x49b);
@@ -804,7 +812,13 @@ int func_00738D56(S_00739574_m8 *arg0)
     return local_4i;
 }
 
-/* @draft 0x00738DAE ff7 func_00738DAE */
+/* WHAT IT DOES: Changes from the running music to another piece.
+ * HOW: Piece 0 fades out or stops. Pieces 1 and 2 are the same music, and the one that is
+ * running stays. The same piece again only gets its volume back. Otherwise the old piece is
+ * faded down first and the new one waits, or the new one starts at a low volume and comes up.
+ * Entry: number of the piece, time of the change.
+ * Exit: the change is under way. */
+/* @implements 0x00738DAE ff7 func_00738DAE */
 void func_00738DAE(int arg0, int arg1)
 {
     int local_80l[32];
@@ -819,6 +833,7 @@ void func_00738DAE(int arg0, int arg1)
     if (!arg0) {
         if (!D_00DD158C) {
             func_00738FEB();
+            return;
         } else {
             D_00DCED74 = 1;
             func_0073920C(0, arg1);
@@ -951,7 +966,13 @@ void func_007390F7(u32 arg0)
     }
 }
 
-/* @draft 0x0073920C ff7 func_0073920C */
+/* WHAT IT DOES: Changes the music's volume over a time.
+ * HOW: With no time the volume is set at once, or the music stopped if it is 0. Otherwise the
+ * change for each second is worked out from the time, which is in 60ths of a second. A time
+ * below 10 is too short to fade and sets the volume directly.
+ * Entry: the new volume, 0 to 127, and the time.
+ * Exit: the fade is under way. */
+/* @implements 0x0073920C ff7 func_0073920C */
 void func_0073920C(u32 arg0, int arg1)
 {
     int local_80l[32];
@@ -962,6 +983,7 @@ void func_0073920C(u32 arg0, int arg1)
     if (!arg1) {
         if (!arg0) {
             func_00738FEB();
+            return;
         } else {
             func_007390F7(arg0);
         }
@@ -1105,7 +1127,17 @@ int func_0073950A(S_00738B90_m4 *arg0)
     return local_4i;
 }
 
-/* @draft 0x00739574 ff7 func_00739574 */
+/* WHAT IT DOES: Reads the next event of a MIDI track into the output buffer.
+ * HOW: Reads the event byte, or uses the last one again if the next byte is data. A long
+ * message is copied up to its end mark and filled up to 4 bytes. Of the events about the file
+ * itself, end of track, tempo and the marker texts are used: loopStart keeps the place of all
+ * tracks, loopEnd goes back to it. Any other event is packed into one word. Last, the time to
+ * the next event is read. The original has two switches with arms that do nothing: one for
+ * event 2, and one for channel events whose values cannot be told from the code, so two of
+ * them stand in.
+ * Entry: the output buffer.
+ * Exit: returns 1 if an event was written, else 0. */
+/* @implements 0x00739574 ff7 func_00739574 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_00739574(S_00738B90_m4 *arg0)
 {
@@ -1155,9 +1187,7 @@ int func_00739574(S_00738B90_m4 *arg0)
         *local_1Cc = local_Cj;
         local_1Cc++;
         for (local_38h = 0; local_38h < *(int *)((char *)local_14n + 4); local_38h++) {
-            *local_1Cc = local_8h->f08->f00;
-            (*(int *)((char *)local_8h + 8))++;
-            if (*local_1Cc++ == 247) {
+            if ((*local_1Cc++ = *(*(u8 **)&local_8h->f08)++) == 247) {
                 break;
             }
         }
@@ -1179,7 +1209,7 @@ int func_00739574(S_00738B90_m4 *arg0)
         (*(int *)((char *)local_8h + 8))++;
         *(int *)((char *)local_14n + 4) = func_00738D56(local_8h);
         local_Cj = local_14n[1];
-        switch ((u32)local_Cj) {
+        switch (local_Cj) {
         case 47:
             local_8h->f14 = 1;
             *(int *)((char *)local_8h + 8) += *(int *)((char *)local_14n + 4);
@@ -1209,6 +1239,9 @@ int func_00739574(S_00738B90_m4 *arg0)
                 }
                 return 0;
             }
+            break;
+        case 2:
+            break;
         }
         *(int *)((char *)local_8h + 8) += *(int *)((char *)local_14n + 4);
     } else {
@@ -1226,10 +1259,12 @@ int func_00739574(S_00738B90_m4 *arg0)
         } else {
             local_14n[2] = local_8h->f08->f00;
             (*(int *)((char *)local_8h + 8))++;
+            /* All arms of this switch do nothing. These two values stand in for the real ones. */
             switch (local_Cj) {
-    default:
-        break;
-    };
+            case 0x80:
+            case 0x90:
+                break;
+            }
             local_24b = local_14n[0] | local_14n[1] * 256 | local_14n[2] << 16;
             local_30g = 12;
             local_18a = 1;
@@ -1285,7 +1320,13 @@ void func_00739B5B(S_00738B90_m4 *arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00739CAE ff7 func_00739CAE */
+/* WHAT IT DOES: Answers the system when a MIDI stream opens, closes or is done with a buffer.
+ * HOW: On closing, the stream's state is cleared. A finished buffer is given back, filled with
+ * the next events and sent again. When the stream is to stop, the buffers are only counted
+ * until all six are back. If sending fails, MIDI is switched off, and the lock is kept.
+ * Entry: the stream, the message, three values that are not used.
+ * Exit: the next of the six buffers is the current one. */
+/* @implements 0x00739CAE ff7 func_00739CAE */
 void __stdcall func_00739CAE(int arg0, int arg1, int arg2, int arg3, int arg4)
 {
     S_00738B90_m4 *local_4i;
@@ -1320,11 +1361,10 @@ void __stdcall func_00739CAE(int arg0, int arg1, int arg2, int arg3, int arg4)
                     func_006648F0("KABOOM!: MIDI is HOSED - unable to recover.\n");
                     break;
                 }
-            } else {
-                D_00DD1598++;
-                D_00DD1598 %= 6;
-                LeaveCriticalSection((int)D_00DD1570);
             }
+            D_00DD1598++;
+            D_00DD1598 %= 6;
+            LeaveCriticalSection((int)D_00DD1570);
         }
     }
 }
@@ -1476,21 +1516,29 @@ int func_0073A1A1(void)
     return local_4i;
 }
 
-/* @draft 0x0073A220 ff7 func_0073A220 */
+/* WHAT IT DOES: Waits until the MIDI stream is closed.
+ * HOW: Looks at the stream's state again and again.
+ * Entry: nothing.
+ * Exit: returns when the state is 0. */
+/* @implements 0x0073A220 ff7 func_0073A220 */
 void func_0073A220(void)
 {
-    for (;;) {
-        switch (D_00DD1568) {
-        }
+    int state;
+
+    while ((state = D_00DD1568) != 0) {
     }
 }
 
-/* @draft 0x0073A238 ff7 func_0073A238 */
+/* WHAT IT DOES: Waits until all MIDI buffers are back.
+ * HOW: Looks at the playing flag again and again.
+ * Entry: nothing.
+ * Exit: returns when the flag is 0. */
+/* @implements 0x0073A238 ff7 func_0073A238 */
 void func_0073A238(void)
 {
-    for (;;) {
-        switch (D_00DCECA4) {
-        }
+    int state;
+
+    while ((state = D_00DCECA4) != 0) {
     }
 }
 

@@ -1,5 +1,13 @@
 #include "game.h"
 
+/* The first word of a primitive: the address of the next one and the length in words. */
+#pragma pack(push, 1)
+struct PrimTag {
+    u32 addr : 24;
+    u32 len : 8;
+};
+#pragma pack(pop)
+
 /* @draft 0x005894C0 ff7 func_005894C0 */
 void func_005894C0(void)
 {
@@ -117,7 +125,13 @@ void func_00589797(int arg0, int arg1)
     *(Block8 *)((char *)local_10i + 4) = *(Block8 *)&local_8e;
 }
 
-/* @draft 0x0058985D ff7 func_0058985D */
+/* WHAT IT DOES: Builds the meshes of the effect: a disc of 16 by 16 quads and a row of 16 triangles.
+ * HOW: The points stand on 17 circles of 16 points, with a brightness that falls with the
+ *      square toward the rim. Each quad keeps pointers to its four points and takes its texture
+ *      place from them. The triangles only get their length, code and colour.
+ * Entry: nothing.
+ * Exit: D_00BA3840, D_00BA3C88, D_00BA9CA8 and D_00BA9F30 are filled. */
+/* @implements 0x0058985D ff7 func_0058985D */
 void func_0058985D(void)
 {
     int local_3Cn;
@@ -168,7 +182,7 @@ void func_0058985D(void)
     }
     for (local_28c = 0; local_28c < 1; local_28c++) {
         for (local_30d = 0; local_30d < 16; local_30d++) {
-            *(int *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20) = *(int *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20) & 0xffffff | 0x4000000;
+            ((PrimTag *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20))->len = 4;
             *(u8 *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20 + 7) = 32;
             *(u8 *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20 + 6) = 0;
             *(u8 *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20 + 5) = 0;

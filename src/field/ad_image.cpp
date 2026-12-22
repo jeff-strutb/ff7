@@ -571,7 +571,11 @@ int func_0062F315(s16 arg0, s16 arg1)
     return 1;
 }
 
-/* @draft 0x0062F792 ff7 func_0062F792 */
+/* WHAT IT DOES: Writes the palettes of the current field to the file NAME\NAME.fpl.
+ * HOW: Builds the path from D_00CF0960 and the field's name, writes the 12 byte head and then the colours. Nothing is
+ *      known to call it.
+ * Entry: nothing. Exit: nothing. */
+/* @implements 0x0062F792 ff7 func_0062F792 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0062F792(void)
 {
@@ -584,7 +588,7 @@ void func_0062F792(void)
     }
     strcpy((char *)(int)local_2ACe, D_00CF0960);
     strcat((char *)(int)local_2ACe, (char *)(int)local_224o);
-    strcat((char *)(int)local_2ACe, D_008FC720);
+    strcat((char *)(int)local_2ACe, "\\");
     strcat((char *)(int)local_2ACe, (char *)(int)local_224o);
     strcat((char *)(int)local_2ACe, ".fpl");
     local_228 = func_00620480((char *)(int)local_2ACe, "wb");
@@ -760,17 +764,26 @@ void func_0062FEEB(void)
     qsort((int)D_00CF0ABC, D_00CF0ACC, 16, (int)func_0062FF0E);
 }
 
-/* @draft 0x0062FF0E ff7 func_0062FF0E */
+/* WHAT IT DOES: Compares two background tiles by depth, for sorting.
+ * HOW: A tile's depth is the 16 bit number in its bytes 4 and 5. Two bytes of 128 count as depth 0.
+ * Entry: the two tiles. Exit: 1 when the first's number is greater, else 0. */
+/* @implements 0x0062FF0E ff7 func_0062FF0E */
 int func_0062FF0E(S_0062FF0E_8 *arg0, S_0062FF0E_C *arg1)
 {
-    u32 local_4i;
+    u32 second;
+    u32 first;
 
     if (arg0->f04 != 128 || arg0->f05 != 128) {
-        local_4i = arg0->f04 + arg0->f05 * 256;
+        first = arg0->f04 + arg0->f05 * 256;
     } else {
-        local_4i = 0;
+        first = 0;
     }
-    return (arg1->f04 != 128 || arg1->f05 != 128 ? arg1->f04 + arg1->f05 * 256 : 0) < local_4i;
+    if (arg1->f04 != 128 || arg1->f05 != 128) {
+        second = arg1->f04 + arg1->f05 * 256;
+    } else {
+        second = 0;
+    }
+    return first > second;
 }
 
 /* @draft 0x0062FFA2 ff7 func_0062FFA2 */

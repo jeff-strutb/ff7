@@ -1,6 +1,23 @@
 #include "game.h"
 
-/* @todo 0x00755240 ff7 func_00755240: fistp qword ptr [ebp - 0xc] */
+/* WHAT IT DOES: Rounds a float to the nearest whole number.
+ * HOW: A half goes to the even neighbour. Written out here as plain C++; hand-written assembly in the
+ *      original, which lets the floating point unit do it in one step.
+ * Entry: the float.
+ * Exit: the whole number. */
+/* @draft 0x00755240 ff7 func_00755240 */
+int func_00755240(float arg0)
+{
+    __int64 whole = (__int64)arg0;
+    double rest = arg0 - (double)whole;
+
+    if (rest < 1.0 && (rest > 0.5 || (rest == 0.5 && whole & 1))) {
+        whole++;
+    } else if (rest > -1.0 && (rest < -0.5 || (rest == -0.5 && whole & 1))) {
+        whole--;
+    }
+    return (int)whole;
+}
 
 /* @draft 0x0075525D ff7 func_0075525D */
 void func_0075525D(S_0075525D_8 *arg0, int arg1)

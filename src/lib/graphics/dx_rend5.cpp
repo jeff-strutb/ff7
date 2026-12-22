@@ -698,7 +698,18 @@ void func_006A00DC(int arg0, int arg1)
     D_00DA4348++;
 }
 
-/* @draft 0x006A00EE ff7 func_006A00EE */
+/* WHAT IT DOES: draws the objects of a layer from their vertex and index buffers.
+ * HOW: The walk is the one of func_0069D377: arg0 0 draws the parts whose texture flags have none
+ *      of the bits 0x410, arg0 1 the parts that have one. A texture whose surface reports itself
+ *      lost is restored through func_00687155 first. The view and projection matrices of the
+ *      object are set, then each part is drawn, once for each place in the list when the object
+ *      has one. The second kind of place brings its own vertices or changes, which func_00671105
+ *      writes in. A draw answered with 0x8876021C is counted by func_006A00DC and tried again; any
+ *      other error is reported through func_006646C9 and ends the loop. The line that writes the
+ *      count of the repeats is switched off.
+ * Entry: arg0 the pass, 0 or 1. arg1 the layer. arg2 the graphics record; f2E0 is its device.
+ * Exit: the parts of the pass are drawn. */
+/* @implements 0x006A00EE ff7 func_006A00EE */
 void func_006A00EE(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
 {
     int local_12Ca[50];
@@ -773,8 +784,17 @@ void func_006A00EE(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
                         local_3Ch = 1;
                     }
                     if (local_3Ch) {
-                        if (local_20a && (local_40 = (S_00428FFC_mC *)*(int *)((char *)local_20a + 20), local_40 && (*(int *)((char *)local_40 + 8) && (local_44c = ((Com24_0 *)*(int *)((char *)local_40 + 8))->m24(), local_44c == -0x7789fe3e && (*(int *)((char *)local_20a + 20) = (int)func_00687155(local_40)) == 0)))) {
-                            break;
+                        if (local_20a) {
+                            local_40 = (S_00428FFC_mC *)*(int *)((char *)local_20a + 20);
+                            if (local_40 && *(int *)((char *)local_40 + 8)) {
+                                local_44c = ((Com24_0 *)*(int *)((char *)local_40 + 8))->m24();
+                                if (local_44c == -0x7789fe3e) {
+                                    *(int *)((char *)local_20a + 20) = (int)func_00687155(local_40);
+                                    if (!*(int *)((char *)local_20a + 20)) {
+                                        break;
+                                    }
+                                }
+                            }
                         }
                         func_00660816((int)local_20a, arg2);
                         if (local_18n) {

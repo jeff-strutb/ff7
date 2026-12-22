@@ -1812,7 +1812,11 @@ void func_004AA486(S_004AA486_8 *arg0, int arg1)
     D_00ADF1E2 = D_00ADF1E6;
 }
 
-/* @draft 0x004AA87D ff7 func_004AA87D */
+/* WHAT IT DOES: Places the four corners of one quad, tilted by a slope.
+ * HOW: The horizontal offset is added to the base corners. The vertical one is the offset times the slope.
+ *      Two corners share each horizontal position, so the value is stored in one and copied to the other.
+ * Entry: the offset, the slope, the set of packets, the half. Exit: nothing; the quad is changed. */
+/* @implements 0x004AA87D ff7 func_004AA87D */
 void func_004AA87D(int arg0, int arg1, int arg2, int arg3)
 {
     int local_4i;
@@ -1821,10 +1825,8 @@ void func_004AA87D(int arg0, int arg1, int arg2, int arg3)
         arg0 = -arg0;
     }
     local_4i = arg1 * arg0 >> 12;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 24) = D_00ADF1C8[arg3].f00 + arg0;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 8) = *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 24);
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 32) = D_00ADF1C8[arg3].f04 + arg0;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 16) = *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 32);
+    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 8) = *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 24) = D_00ADF1C8[arg3].f00 + arg0;
+    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 16) = *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 32) = D_00ADF1C8[arg3].f04 + arg0;
     *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 10) = D_00ADF1C8[arg3].f02 + local_4i;
     *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 18) = D_00ADF1C8[arg3].f06 + local_4i;
     *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 26) = D_00ADF1C8[arg3].f0A + local_4i;

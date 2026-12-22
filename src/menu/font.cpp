@@ -144,7 +144,15 @@ void func_006DD026(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
     }
 }
 
-/* @draft 0x006DD22D ff7 func_006DD22D */
+/* WHAT IT DOES: Draws the text of a window on the 640 by 480 screen, letter by letter.
+ * HOW: Goes through the codes of the text: 231 is a new line, 232, 233 and 255 end it, 246 to 249 are
+ *      pictures of 32 pixels, 250 to 254 take the next letter from another part of the font. After 254
+ *      the codes from 210 on are orders: a color, or one of three switches (blinking, running colors,
+ *      letters of equal width). A letter that does not fit starts a new line. Each letter is four
+ *      vertices.
+ * Entry: x, y, width, the text, depth. Exit: the y of the last line; D_00DB5298 counts the codes,
+ *      D_00DB52B4 the letters still to show. */
+/* @implements 0x006DD22D ff7 func_006DD22D */
 s16 func_006DD22D(s16 arg0, s16 arg1, s16 arg2, u8 *arg3, int arg4)
 {
     S_006DD22D_m6C *local_6Cl;
@@ -348,13 +356,13 @@ s16 func_006DD22D(s16 arg0, s16 arg1, s16 arg2, u8 *arg3, int arg4)
         }
         local_8i = local_28p % 21 * 24;
         local_10l += local_28p / 21 * 24;
-        if (arg0 - D_00DB529C + ((*(u8 *)((char *)D_00DAAB74 + local_1Ca + local_3Ch) >> 5) + (*(u8 *)((char *)D_00DAAB74 + local_1Ca + local_3Ch) & 0x1f)) * 2 > arg2) {
+        if (arg0 - D_00DB529C + ((D_00DAAB74[local_3Ch + local_1Ca] >> 5) + (D_00DAAB74[local_3Ch + local_1Ca] & 0x1f)) * 2 > arg2) {
             arg0 = D_00DB529C + 16;
             arg1 += 32;
             D_00DB52A0++;
         }
         if (!D_00DB52BC) {
-            arg0 += (*(u8 *)((char *)D_00DAAB74 + local_1Ca + local_3Ch) >> 5) * 2;
+            arg0 += (D_00DAAB74[local_3Ch + local_1Ca] >> 5) * 2;
         }
         if (local_8i > 240) {
             local_14o = local_8i - 256;
@@ -419,7 +427,7 @@ s16 func_006DD22D(s16 arg0, s16 arg1, s16 arg2, u8 *arg3, int arg4)
             D_00DB52D4 = 1;
         }
         if (!D_00DB52BC) {
-            arg0 += (*(u8 *)((char *)D_00DAAB74 + local_1Ca + local_3Ch) & 0x1f) * 2;
+            arg0 += (D_00DAAB74[local_3Ch + local_1Ca] & 0x1f) * 2;
         } else {
             arg0 += 26;
         }
@@ -1887,7 +1895,12 @@ void func_006E1578(int arg0, int arg1, int arg2)
     }
 }
 
-/* @draft 0x006E1953 ff7 func_006E1953 */
+/* WHAT IT DOES: Draws a time in seconds as minutes and seconds in a window, on the 640 by 480 screen.
+ * HOW: Draws the colon first, one of two pictures by the lowest bit of the time, so it blinks. Then takes
+ *      the four digits with the divisors 600, 60, 10 and 1 and writes four vertices for each. The time
+ *      stops at 5999 (99:59). While D_00DB52E8 is set, the place it covers is given to func_006EAD51.
+ * Entry: x, y, the time in seconds. Exit: nothing; the vertices are added to the list of the texture. */
+/* @implements 0x006E1953 ff7 func_006E1953 */
 void func_006E1953(int arg0, int arg1, int arg2)
 {
     int local_48i;
@@ -1912,7 +1925,7 @@ void func_006E1953(int arg0, int arg1, int arg2)
     local_4i = arg0;
     local_Ck = arg1;
     if (func_0066DC3B(5, D_00DB25B4)) {
-        *(int *)&local_10o = arg2 & 1 ? 0x3ea00000 : 0x3e800000;
+        local_10o = arg2 & 1 ? 0.3125f : 0.25f;
         local_14n = 0.625f;
         local_1Cc = 0.0625f;
         local_20c = 0.1640625f;
@@ -1962,7 +1975,7 @@ void func_006E1953(int arg0, int arg1, int arg2)
         for (local_8i = 0; local_8i < 4; local_8i++) {
             local_18a = arg2 / D_009106B8[local_8i];
             local_10o = (float)(local_18a % 5 * 32 + 96) * 0.00390625f;
-            *(int *)&local_14n = local_18a > 4 ? 0x3f500000 : 0x3f200000;
+            local_14n = local_18a > 4 ? 0.8125f : 0.625f;
             local_1Cc = 0.125f;
             local_34g = (S_006E1953_m34 *)D_00DB25B4->f70;
             local_34g->f00 = (float)arg0;
@@ -2019,7 +2032,11 @@ void func_006E1953(int arg0, int arg1, int arg2)
     }
 }
 
-/* @draft 0x006E1E54 ff7 func_006E1E54 */
+/* WHAT IT DOES: Draws a number of up to eight digits in a window, on the 640 by 480 screen.
+ * HOW: Takes the digits from the left with a table of the powers of ten and draws those of the wanted
+ *      count, zeros too, 32 pixels apart. Each is four vertices.
+ * Entry: x, y, number, how many digits; the last parameter is not used. Exit: nothing. */
+/* @implements 0x006E1E54 ff7 func_006E1E54 */
 void func_006E1E54(int arg0, int arg1, int arg2, int arg3, int arg4)
 {
     S_006E1E54_m28 *local_28k;
@@ -2038,7 +2055,7 @@ void func_006E1E54(int arg0, int arg1, int arg2, int arg3, int arg4)
         if (8 - local_4i <= arg3) {
             if (func_0066DC3B(1, D_00DB25B4)) {
                 local_8h = (float)(local_10a % 5 * 32 + 96) * 0.00390625f;
-                *(int *)&local_Ci = local_10a > 4 ? 0x3f500000 : 0x3f200000;
+                local_Ci = local_10a > 4 ? 0.8125f : 0.625f;
                 local_14c = 0.125f;
                 local_18e = 0.1640625f;
                 local_1Cg = (S_006E1E54_m1C *)D_00DB25B4->f70;
@@ -2487,7 +2504,15 @@ void func_006E32AC(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
     }
 }
 
-/* @draft 0x006E34CB ff7 func_006E34CB */
+/* WHAT IT DOES: Draws the text of a window on the 320 by 240 screen, letter by letter.
+ * HOW: Goes through the codes of the text: 231 is a new line, 232, 233 and 255 end it, 246 to 249 are
+ *      pictures of 16 pixels, 250 to 254 take the next letter from another part of the font. After 254
+ *      the codes from 210 on are orders: a color, or one of three switches (blinking, running colors,
+ *      letters of equal width). A letter that does not fit starts a new line. Each letter is four
+ *      vertices.
+ * Entry: x, y, width, the text, depth. Exit: the y of the last line; D_00DB5298 counts the codes,
+ *      D_00DB52B4 the letters still to show. */
+/* @implements 0x006E34CB ff7 func_006E34CB */
 s16 func_006E34CB(s16 arg0, s16 arg1, s16 arg2, u8 *arg3, int arg4)
 {
     S_006E34CB_m58 *local_58i;
@@ -2680,13 +2705,13 @@ s16 func_006E34CB(s16 arg0, s16 arg1, s16 arg2, u8 *arg3, int arg4)
         local_28c = *arg3;
         local_4i = local_28c % 21 * 12;
         local_Ck += local_28c / 21 * 12;
-        if (arg0 - D_00DB529C - D_00DB2644 + (*(u8 *)((char *)D_00DAAB74 + local_10o + local_28c) >> 5) + (*(u8 *)((char *)D_00DAAB74 + local_10o + local_28c) & 0x1f) > arg2) {
+        if (arg0 - D_00DB529C - D_00DB2644 + (D_00DAAB74[local_28c + local_10o] >> 5) + (D_00DAAB74[local_28c + local_10o] & 0x1f) > arg2) {
             arg0 = D_00DB529C + D_00DB2644 + 8;
             arg1 += 16;
             D_00DB52A0++;
         }
         if (!D_00DB52BC) {
-            arg0 += *(u8 *)((char *)D_00DAAB74 + local_10o + local_28c) >> 5;
+            arg0 += D_00DAAB74[local_28c + local_10o] >> 5;
         }
         if (func_0066DC3B(1, D_00DB2630)) {
             local_18n = (float)local_4i * 0.00390625f;
@@ -2734,7 +2759,7 @@ s16 func_006E34CB(s16 arg0, s16 arg1, s16 arg2, u8 *arg3, int arg4)
             D_00DB52D4 = 1;
         }
         if (!D_00DB52BC) {
-            arg0 += *(u8 *)((char *)D_00DAAB74 + local_10o + local_28c) & 0x1f;
+            arg0 += D_00DAAB74[local_28c + local_10o] & 0x1f;
         } else {
             arg0 += 13;
         }
@@ -3899,7 +3924,12 @@ void func_006E6F3D(int arg0, int arg1, int arg2)
     }
 }
 
-/* @draft 0x006E7331 ff7 func_006E7331 */
+/* WHAT IT DOES: Draws a time in seconds as minutes and seconds in a window, on the 320 by 240 screen.
+ * HOW: Draws the colon first, one of two pictures by the lowest bit of the time, so it blinks. Then takes
+ *      the four digits with the divisors 600, 60, 10 and 1 and writes four vertices for each. The time
+ *      stops at 5999 (99:59). While D_00DB52E8 is set, the place it covers is given to func_006EAD51.
+ * Entry: x, y, the time in seconds. Exit: nothing; the vertices are added to the list of the texture. */
+/* @implements 0x006E7331 ff7 func_006E7331 */
 void func_006E7331(int arg0, int arg1, int arg2)
 {
     int local_48i;
@@ -3926,7 +3956,7 @@ void func_006E7331(int arg0, int arg1, int arg2)
     local_4i = arg0;
     local_Ck = arg1;
     if (func_0066DC3B(5, D_00DB2634)) {
-        *(int *)&local_10o = arg2 & 1 ? 0x3f280000 : 0x3f200000;
+        local_10o = arg2 & 1 ? 0.65625f : 0.625f;
         local_14n = 0.3125f;
         local_1Cc = 0.03125f;
         local_20c = 0.08203125f;
@@ -3976,7 +4006,7 @@ void func_006E7331(int arg0, int arg1, int arg2)
         for (local_8i = 0; local_8i < 4; local_8i++) {
             local_18a = arg2 / D_009106B8[local_8i];
             local_10o = (float)(local_18a % 5 * 16 + 176) * 0.00390625f;
-            *(int *)&local_14n = local_18a > 4 ? 0x3ed00000 : 0x3ea00000;
+            local_14n = local_18a > 4 ? 0.40625f : 0.3125f;
             local_1Cc = 0.0625f;
             local_34g = (S_006E7331_m34 *)D_00DB2634->f70;
             local_34g->f00 = (float)arg0;
@@ -4033,7 +4063,11 @@ void func_006E7331(int arg0, int arg1, int arg2)
     }
 }
 
-/* @draft 0x006E784B ff7 func_006E784B */
+/* WHAT IT DOES: Draws a number of up to eight digits in a window, on the 320 by 240 screen.
+ * HOW: Takes the digits from the left with a table of the powers of ten and draws those of the wanted
+ *      count, zeros too, 16 pixels apart. Each is four vertices.
+ * Entry: x, y, number, how many digits; the last parameter is not used. Exit: nothing. */
+/* @implements 0x006E784B ff7 func_006E784B */
 void func_006E784B(int arg0, int arg1, int arg2, int arg3, int arg4)
 {
     S_006E784B_m28 *local_28k;
@@ -4054,7 +4088,7 @@ void func_006E784B(int arg0, int arg1, int arg2, int arg3, int arg4)
         if (8 - local_4i <= arg3) {
             if (func_0066DC3B(1, D_00DB2634)) {
                 local_8h = (float)(local_10a % 5 * 16 + 176) * 0.00390625f;
-                *(int *)&local_Ci = local_10a > 4 ? 0x3ed00000 : 0x3ea00000;
+                local_Ci = local_10a > 4 ? 0.40625f : 0.3125f;
                 local_14c = 0.0625f;
                 local_18e = 0.08203125f;
                 local_1Cg = (S_006E784B_m1C *)D_00DB2634->f70;

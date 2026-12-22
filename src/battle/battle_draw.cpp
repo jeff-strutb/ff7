@@ -970,13 +970,20 @@ void func_0042C124(int arg0)
     local_Cb = local_8->f411 & 0xf;
 }
 
-/* @draft 0x0042C156 ff7 func_0042C156 */
+/* WHAT IT DOES: Does nothing that can be seen.
+ * HOW: Reads one global into a local that is not used and runs an empty loop. Each empty if (0) is a test
+ *      the compiler left out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: a value that is not read. Exit: nothing. */
+/* @implements 0x0042C156 ff7 func_0042C156 */
 void func_0042C156(int arg0)
 {
     int local_8a;
     int local_4i;
 
     local_4i = D_00992A64;
+    if (0) {
+        /* left out by the compiler */
+    }
     for (local_8a = 4; local_8a < D_00BE3700 + 4; local_8a++) {
     }
 }
@@ -1721,7 +1728,12 @@ void func_0042E450(void)
     }
 }
 
-/* @draft 0x0042E49E ff7 func_0042E49E */
+/* WHAT IT DOES: Draws the background model of the battle for one frame.
+ * HOW: The kind of the background selects which parts are drawn and which of them move: some turn, some
+ *      scroll and start again when they reach a limit. Flags leave groups of parts out.
+ * Entry: nothing. Exit: nothing; the positions and angles of the moving parts are advanced unless the
+ *      battle is paused. */
+/* @implements 0x0042E49E ff7 func_0042E49E */
 void func_0042E49E(void)
 {
     int local_Cb;
@@ -1913,7 +1925,7 @@ void func_0042E49E(void)
 }
 
 /* @draft 0x0042EF22 ff7 func_0042EF22 */
-void func_0042EF22(s8 arg0, s16 arg1, s16 arg2, int arg3)
+void func_0042EF22(s8 arg0, s16 arg1, int arg2, int arg3)
 {
     func_00662598((P_009E5084 *)(arg0 * 52 + (int)&D_00BE3836[0].f00), (S_005D2B8F_C *)(arg0 * 52 + (int)D_00BE3818));
     func_00430258((S_00660E0B_8 *)(arg0 * 52 + (int)D_00BE3818));
@@ -2675,10 +2687,21 @@ void func_00430C84(u16 arg0)
     func_0073B7C6(64, arg0, 0, 0, 0);
 }
 
-/* @draft 0x00430CA2 ff7 func_00430CA2 */
+/* WHAT IT DOES: Plays a sound at the place of a unit or at a given place.
+ * HOW: The place is the horizontal position of the unit scaled to 0 to 127, or the last parameter when the
+ *      unit is -1.
+ * Entry: the sound, the unit or -1, the place. Exit: nothing. */
+/* @implements 0x00430CA2 ff7 func_00430CA2 */
 void func_00430CA2(u16 arg0, s16 arg1, u8 arg2)
 {
-    func_0073B7C6(arg1 == -1 ? arg2 : (s8)(D_00BE44D0[arg1].f00 / 5 * 2 & 0x7f), arg0, 0, 0, 0);
+    s8 pan;
+
+    if (arg1 == -1) {
+        pan = arg2;
+    } else {
+        pan = D_00BE44D0[arg1].f00 / 5 * 2 & 0x7f;
+    }
+    func_0073B7C6(pan, arg0, 0, 0, 0);
 }
 
 /* @draft 0x00430CF3 ff7 func_00430CF3 */

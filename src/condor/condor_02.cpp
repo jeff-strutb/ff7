@@ -362,7 +362,13 @@ void func_005F8061(s16 arg0, s16 arg1)
     func_00607C35(4, arg0, arg1);
 }
 
-/* @draft 0x005F81BA ff7 func_005F81BA */
+/* WHAT IT DOES: Runs one frame of the fort battle's panels and pictures over the field.
+ * HOW: Works out the place of the picture record D_00C66350 and moves two counters. What is drawn then
+ *      depends on the state in D_00C53C90 and on D_00C66300. D_00C64498 becomes 0 when the chosen unit
+ *      has a number below 20, and 1 when it has a higher one.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x005F81BA ff7 func_005F81BA */
 void func_005F81BA(void)
 {
     func_00609949();
@@ -918,7 +924,13 @@ void func_005F9EC6(int arg0, int arg1, int arg2)
     }
 }
 
-/* @draft 0x005FA0A2 ff7 func_005FA0A2 */
+/* WHAT IT DOES: Draws three pictures side by side.
+ * HOW: Does nothing while D_00CB07CC is 0. Each picture starts where the one before it ends: the place is
+ *      the sum of the widths so far, plus 8. The numbers of the pictures come from D_00CB07C0,
+ *      D_00CB07C4 and D_00CB07C8.
+ * Entry: x and y of the row.
+ * Exit: nothing; the places in the three picture records are changed. */
+/* @implements 0x005FA0A2 ff7 func_005FA0A2 */
 void func_005FA0A2(int arg0, int arg1)
 {
     if (D_00CB07CC) {
@@ -928,7 +940,7 @@ void func_005FA0A2(int arg0, int arg1)
         D_00C6453A[D_00CB07C4 + 145].f04 = arg0 + D_00C6453A[D_00CB07C0 + 95].f00 + 8;
         D_00C6453A[D_00CB07C4 + 145].f06 = arg1 + 4;
         func_00607C35(D_00CB07C4 + 145, 0xffff, 0);
-        D_00C6453A[D_00CB07C8 + 145].f04 = D_00C6453A[D_00CB07C0 + 95].f00 + 8 + arg0 + D_00C6453A[D_00CB07C4 + 145].f00;
+        D_00C6453A[D_00CB07C8 + 145].f04 = arg0 + 8 + D_00C6453A[D_00CB07C0 + 95].f00 + D_00C6453A[D_00CB07C4 + 145].f00;
         D_00C6453A[D_00CB07C8 + 145].f06 = arg1 + 4;
         func_00607C35(D_00CB07C8 + 145, 0xffff, 0);
     }

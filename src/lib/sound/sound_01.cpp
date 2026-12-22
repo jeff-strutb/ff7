@@ -63,7 +63,11 @@ int func_0073FF88(int arg0)
     return 0;
 }
 
-/* @draft 0x0073FFEB ff7 func_0073FFEB */
+/* WHAT IT DOES: Loads a sound font into a bank of the chosen device.
+ * HOW: Calls the loader for the device. An error is written to the debug output as text.
+ * Entry: name of the file, the bank for each of the two records.
+ * Exit: returns 1 if it worked, else 0. */
+/* @implements 0x0073FFEB ff7 func_0073FFEB */
 int func_0073FFEB(int arg0, s16 arg1, s16 arg2)
 {
     int local_4i;

@@ -1,4 +1,10 @@
+/* @flags /Od /Ob1 /Oi */
 #include "game.h"
+
+/* The single precision forms, as the C library header gives them. The brackets round the whole
+ * result are the header's too: they make the compiler keep the result in single precision. */
+inline float sinf(float x) { return ((float)sin((double)x)); }
+inline float cosf(float x) { return ((float)cos((double)x)); }
 
 /* @draft 0x0065E820 ff7 func_0065E820 */
 s16 *func_0065E820(S_0065EA66_8 *arg0, S_0065F2B5_C *arg1, s16 *arg2)
@@ -114,7 +120,28 @@ int func_0065EB5B(S_0065EB5B_8 *arg0, S_0065EB5B_C *arg1, int arg2)
     return arg2;
 }
 
-/* @todo 0x0065ECC2 ff7 func_0065ECC2: shrd eax, eax, cl */
+/* WHAT IT DOES: Moves a number of 64 bits to the right.
+ * HOW: For 1 to 32 places the two halves are turned in opposite ways and joined with an or; above 32 the
+ *      upper half alone is moved. Hand-written assembly in the original.
+ * Entry: arg0 = the lower half; arg1 = the upper half; arg2 = how many places
+ * Exit: returns the result; arg0 itself for 0 places */
+/* @draft 0x0065ECC2 ff7 func_0065ECC2 */
+int func_0065ECC2(int arg0, int arg1, u32 arg2)
+{
+    int local_Cf;
+    int local_8c;
+
+    if (!arg2) {
+        return arg0;
+    }
+    if (arg2 > 32) {
+        arg2 -= 32;
+        return arg1 >> arg2;
+    }
+    local_Cf = 32 - arg2;
+    local_8c = ((u32)arg0 >> (local_Cf & 31) | arg0 << (-local_Cf & 31)) | (arg1 << (arg2 & 31) | (u32)arg1 >> (-(int)arg2 & 31));
+    return local_8c;
+}
 
 /* @draft 0x0065ED27 ff7 func_0065ED27 */
 S_0065ED27_10 *func_0065ED27(S_0065ED27_8 *arg0, S_0065ED27_C *arg1, S_0065ED27_10 *arg2)
@@ -295,16 +322,14 @@ S_0065EE85_8 *func_0065F2B5(S_0065EA66_8 *arg0, S_0065F2B5_C *arg1, S_0065EE85_8
     return arg2;
 }
 
-/* @draft 0x0065F32B ff7 func_0065F32B */
+/* WHAT IT DOES: Makes a matrix from three angles: the turn about y, times that about x, times that about z.
+ * HOW: Works out the six sines and cosines first and then the nine sums of their products.
+ * Entry: arg0 = the angles; arg1 = the matrix
+ * Exit: the nine words of the turn are set, the others are left as they were */
+/* @implements 0x0065F32B ff7 func_0065F32B */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0065F32B(S_0065F32B_8 *arg0, S_0065F32B_C *arg1)
 {
-    float local_30k;
-    float local_2Ck;
-    float local_28i;
-    float local_24g;
-    float local_20d;
-    float local_1Ch;
     float local_18c;
     float local_14p;
     float local_10a;
@@ -312,18 +337,12 @@ void func_0065F32B(S_0065F32B_8 *arg0, S_0065F32B_C *arg1)
     float local_8h;
     float local_4i;
 
-    *(int *)&local_1Ch = arg0->f00;
-    local_Cj = (float)sin(local_1Ch);
-    *(int *)&local_20d = arg0->f00;
-    local_4i = (float)cos(local_20d);
-    *(int *)&local_24g = arg0->f04;
-    local_14p = (float)sin(local_24g);
-    *(int *)&local_28i = arg0->f04;
-    local_8h = (float)cos(local_28i);
-    *(int *)&local_2Ck = arg0->f08;
-    local_18c = (float)sin(local_2Ck);
-    *(int *)&local_30k = arg0->f08;
-    local_10a = (float)cos(local_30k);
+    local_Cj = sinf(*(float *)&arg0->f00);
+    local_4i = cosf(*(float *)&arg0->f00);
+    local_14p = sinf(*(float *)&arg0->f04);
+    local_8h = cosf(*(float *)&arg0->f04);
+    local_18c = sinf(*(float *)&arg0->f08);
+    local_10a = cosf(*(float *)&arg0->f08);
     arg1->f00 = local_8h * local_10a + local_Cj * local_14p * local_18c;
     arg1->f04 = -local_8h * local_18c + local_10a * local_Cj * local_14p;
     arg1->f08 = local_4i * local_14p;
@@ -336,16 +355,14 @@ void func_0065F32B(S_0065F32B_8 *arg0, S_0065F32B_C *arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065F457 ff7 func_0065F457 */
+/* WHAT IT DOES: Makes a matrix from three angles: the turn about x, times that about y, times that about z.
+ * HOW: Works out the six sines and cosines first and then the nine sums of their products.
+ * Entry: arg0 = the angles; arg1 = the matrix
+ * Exit: the nine words of the turn are set, the others are left as they were */
+/* @implements 0x0065F457 ff7 func_0065F457 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0065F457(S_0065F457_8 *arg0, S_0065F457_C *arg1)
 {
-    float local_30k;
-    float local_2Ck;
-    float local_28i;
-    float local_24g;
-    float local_20d;
-    float local_1Ch;
     float local_18c;
     float local_14p;
     float local_10a;
@@ -353,18 +370,12 @@ void func_0065F457(S_0065F457_8 *arg0, S_0065F457_C *arg1)
     float local_8h;
     float local_4i;
 
-    *(int *)&local_1Ch = arg0->f00;
-    local_Cj = (float)sin(local_1Ch);
-    *(int *)&local_20d = arg0->f00;
-    local_4i = (float)cos(local_20d);
-    *(int *)&local_24g = arg0->f04;
-    local_14p = (float)sin(local_24g);
-    *(int *)&local_28i = arg0->f04;
-    local_8h = (float)cos(local_28i);
-    *(int *)&local_2Ck = arg0->f08;
-    local_18c = (float)sin(local_2Ck);
-    *(int *)&local_30k = arg0->f08;
-    local_10a = (float)cos(local_30k);
+    local_Cj = sinf(*(float *)&arg0->f00);
+    local_4i = cosf(*(float *)&arg0->f00);
+    local_14p = sinf(*(float *)&arg0->f04);
+    local_8h = cosf(*(float *)&arg0->f04);
+    local_18c = sinf(*(float *)&arg0->f08);
+    local_10a = cosf(*(float *)&arg0->f08);
     arg1->f00 = local_8h * local_10a;
     arg1->f04 = -local_8h * local_18c;
     arg1->f08 = *(int *)&local_14p;

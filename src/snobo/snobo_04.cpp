@@ -36,7 +36,26 @@ void Object::func_00729639(int arg0)
     func_0066C3F4((int)this + 84, ((S_00729639_m4 *)this)->f94, (int)this + 152);
 }
 
-/* @todo 0x0072969A ff7 func_0072969A: fxch st(3) */
+/* WHAT IT DOES: Multiplies a point by a matrix.
+ * HOW: Each of the four results is the sum over a column of the matrix, with the last row added. Hand-
+ *      written assembly in the original.
+ * Entry: arg0 = the matrix, four rows of four; arg1 = x, y, z; arg2 = where the result goes
+ * Exit: arg2 holds x, y, z, w */
+/* @draft 0x0072969A ff7 func_0072969A */
+void func_0072969A(int arg0, int arg1, int arg2)
+{
+    float *local_Cf;
+    float *local_8c;
+    float *local_4h;
+
+    local_4h = (float *)arg0;
+    local_8c = (float *)arg1;
+    local_Cf = (float *)arg2;
+    local_Cf[0] = local_8c[0] * local_4h[0] + local_8c[1] * local_4h[4] + local_8c[2] * local_4h[8] + local_4h[12];
+    local_Cf[1] = local_8c[0] * local_4h[1] + local_8c[1] * local_4h[5] + local_8c[2] * local_4h[9] + local_4h[13];
+    local_Cf[2] = local_8c[0] * local_4h[2] + local_8c[1] * local_4h[6] + local_8c[2] * local_4h[10] + local_4h[14];
+    local_Cf[3] = local_8c[0] * local_4h[3] + local_8c[1] * local_4h[7] + local_8c[2] * local_4h[11] + local_4h[15];
+}
 
 /* @draft 0x00729724 ff7 Object::func_00729724 */
 void Object::func_00729724(int arg0, int arg1)
@@ -44,7 +63,25 @@ void Object::func_00729724(int arg0, int arg1)
     func_0072969A((int)this + 152, arg0, arg1);
 }
 
-/* @todo 0x0072974B ff7 Object::func_0072974B: fld1: inline assembly */
+/* WHAT IT DOES: Divides a point by its depth.
+ * HOW: Works out 1 / w once and multiplies by it. Hand-written assembly in the original.
+ * Entry: arg0 = x, y, z, w; arg1 = where the result goes
+ * Exit: arg1 holds x / w, y / w, z / w, 1 / w */
+/* @draft 0x0072974B ff7 Object::func_0072974B */
+void Object::func_0072974B(int arg0, int arg1)
+{
+    float local_Cf;
+    float *local_8c;
+    float *local_4h;
+
+    local_4h = (float *)arg0;
+    local_8c = (float *)arg1;
+    local_Cf = 1.0f / local_4h[3];
+    local_8c[0] = local_4h[0] * local_Cf;
+    local_8c[1] = local_4h[1] * local_Cf;
+    local_8c[2] = local_4h[2] * local_Cf;
+    local_8c[3] = local_Cf;
+}
 
 /* @draft 0x0072978C ff7 Object::func_0072978C */
 void Object::func_0072978C(int arg0, int arg1)
@@ -55,7 +92,13 @@ void Object::func_0072978C(int arg0, int arg1)
     this->func_0072974B((int)local_10m, arg1);
 }
 
-/* @draft 0x007297BB ff7 Object::func_007297BB */
+/* WHAT IT DOES: Cuts a triangle at the near side of the view.
+ * HOW: Counts the corners nearer than 0.5. With one or two of them outside, new corners are made on the
+ *      edges that cross the limit, with a colour between those of the two ends.
+ * Entry: arg0 = three corners; arg1 = their colours; arg2 = where the corners go; arg3 = where the colours
+ *      go; arg4 = where 1 / w goes
+ * Exit: returns the number of corners left: 0, 3 or 4 */
+/* @implements 0x007297BB ff7 Object::func_007297BB */
 int Object::func_007297BB(S_007297BB_8 *arg0, int *arg1, int arg2, int *arg3, int *arg4)
 {
     float local_B8b;
@@ -139,13 +182,13 @@ int Object::func_007297BB(S_007297BB_8 *arg0, int *arg1, int arg2, int *arg3, in
         }
         local_54b = (0.5f - *(float *)((char *)arg0 + local_40p * 16 + 8)) / (*(float *)((char *)arg0 + local_28n * 16 + 8) - *(float *)((char *)arg0 + local_40p * 16 + 8));
         local_58a = (0.5f - *(float *)((char *)arg0 + local_40p * 16 + 8)) / (*(float *)((char *)arg0 + local_3Cd * 16 + 8) - *(float *)((char *)arg0 + local_40p * 16 + 8));
-        local_50b = (*(float *)((char *)arg0 + local_28n * 16) - *(float *)((char *)arg0 + local_40p * 16)) * local_54b + *(float *)((char *)arg0 + local_40p * 16);
-        local_4C = (*(float *)((char *)arg0 + local_28n * 16 + 4) - *(float *)((char *)arg0 + local_40p * 16 + 4)) * local_54b + *(float *)((char *)arg0 + local_40p * 16 + 4);
-        local_44 = (*(float *)((char *)arg0 + local_28n * 16 + 12) - *(float *)((char *)arg0 + local_40p * 16 + 12)) * local_54b + *(float *)((char *)arg0 + local_40p * 16 + 12);
+        local_50b = *(float *)((char *)arg0 + local_40p * 16) + (*(float *)((char *)arg0 + local_28n * 16) - *(float *)((char *)arg0 + local_40p * 16)) * local_54b;
+        local_4C = *(float *)((char *)arg0 + local_40p * 16 + 4) + (*(float *)((char *)arg0 + local_28n * 16 + 4) - *(float *)((char *)arg0 + local_40p * 16 + 4)) * local_54b;
+        local_44 = *(float *)((char *)arg0 + local_40p * 16 + 12) + (*(float *)((char *)arg0 + local_28n * 16 + 12) - *(float *)((char *)arg0 + local_40p * 16 + 12)) * local_54b;
         local_48o = 0x3f000000;
-        local_38p = (*(float *)((char *)arg0 + local_3Cd * 16) - *(float *)((char *)arg0 + local_40p * 16)) * local_58a + *(float *)((char *)arg0 + local_40p * 16);
-        local_34a = (*(float *)((char *)arg0 + local_3Cd * 16 + 4) - *(float *)((char *)arg0 + local_40p * 16 + 4)) * local_58a + *(float *)((char *)arg0 + local_40p * 16 + 4);
-        local_2Ca = (*(float *)((char *)arg0 + local_3Cd * 16 + 12) - *(float *)((char *)arg0 + local_40p * 16 + 12)) * local_58a + *(float *)((char *)arg0 + local_40p * 16 + 12);
+        local_38p = *(float *)((char *)arg0 + local_40p * 16) + (*(float *)((char *)arg0 + local_3Cd * 16) - *(float *)((char *)arg0 + local_40p * 16)) * local_58a;
+        local_34a = *(float *)((char *)arg0 + local_40p * 16 + 4) + (*(float *)((char *)arg0 + local_3Cd * 16 + 4) - *(float *)((char *)arg0 + local_40p * 16 + 4)) * local_58a;
+        local_2Ca = *(float *)((char *)arg0 + local_40p * 16 + 12) + (*(float *)((char *)arg0 + local_3Cd * 16 + 12) - *(float *)((char *)arg0 + local_40p * 16 + 12)) * local_58a;
         local_30n = 0x3f000000;
         ((int (*)(int, int, int, int))func_0072A20C)(local_40p * 4 + (int)arg1, local_28n * 4 + (int)arg1, *(int *)&local_54b, (int)&local_24o);
         ((int (*)(int, int, int, int))func_0072A20C)(local_40p * 4 + (int)arg1, local_3Cd * 4 + (int)arg1, *(int *)&local_58a, (int)&local_20o);
@@ -197,13 +240,13 @@ int Object::func_007297BB(S_007297BB_8 *arg0, int *arg1, int arg2, int *arg3, in
         }
         local_8Cg = (0.5f - *(float *)((char *)arg0 + local_60d * 16 + 8)) / (*(float *)((char *)arg0 + local_94g * 16 + 8) - *(float *)((char *)arg0 + local_60d * 16 + 8));
         local_90g = (0.5f - *(float *)((char *)arg0 + local_68d * 16 + 8)) / (*(float *)((char *)arg0 + local_94g * 16 + 8) - *(float *)((char *)arg0 + local_68d * 16 + 8));
-        local_88d = (*(float *)((char *)arg0 + local_94g * 16) - *(float *)((char *)arg0 + local_60d * 16)) * local_8Cg + *(float *)((char *)arg0 + local_60d * 16);
-        local_84d = (*(float *)((char *)arg0 + local_94g * 16 + 4) - *(float *)((char *)arg0 + local_60d * 16 + 4)) * local_8Cg + *(float *)((char *)arg0 + local_60d * 16 + 4);
-        local_7C = (*(float *)((char *)arg0 + local_94g * 16 + 12) - *(float *)((char *)arg0 + local_60d * 16 + 12)) * local_8Cg + *(float *)((char *)arg0 + local_60d * 16 + 12);
+        local_88d = *(float *)((char *)arg0 + local_60d * 16) + (*(float *)((char *)arg0 + local_94g * 16) - *(float *)((char *)arg0 + local_60d * 16)) * local_8Cg;
+        local_84d = *(float *)((char *)arg0 + local_60d * 16 + 4) + (*(float *)((char *)arg0 + local_94g * 16 + 4) - *(float *)((char *)arg0 + local_60d * 16 + 4)) * local_8Cg;
+        local_7C = *(float *)((char *)arg0 + local_60d * 16 + 12) + (*(float *)((char *)arg0 + local_94g * 16 + 12) - *(float *)((char *)arg0 + local_60d * 16 + 12)) * local_8Cg;
         local_80f = 0x3f000000;
-        local_78e = (*(float *)((char *)arg0 + local_94g * 16) - *(float *)((char *)arg0 + local_68d * 16)) * local_90g + *(float *)((char *)arg0 + local_68d * 16);
-        local_74 = (*(float *)((char *)arg0 + local_94g * 16 + 4) - *(float *)((char *)arg0 + local_68d * 16 + 4)) * local_90g + *(float *)((char *)arg0 + local_68d * 16 + 4);
-        local_6Cf = (*(float *)((char *)arg0 + local_94g * 16 + 12) - *(float *)((char *)arg0 + local_68d * 16 + 12)) * local_90g + *(float *)((char *)arg0 + local_68d * 16 + 12);
+        local_78e = *(float *)((char *)arg0 + local_68d * 16) + (*(float *)((char *)arg0 + local_94g * 16) - *(float *)((char *)arg0 + local_68d * 16)) * local_90g;
+        local_74 = *(float *)((char *)arg0 + local_68d * 16 + 4) + (*(float *)((char *)arg0 + local_94g * 16 + 4) - *(float *)((char *)arg0 + local_68d * 16 + 4)) * local_90g;
+        local_6Cf = *(float *)((char *)arg0 + local_68d * 16 + 12) + (*(float *)((char *)arg0 + local_94g * 16 + 12) - *(float *)((char *)arg0 + local_68d * 16 + 12)) * local_90g;
         local_70c = 0x3f000000;
         ((int (*)(int, int, int, int))func_0072A20C)(local_60d * 4 + (int)arg1, local_94g * 4 + (int)arg1, *(int *)&local_8Cg, (int)&local_64d);
         ((int (*)(int, int, int, int))func_0072A20C)(local_68d * 4 + (int)arg1, local_94g * 4 + (int)arg1, *(int *)&local_90g, (int)&local_5Cd);
@@ -281,7 +324,11 @@ void func_0072A20C(int *arg0, int *arg1, float arg2, int *arg3)
     *arg3 = *(int *)local_4i;
 }
 
-/* @draft 0x0072A2FA ff7 Object::func_0072A2FA */
+/* WHAT IT DOES: Cuts a triangle of one colour at the near side of the view.
+ * HOW: As func_007297BB does, but there are no colours to work out.
+ * Entry: arg0 = three corners; arg1 = where the corners go
+ * Exit: returns the number of corners left: 0, 3 or 4 */
+/* @implements 0x0072A2FA ff7 Object::func_0072A2FA */
 int Object::func_0072A2FA(S_0072A2FA_8 *arg0, int arg1)
 {
     int local_80i;
@@ -348,13 +395,13 @@ int Object::func_0072A2FA(S_0072A2FA_8 *arg0, int arg1)
         }
         local_48d = (0.5f - arg0[local_34c].f08) / (arg0[local_1Ca].f08 - arg0[local_34c].f08);
         local_4Cf = (0.5f - arg0[local_34c].f08) / (arg0[local_30p].f08 - arg0[local_34c].f08);
-        local_44d = (arg0[local_1Ca].f00 - arg0[local_34c].f00) * local_48d + arg0[local_34c].f00;
-        local_40b = (arg0[local_1Ca].f04 - arg0[local_34c].f04) * local_48d + arg0[local_34c].f04;
-        local_38b = (arg0[local_1Ca].f0C - arg0[local_34c].f0C) * local_48d + arg0[local_34c].f0C;
+        local_44d = arg0[local_34c].f00 + (arg0[local_1Ca].f00 - arg0[local_34c].f00) * local_48d;
+        local_40b = arg0[local_34c].f04 + (arg0[local_1Ca].f04 - arg0[local_34c].f04) * local_48d;
+        local_38b = arg0[local_34c].f0C + (arg0[local_1Ca].f0C - arg0[local_34c].f0C) * local_48d;
         local_3Ce = 0x3f000000;
-        local_2Cc = (arg0[local_30p].f00 - arg0[local_34c].f00) * local_4Cf + arg0[local_34c].f00;
-        local_28a = (arg0[local_30p].f04 - arg0[local_34c].f04) * local_4Cf + arg0[local_34c].f04;
-        local_20n = (arg0[local_30p].f0C - arg0[local_34c].f0C) * local_4Cf + arg0[local_34c].f0C;
+        local_2Cc = arg0[local_34c].f00 + (arg0[local_30p].f00 - arg0[local_34c].f00) * local_4Cf;
+        local_28a = arg0[local_34c].f04 + (arg0[local_30p].f04 - arg0[local_34c].f04) * local_4Cf;
+        local_20n = arg0[local_34c].f0C + (arg0[local_30p].f0C - arg0[local_34c].f0C) * local_4Cf;
         local_24a = 0x3f000000;
         if (!local_34c) {
             *(Block16 *)arg1 = *(Block16 *)&local_44d;
@@ -392,13 +439,13 @@ int Object::func_0072A2FA(S_0072A2FA_8 *arg0, int arg1)
         }
         local_78i = (0.5f - arg0[local_50c].f08) / (arg0[local_80i].f08 - arg0[local_50c].f08);
         local_7Cl = (0.5f - arg0[local_54f].f08) / (arg0[local_80i].f08 - arg0[local_54f].f08);
-        local_74j = (arg0[local_80i].f00 - arg0[local_50c].f00) * local_78i + arg0[local_50c].f00;
-        local_70 = (arg0[local_80i].f04 - arg0[local_50c].f04) * local_78i + arg0[local_50c].f04;
-        local_68h = (arg0[local_80i].f0C - arg0[local_50c].f0C) * local_78i + arg0[local_50c].f0C;
+        local_74j = arg0[local_50c].f00 + (arg0[local_80i].f00 - arg0[local_50c].f00) * local_78i;
+        local_70 = arg0[local_50c].f04 + (arg0[local_80i].f04 - arg0[local_50c].f04) * local_78i;
+        local_68h = arg0[local_50c].f0C + (arg0[local_80i].f0C - arg0[local_50c].f0C) * local_78i;
         local_6Cj = 0x3f19999a;
-        local_64h = (arg0[local_80i].f00 - arg0[local_54f].f00) * local_7Cl + arg0[local_54f].f00;
-        local_60e = (arg0[local_80i].f04 - arg0[local_54f].f04) * local_7Cl + arg0[local_54f].f04;
-        local_58f = (arg0[local_80i].f0C - arg0[local_54f].f0C) * local_7Cl + arg0[local_54f].f0C;
+        local_64h = arg0[local_54f].f00 + (arg0[local_80i].f00 - arg0[local_54f].f00) * local_7Cl;
+        local_60e = arg0[local_54f].f04 + (arg0[local_80i].f04 - arg0[local_54f].f04) * local_7Cl;
+        local_58f = arg0[local_54f].f0C + (arg0[local_80i].f0C - arg0[local_54f].f0C) * local_7Cl;
         local_5Ch = 0x3f19999a;
         if (!local_80i) {
             *(Block16 *)arg1 = *(Block16 *)arg0;

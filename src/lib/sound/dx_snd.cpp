@@ -1,11 +1,15 @@
 #include "game.h"
 
-/* @draft 0x007402B0 ff7 func_007402B0 */
+/* WHAT IT DOES: Lists the sound devices.
+ * HOW: Clears the count and lets the system call back for each device.
+ * Entry: address for the start of the list.
+ * Exit: returns the count of devices. */
+/* @implements 0x007402B0 ff7 func_007402B0 */
 int func_007402B0(int *arg0)
 {
     *arg0 = (int)&D_00DD7C00[0].f00;
     D_00DD7CF0 = 0;
-    func_00740F2D(DirectSoundEnumerateA(), (char *)(int)func_007403D6, 0);
+    func_00740F2D(DirectSoundEnumerateA((int)func_007403D6, 0), "C:\\lib\\src\\sound\\dx_snd.cpp", 17);
     return D_00DD7CF0;
 }
 
@@ -33,14 +37,18 @@ void func_007402E9(void)
     }
 }
 
-/* @draft 0x007403D6 ff7 func_007403D6 */
+/* WHAT IT DOES: Takes one sound device into the list.
+ * HOW: Copies the 16-byte id, if there is one, and the two texts into memory of their own.
+ * Entry: the id or 0, the description, the module's name, one value that is not used.
+ * Exit: returns 1, so that the listing goes on. */
+/* @implements 0x007403D6 ff7 func_007403D6 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int __stdcall func_007403D6(int arg0, int arg1, int arg2, int arg3)
 {
     D_00DD7C00[D_00DD7CF0].f00 = 0;
     if (arg0) {
         D_00DD7C00[D_00DD7CF0].f00 = (int)func_0065F871(16, "C:\\lib\\src\\sound\\dx_snd.cpp", 51);
-        *(Block16 *)D_00DD7C00[D_00DD7CF0].f00 = *(Block16 *)arg0;
+        memcpy((char *)D_00DD7C00[D_00DD7CF0].f00, (char *)arg0, 16);
     }
     D_00DD7C00[D_00DD7CF0].f04 = (int)func_0065F871(strlen((char *)arg1) + 1, "C:\\lib\\src\\sound\\dx_snd.cpp", 54);
     if (D_00DD7C00[D_00DD7CF0].f04) {
@@ -55,20 +63,26 @@ int __stdcall func_007403D6(int arg0, int arg1, int arg2, int arg3)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0074052B ff7 func_0074052B */
+/* WHAT IT DOES: Starts DirectSound.
+ * HOW: Makes the object for a device and asks for exclusive use. If that is refused the object
+ * is given back.
+ * Entry: the window, the device.
+ * Exit: returns 1 if it worked, else 0. */
+/* @implements 0x0074052B ff7 func_0074052B */
 int func_0074052B(int arg0, int arg1)
 {
     int local_4i;
 
     local_4i = 0;
-    if (func_00740F2D(DirectSoundCreate(), (char *)arg1, (int)&D_00DD7D58)) {
-        if (func_00740F2D(((Com6_5 *)D_00DD7D58)->m6(arg0, 3, (int)"C:\\lib\\src\\sound\\dx_snd.cpp", 73, 0), "C:\\lib\\src\\sound\\dx_snd.cpp", 68)) {
+    if (func_00740F2D(DirectSoundCreate(arg1, (int)&D_00DD7D58, 0), "C:\\lib\\src\\sound\\dx_snd.cpp", 68)) {
+        if (func_00740F2D(((Com6_2 *)D_00DD7D58)->m6(arg0, 3), "C:\\lib\\src\\sound\\dx_snd.cpp", 73)) {
             local_4i = 1;
         } else {
             ((Com2_0 *)D_00DD7D58)->m2();
             D_00DD7D58 = 0;
         }
     } else {
+        D_00DD7D58 = 0;
     }
     return local_4i;
 }

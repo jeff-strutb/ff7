@@ -334,7 +334,14 @@ void func_00467F85(void)
     }
 }
 
-/* @draft 0x00468186 ff7 func_00468186 */
+/* WHAT IT DOES: Throws the target away, turns and shrinks it, and puts it back at the end.
+ * HOW: For 20 frames the place moves by its speed, 30 more is added to the speed down each
+ *      frame, the unit turns by 512 of 4096, and its size goes to 0. The turn is made about the
+ *      point f14 to f18. At frame 20 the saved place, size and state are restored. A flat model
+ *      is drawn on the ground under the unit.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x00468186 ff7 func_00468186 */
 void func_00468186(void)
 {
     int unused_8d;
@@ -375,7 +382,7 @@ void func_00468186(void)
     D_00BD2828[D_00A33500].f166 = local_4i->f04 - D_00A33560->f00 + local_4i->f14;
     D_00BD2828[D_00A33500].f168 = local_4i->f06 - D_00A33560->f02 + local_4i->f16;
     D_00BD2828[D_00A33500].f16A = local_4i->f08 - D_00A33560->f04 + local_4i->f18;
-    D_00BD2828[D_00A33500].f06 = local_4i->f1C + local_4i->f02 * (0 - local_4i->f1C) / 20;
+    D_00BD2828[D_00A33500].f06 = local_4i->f1C + (0 - local_4i->f1C) * local_4i->f02 / 20;
     D_00A33568 = D_00BD2828[D_00A33500].f08 * D_00BD2828[D_00A33500].f06 >> 12;
     D_00A33578 = D_00BD2828[D_00A33500].f0A * D_00BD2828[D_00A33500].f06 >> 12;
     D_00A3357A = local_4i->f04;

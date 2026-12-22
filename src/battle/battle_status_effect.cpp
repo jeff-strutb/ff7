@@ -303,7 +303,13 @@ void func_005BA8CF(s16 arg0, s16 *arg1)
     }
 }
 
-/* @draft 0x005BA91C ff7 func_005BA91C */
+/* WHAT IT DOES: Draws two characters of a texture, such as digits, at a place in the scene.
+ * HOW: Builds two quads, projects them, and makes them larger when they would be smaller than eight pixels.
+ *      The two numbers select the texture coordinates, which differ with the resolution. In high resolution
+ *      the coordinate is kept in a byte, so 256 is taken off.
+ * Entry: a value that is not read, the position, the two numbers. Exit: the packet pointer behind the
+ *      quads. */
+/* @implements 0x005BA91C ff7 func_005BA91C */
 S_0044246C_m50 *func_005BA91C(int arg0, P_009E5084 *arg1, u8 arg2, u8 arg3)
 {
     S_005BA91C_m1C *local_1Ck;
@@ -355,7 +361,7 @@ S_0044246C_m50 *func_005BA91C(int arg0, P_009E5084 *arg1, u8 arg2, u8 arg3)
     }
     if (*D_00BF76A8 == 1 && *D_00BF76AC == 1) {
         if (D_0099E20C == 2) {
-            local_10c = (arg2 * 8 + 136) * 2 + (-256);
+            local_10c = (arg2 + 17) * 8 * 2 - 256;
             local_8g->f0C = local_10c;
             local_8g->f0D = 0;
             local_8g->f14 = local_10c + 14;
@@ -364,7 +370,7 @@ S_0044246C_m50 *func_005BA91C(int arg0, P_009E5084 *arg1, u8 arg2, u8 arg3)
             local_8g->f1D = 16;
             local_8g->f24 = local_10c + 14;
             local_8g->f25 = 16;
-            local_10c = (arg3 * 8 + 136) * 2 + (-256);
+            local_10c = (arg3 + 17) * 8 * 2 - 256;
             local_4i->f0C = local_10c;
             local_4i->f0D = 0;
             local_4i->f14 = local_10c + 14;
@@ -394,7 +400,7 @@ S_0044246C_m50 *func_005BA91C(int arg0, P_009E5084 *arg1, u8 arg2, u8 arg3)
             local_4i->f25 = 8;
         }
     } else if (D_0099E20C == 2) {
-        local_10c = (arg2 * 8 + 136) * 2 + (-256);
+        local_10c = (arg2 + 17) * 8 * 2 - 256;
         local_8g->f0C = local_10c;
         local_8g->f0D = 0;
         local_8g->f14 = local_10c + 14;
@@ -403,7 +409,7 @@ S_0044246C_m50 *func_005BA91C(int arg0, P_009E5084 *arg1, u8 arg2, u8 arg3)
         local_8g->f1D = 14;
         local_8g->f24 = local_10c + 14;
         local_8g->f25 = 14;
-        local_10c = (arg3 * 8 + 136) * 2 + (-256);
+        local_10c = (arg3 + 17) * 8 * 2 - 256;
         local_4i->f0C = local_10c;
         local_4i->f0D = 0;
         local_4i->f14 = local_10c + 14;
@@ -817,7 +823,11 @@ void func_005BBEA1(void)
     }
 }
 
-/* @draft 0x005BBFBD ff7 func_005BBFBD */
+/* WHAT IT DOES: Moves a unit on by one frame of a task that runs out.
+ * HOW: Each frame turns the unit, counts one of its values down by 16, adds a step from a table to another
+ *      and 22.5 to three more. On the last frame the task ends and the flags of the unit are cleared.
+ * Entry: index of the task. Exit: nothing; the record of the unit is changed. */
+/* @implements 0x005BBFBD ff7 func_005BBFBD */
 void func_005BBFBD(s8 arg0)
 {
     int local_8a;
@@ -836,7 +846,7 @@ void func_005BBFBD(s8 arg0)
             D_00BD2828[local_8a].f28 -= 16;
         }
         D_00BD2828[local_8a].f1AC8 = 1;
-        D_00BD2828[local_8a].f1ADC = (float)D_008F41F6[D_00BE4520[arg0].f04] + D_00BD2828[local_8a].f1ADC;
+        D_00BD2828[local_8a].f1ADC += D_008F41F6[D_00BE4520[arg0].f04];
         D_00BD2828[local_8a].f1ACC += 22.5f;
         D_00BD2828[local_8a].f1AD0 += 22.5f;
         D_00BD2828[local_8a].f1AD4 += 22.5f;

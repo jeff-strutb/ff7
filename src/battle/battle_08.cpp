@@ -8,7 +8,14 @@ void func_004356E0(int arg0)
     }
 }
 
-/* @draft 0x004356F9 ff7 func_004356F9 */
+/* WHAT IT DOES: Runs the queue of battle actions up to one priority.
+ * HOW: A state machine over three records: the priority level that is searched, the step of the action
+ *      found and the step of its execution. It takes the oldest entry of a level, checks that its actor can
+ *      act, runs it, and goes back to the first level. From level 5 on, an actor that is not ready has the
+ *      entry put aside in a table of its own. It stops when nothing is left below the limit or when an
+ *      action has to wait.
+ * Entry: the priority level to stop at. Exit: 1 when that level was reached, 0 otherwise. */
+/* @implements 0x004356F9 ff7 func_004356F9 */
 int func_004356F9(int arg0)
 {
     int local_10i;
@@ -77,8 +84,7 @@ int func_004356F9(int arg0)
                 }
                 if (D_009A0124 >= 5) {
                     if (!D_0099A1C0[D_009A0130].f02) {
-                        *(int *)((char *)D_0099B13C + D_009A0130 * 8) = *(int *)&D_0099AF34;
-                        D_0099B13C[D_009A0130].f04 = D_0099AF38;
+                        ((Block8 *)D_0099B13C)[D_009A0130] = *(Block8 *)&D_0099AF34;
                         D_009A0140 = 0;
                         D_009A0138 = 5;
                         break;

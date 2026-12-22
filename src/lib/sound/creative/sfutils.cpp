@@ -278,7 +278,7 @@ int func_00741674(int arg0, s16 arg1, int arg2)
 
 /* @draft 0x007416B6 ff7 func_007416B6 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_007416B6(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, int arg5)
+int func_007416B6(s16 arg0, u16 arg1, s16 arg2, u16 arg3, s16 arg4, int arg5)
 {
     s16 local_220n[2];
     s16 local_21Co[2];
@@ -302,7 +302,11 @@ int func_007416B6(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, int arg5)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00741764 ff7 func_00741764 */
+/* WHAT IT DOES: Loads a sound font bank into the first free slot of a device.
+ * HOW: Fills in the file's record and tries slot after slot, 0 to 9, until one takes it.
+ * Entry: the device, two more values of which the second is the file's name.
+ * Exit: returns 0, or the error of the last try. */
+/* @implements 0x00741764 ff7 func_00741764 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_00741764(s16 arg0, int arg1, int arg2)
 {
@@ -317,7 +321,8 @@ int func_00741764(s16 arg0, int arg1, int arg2)
     local_1Ck = 128;
     local_10c = 0;
     local_18f = arg2;
-    memset((char *)(int)local_Ch, 0, 8);
+    memset((char *)(int)local_Ch, 0, 4);
+    memset((char *)(int)local_8g, 0, 4);
     local_Ch[0] = 0x8000;
     local_8g[0] = 0x8000;
     for (local_Ch[1] = 0; local_Ch[1] < 10; local_Ch[1]++) {
@@ -397,7 +402,46 @@ int func_007418AE(s16 arg0, int *arg1, int *arg2)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @todo 0x00741906 ff7 func_00741906: add dword ptr [ebp - 0xac], 2 */
+/* The parts of the sound font manager's and the system's device records that hold the name. */
+struct S_00741906_bank {
+    char f00[22];
+    char f16[80];
+};
+struct S_00741906_midi {
+    char f00[8];
+    char f08[44];
+};
+extern "C" __declspec(dllimport) unsigned int __stdcall midiOutGetNumDevs(void);
+
+/* WHAT IT DOES: Finds the system's MIDI device that is a sound font device.
+ * HOW: Asks the sound font manager for the device's name and compares it with the name of each
+ * MIDI device of the system.
+ * Entry: number of the sound font device.
+ * Exit: returns the number of the MIDI device, or 0xffff. */
+/* @implements 0x00741906 ff7 func_00741906 */
+#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+int func_00741906(s16 arg0)
+{
+    S_00741906_midi midi_caps;
+    S_00741906_bank bank_caps;
+    u32 device_count;
+    u32 device;
+
+    if (((int (*)(s16, int))D_00DD7D6C->f04)(arg0, (int)&bank_caps)) {
+        return 0xffff;
+    }
+    device_count = midiOutGetNumDevs();
+    for (device = 0; device < device_count; device++) {
+        if (midiOutGetDevCapsA(device, (int)&midi_caps, 52)) {
+            return 0xffff;
+        }
+        if (!strcmp(midi_caps.f08, bank_caps.f16)) {
+            return device;
+        }
+    }
+    return 0xffff;
+}
+#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x00741A20 ff7 func_00741A20 */
 int func_00741A20(void)

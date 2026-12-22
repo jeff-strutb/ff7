@@ -388,10 +388,16 @@ int func_0071712E(int arg0)
     return local_Cd;
 }
 
-/* @draft 0x0071727C ff7 func_0071727C */
+/* WHAT IT DOES: Reads one save file.
+ * HOW: Builds the name save/saveNN.ff7, checks the mark 0x06277371 at the start, gets memory for the
+ *      data, and reads one byte, four bytes and 0xFE4C bytes. With mode 1 a missing file is not an error:
+ *      the place is marked as new.
+ * Entry: mode (0 or 1), number of the file. Exit: 1 when done, 0 when there is no file, 4 when there is
+ *      no memory, 8 when the mark is wrong; the data at D_00DC8CE8. */
+/* @implements 0x0071727C ff7 func_0071727C */
 int func_0071727C(int arg0, int arg1)
 {
-    u16 local_10i;
+    int local_10i;
     int local_Cd;
     S_00428FFC_mC *local_8e;
     int local_4i;
@@ -411,7 +417,7 @@ int func_0071727C(int arg0, int arg1)
                     func_0067DB71(0xfe4c, (int)D_00DC8CE8, (S_0067DB71_10 *)local_8e);
                     D_00DC8BD0[arg1].f00 = 1;
                     local_Cd = 1;
-                    D_00DB271C = local_10i;
+                    D_00DB271C = local_10i & 0xffff;
                     D_00DC8CF8[arg1] = 0;
                 } else {
                     local_Cd = 4;
@@ -433,7 +439,7 @@ int func_0071727C(int arg0, int arg1)
                     func_0067DB71(0xfe4c, (int)D_00DC8CE8, (S_0067DB71_10 *)local_8e);
                     D_00DC8BD0[arg1].f00 = 1;
                     local_Cd = 1;
-                    D_00DB271C = local_10i;
+                    D_00DB271C = local_10i & 0xffff;
                     D_00DC8CF8[arg1] = 0;
                 } else {
                     local_Cd = 4;

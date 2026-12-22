@@ -1203,7 +1203,12 @@ void func_00601800(S_00607093_8 *arg0)
     }
 }
 
-/* @draft 0x006018D0 ff7 func_006018D0 */
+/* WHAT IT DOES: Gives a unit's value f12 as it counts against another unit.
+ * HOW: Looks up a percentage in the loaded data, in the table whose offset is at 24, by the kinds of both
+ *      units, 20 to a row, and takes that part of the first unit's value.
+ * Entry: the unit whose value is taken, and the other unit.
+ * Exit: the value, cut to a byte. */
+/* @implements 0x006018D0 ff7 func_006018D0 */
 s16 func_006018D0(S_00607093_8 *arg0, S_00607093_8 *arg1)
 {
     u16 *local_Cb;
@@ -1212,7 +1217,7 @@ s16 func_006018D0(S_00607093_8 *arg0, S_00607093_8 *arg1)
 
     local_Cb = (u16 *)((int)D_00C51DA0 + 24);
     local_8 = (u8 *)((int)D_00C51DA0 + (*local_Cb & 0xffff));
-    local_8 = (u8 *)(arg0->f43 * 20 + arg1->f43 + (int)local_8);
+    local_8 += arg0->f43 * 20 + arg1->f43;
     local_4i = *local_8;
     if (local_4i) {
         local_4i = arg0->f12 * local_4i / 100;

@@ -28,7 +28,14 @@ int func_0075CE1E(void)
     return D_00DB22C2;
 }
 
-/* @draft 0x0075CE2A ff7 func_0075CE2A */
+/* WHAT IT DOES: Brings the world map back to the state in the save data.
+ * HOW: Adds up the last 128 bytes of the area and calls func_00742B60 with 2 when the low byte of the sum
+ *      is not 0. Reads the two arguments, takes the view mode, the angle and the setting of
+ *      func_0075E4CF from their bits, starts the parts of the map one after another, and puts back or
+ *      clears the three saved places.
+ * Entry: two addresses of values, each may be 0, and whether to skip the last part.
+ * Exit: nothing. */
+/* @implements 0x0075CE2A ff7 func_0075CE2A */
 void func_0075CE2A(int *arg0, int *arg1, int arg2)
 {
     int local_1Ck;
@@ -60,7 +67,7 @@ void func_0075CE2A(int *arg0, int *arg1, int arg2)
     func_00746626(D_00DB227A);
     func_00757160((S_0075C31A_m4 *)D_00DB227C);
     if (arg2) {
-        D_00DB1EE2 &= 0xfcff;
+        *(u16 *)&D_00DB1EE2 &= 0xfcff;
     } else {
         func_0074EC76(D_00DB22BF);
         if (D_00E2BE6C == 1) {
@@ -292,7 +299,11 @@ void func_0075D5CC(void)
     }
 }
 
-/* @draft 0x0075D623 ff7 func_0075D623 */
+/* WHAT IT DOES: Copies one of the map's texts into the save area.
+ * HOW: Copies bytes to places 872 to 895, up to and with the end mark 255.
+ * Entry: the number of the text.
+ * Exit: nothing. */
+/* @implements 0x0075D623 ff7 func_0075D623 */
 void func_0075D623(s16 arg0)
 {
     int local_8a;
@@ -300,12 +311,7 @@ void func_0075D623(s16 arg0)
 
     local_4i = func_00743AD5(arg0);
     local_8a = 872;
-    while (local_8a < 896) {
-        D_00DB1EC4[local_8a] = *local_4i;
-        local_4i++;
-        if (D_00DB1EC4[local_8a++] != 255) {
-            continue;
-        }
+    while (local_8a < 896 && (D_00DB1EC4[local_8a++] = *local_4i++) != 255) {
     }
 }
 

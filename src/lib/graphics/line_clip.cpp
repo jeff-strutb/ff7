@@ -1,8 +1,26 @@
 #include "game.h"
 
-/* @todo 0x006A3200 ff7 func_006A3200: imul edx */
+/* WHAT IT DOES: Multiplies two integers and divides by a third.
+ * HOW: Hand-written assembly in the original: the product has 64 bits, so that it cannot run over.
+ * Entry: the two factors and the divisor.
+ * Exit: the quotient without its remainder. */
+/* @draft 0x006A3200 ff7 func_006A3200 */
+int func_006A3200(int value, int factor, int divisor)
+{
+    return (int)((__int64)value * factor / divisor);
+}
 
-/* @draft 0x006A3221 ff7 func_006A3221 */
+/* WHAT IT DOES: clips a line to the viewport and prepares it for drawing.
+ * HOW: A line that goes up is turned round first. A line outside is turned away. One that crosses
+ *      an edge is moved to it, and func_006A3200 gives the change of the other coordinate from the
+ *      slope. Lines without a height or a width need no slope. The test for far coordinates at the
+ *      start is switched off.
+ * Entry: arg0 and arg1 the first point, arg2 and arg3 the second. arg4 the line record. arg5 the
+ *      graphics record; f848, f84C, f858 and f85C are the edges.
+ * Exit: f00 of the record is 0 when the line can be drawn, with its ends in f08 to f14, the
+ *      differences in f18 and f1C, the height in f20 and the number of rows in f24. It is 1 when
+ *      nothing is left. */
+/* @implements 0x006A3221 ff7 func_006A3221 */
 void func_006A3221(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_00428FFC_mC *arg3, S_006A3221_18 *arg4, S_0040AA70_m8 *arg5)
 {
     int local_28k;
@@ -17,8 +35,11 @@ void func_006A3221(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2
     int local_4i;
 
     arg4->f00 = 1;
-    if (0 && ((int)arg0 > 0x10000 || ((int)arg0 < -0x10000 || ((int)arg2 > 0x10000 || ((int)arg2 < -0x10000 || ((int)arg1 > 0x10000 || ((int)arg1 < -0x10000 || ((int)arg3 > 0x10000 || (int)arg3 < -0x10000)))))))) {
-        return;
+    /* Switched off: far coordinates are not turned away. */
+    if (0) {
+        if ((int)arg0 > 0x10000 || (int)arg0 < -0x10000 || (int)arg2 > 0x10000 || (int)arg2 < -0x10000 || (int)arg1 > 0x10000 || (int)arg1 < -0x10000 || (int)arg3 > 0x10000 || (int)arg3 < -0x10000) {
+            return;
+        }
     }
     local_14c = (int)arg3 - (int)arg1;
     arg4->f1C = local_14c;

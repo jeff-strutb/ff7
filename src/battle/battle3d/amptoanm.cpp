@@ -138,8 +138,13 @@ int func_005E7BB0(S_005E75F0_mC *arg0, int *arg1, int arg2)
     return local_4i;
 }
 
-/* @draft 0x005E7C54 ff7 func_005E7C54 */
-int func_005E7C54(S_005E75F0_mC *arg0, int *arg1, int arg2)
+/* WHAT IT DOES: Reads one packed value from a bit stream and scales it.
+ * HOW: Reads one bit; a clear bit means the value is 0. Otherwise three bits give the form: 0 is minus one,
+ *      1 to 6 are values of that many bits moved away from zero by a power of two, 7 is a value of 12 bits
+ *      less the shift. Every form is shifted left by the shift.
+ * Entry: the bit stream, its state, the shift. Exit: the value, 16 bits. */
+/* @implements 0x005E7C54 ff7 func_005E7C54 */
+s16 func_005E7C54(S_005E75F0_mC *arg0, int *arg1, int arg2)
 {
     int local_8a;
     int local_4i;

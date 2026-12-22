@@ -207,7 +207,81 @@ void func_006A5039(S_006A5039_8 *arg0, int *arg1)
     }
 }
 
-/* @todo 0x006A50EB ff7 func_006A50EB: structure passed by value */
+/* WHAT IT DOES: Transforms, projects and clips the vertices of a model for the software renderer.
+ * HOW: Hand-written assembly in the original. Every vertex goes through the matrix. One in front
+ *      of the eye is divided by its depth; when the depth lies between 0 and 1 the position is
+ *      turned into fixed point and compared with the four sides of the picture, and a vertex
+ *      inside is passed to the routine for its colour and texture. What is wrong with a vertex is
+ *      kept as flags: left, right, above, below, nearer than 0, beyond 1, behind the eye. When
+ *      there are more vertices than room only a message is printed.
+ * Entry: number of vertices, the vertices, the vertex buffer with matrix and picture sides, the
+ *      graphics state.
+ * Exit: nothing; the buffer is filled, and it holds the flags that any vertex has and those that
+ *      all have. */
+/* @draft 0x006A50EB ff7 func_006A50EB */
+void func_006A50EB(int count, int source, int buffer, int graphics)
+{
+    float transformed[4];
+    S_006B3A81_m1498 *vertex;
+    S_006A5251_mC *screen;
+    S_006A5251_10 *output;
+    S_006A5251_m10 *routines;
+    int flags;
+
+    vertex = (S_006B3A81_m1498 *)source;
+    output = (S_006A5251_10 *)buffer;
+    screen = output->f0C;
+    output->f00 = 0;
+    output->f04 = -1;
+    routines = (S_006A5251_m10 *)(graphics + 340);
+    if (count <= output->f08) {
+        do {
+            func_0066C8B0(*(int *)(buffer + 48), (int)vertex, (int)transformed);
+            screen->f38 = vertex;
+            screen->f3C = 0;
+            screen->f20 = 0;
+            screen->f24 = 0;
+            if (transformed[3] > 0.0f) {
+                func_0067B154((S_0067B154_8 *)transformed, (S_006AEDD1_10 *)screen);
+                if (*(int *)&screen->f08 & 0x80000000) {
+                    flags = 16;
+                } else if (screen->f08 < 1.0f) {
+                    func_006B1DE4(screen->f00, (int)screen + 40);
+                    func_006B1DE4(screen->f04, (int)screen + 48);
+                    flags = 0;
+                    if (screen->f2C < output->f14) {
+                        flags |= 1;
+                    }
+                    if (screen->f2C > output->f24) {
+                        flags |= 2;
+                    }
+                    if (screen->f34 < output->f18) {
+                        flags |= 4;
+                    }
+                    if (screen->f34 > output->f28) {
+                        flags |= 8;
+                    }
+                    if (!flags) {
+                        ((void (*)(S_006A5251_mC *, int))routines->f1C)(screen, graphics);
+                        *(u8 *)&screen->f20 = 1;
+                    }
+                } else {
+                    flags = 32;
+                }
+            } else {
+                flags = 256;
+            }
+            screen->f24 = flags;
+            output->f00 |= flags;
+            output->f04 &= flags;
+            count--;
+            vertex++;
+            *(int *)&screen += 96;
+        } while (count > 0);
+    } else {
+        func_006648F0("ERROR: SW VERTEX OVERFLOW \n");
+    }
+}
 
 /* @draft 0x006A5251 ff7 func_006A5251 */
 void func_006A5251(int arg0, S_006B3A81_m1498 *arg1, S_006A5251_10 *arg2, int arg3)
@@ -274,6 +348,12 @@ void func_006A5251(int arg0, S_006B3A81_m1498 *arg1, S_006A5251_10 *arg2, int ar
     }
 }
 
+/* WHAT IT DOES: Finishes a vertex on the screen: position, scaled depth, texture coordinates and
+ *      colour. Nothing is known to reach it.
+ * HOW: Hand-written assembly in the original. A vertex that has the mark is left alone. The whole
+ *      parts of x and y become floats through a table.
+ * Entry: the vertex on the screen and the graphics state.
+ * Exit: nothing; the vertex is changed. */
 /* @draft 0x006A547A ff7 func_006A547A */
 void func_006A547A(S_006A547A_8 *arg0, int *arg1)
 {
@@ -290,6 +370,13 @@ void func_006A547A(S_006A547A_8 *arg0, int *arg1)
     }
 }
 
+/* WHAT IT DOES: Finishes a vertex on the screen: position, scaled depth and the colour as one
+ *      word.
+ * HOW: Hand-written assembly in the original. A vertex that has the mark is left alone. The whole
+ *      parts of x and y become floats through a table.
+ * Entry: the vertex on the screen and the graphics state. Reached through a table of vertex
+ *      routines.
+ * Exit: nothing; the vertex is changed. */
 /* @draft 0x006A54EF ff7 func_006A54EF */
 void func_006A54EF(S_006A54EF_8 *arg0, int *arg1)
 {
@@ -301,6 +388,12 @@ void func_006A54EF(S_006A54EF_8 *arg0, int *arg1)
     }
 }
 
+/* WHAT IT DOES: Finishes a vertex on the screen: position and the colour as one word.
+ * HOW: Hand-written assembly in the original. A vertex that has the mark is left alone. The whole
+ *      parts of x and y become floats through a table.
+ * Entry: the vertex on the screen and the graphics state. Reached through a table of vertex
+ *      routines.
+ * Exit: nothing; the vertex is changed. */
 /* @draft 0x006A5535 ff7 func_006A5535 */
 void func_006A5535(S_006A5535_8 *arg0, int *arg1)
 {
@@ -311,6 +404,12 @@ void func_006A5535(S_006A5535_8 *arg0, int *arg1)
     }
 }
 
+/* WHAT IT DOES: Finishes a vertex on the screen: position, scaled depth and texture coordinates.
+ * HOW: Hand-written assembly in the original. A vertex that has the mark is left alone. The whole
+ *      parts of x and y become floats through a table.
+ * Entry: the vertex on the screen and the graphics state. Reached through a table of vertex
+ *      routines.
+ * Exit: nothing; the vertex is changed. */
 /* @draft 0x006A5572 ff7 func_006A5572 */
 void func_006A5572(S_006A5572_8 *arg0, int *arg1)
 {
@@ -323,6 +422,12 @@ void func_006A5572(S_006A5572_8 *arg0, int *arg1)
     }
 }
 
+/* WHAT IT DOES: Finishes a vertex on the screen: position and texture coordinates.
+ * HOW: Hand-written assembly in the original. A vertex that has the mark is left alone. The whole
+ *      parts of x and y become floats through a table.
+ * Entry: the vertex on the screen and the graphics state. Reached through a table of vertex
+ *      routines.
+ * Exit: nothing; the vertex is changed. */
 /* @draft 0x006A55C4 ff7 func_006A55C4 */
 void func_006A55C4(S_006A55C4_8 *arg0, int *arg1)
 {
@@ -334,8 +439,29 @@ void func_006A55C4(S_006A55C4_8 *arg0, int *arg1)
     }
 }
 
-/* @todo 0x006A560D ff7 func_006A560D: fxch st(2) */
+/* WHAT IT DOES: Finishes a vertex on the screen: position, scaled depth and texture coordinates. Nothing is known to reach it.
+ * HOW: Hand-written assembly in the original. A vertex that has the mark is left alone. The whole
+ *      parts of x and y become floats through a table.
+ * Entry: the vertex on the screen and the graphics state.
+ * Exit: nothing; the vertex is changed. */
+/* @draft 0x006A560D ff7 func_006A560D */
+void func_006A560D(S_006A5572_8 *vertex, int *graphics)
+{
+    if (!vertex->f3C) {
+        vertex->f00 = graphics[vertex->f2C + 2542];
+        vertex->f04 = graphics[vertex->f34 + 2542];
+        vertex->f08 *= *(float *)((char *)graphics[99] + 56);
+        vertex->f40 = vertex->f38->f18 * *(float *)((char *)graphics[99] + 60);
+        vertex->f44 = vertex->f38->f1C * *(float *)((char *)graphics[99] + 64);
+    }
+}
 
+/* WHAT IT DOES: Finishes a vertex on the screen: position, scaled depth and colour.
+ * HOW: Hand-written assembly in the original. A vertex that has the mark is left alone. The whole
+ *      parts of x and y become floats through a table.
+ * Entry: the vertex on the screen and the graphics state. Reached through a table of vertex
+ *      routines.
+ * Exit: nothing; the vertex is changed. */
 /* @draft 0x006A5661 ff7 func_006A5661 */
 void func_006A5661(S_006A5661_8 *arg0, int *arg1)
 {
@@ -350,6 +476,12 @@ void func_006A5661(S_006A5661_8 *arg0, int *arg1)
     }
 }
 
+/* WHAT IT DOES: Finishes a vertex on the screen: position and colour.
+ * HOW: Hand-written assembly in the original. A vertex that has the mark is left alone. The whole
+ *      parts of x and y become floats through a table.
+ * Entry: the vertex on the screen and the graphics state. Reached through a table of vertex
+ *      routines.
+ * Exit: nothing; the vertex is changed. */
 /* @draft 0x006A56C4 ff7 func_006A56C4 */
 void func_006A56C4(S_006A56C4_8 *arg0, int *arg1)
 {

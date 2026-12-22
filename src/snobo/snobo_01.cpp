@@ -1,4 +1,12 @@
+/* @flags /Od /Ob1 /Oi */
 #include "game.h"
+
+/* The single precision forms, as the C library header gives them. The brackets round the whole
+ * result are the header's too: they make the compiler keep the result in single precision. */
+inline float sinf(float x) { return ((float)sin((double)x)); }
+inline float cosf(float x) { return ((float)cos((double)x)); }
+inline float atan2f(float y, float x) { return ((float)atan2((double)y, (double)x)); }
+inline float sqrtf(float x) { return ((float)sqrt((double)x)); }
 
 /* @draft 0x00720330 ff7 func_00720330 */
 int func_00720330(void)
@@ -151,7 +159,14 @@ void func_0072069C(int arg0)
     D_00DC9C64[arg0] = 1;
 }
 
-/* @draft 0x007206AB ff7 func_007206AB */
+/* WHAT IT DOES: Moves the rider and builds the matrix of his model.
+ * HOW: The state in f154 picks the function that is called; bit 0x8000 tells it whether the state is new.
+ *      When drawing is on the matrix is the turn of the board times the turn of the rider, with the place in its
+ *      last row.
+ * Entry: arg0 = the place; arg1 = the work area; arg2 = 1 to move the rider; arg3 = 1 to call func_00720A00
+ *      as well
+ * Exit: nothing */
+/* @implements 0x007206AB ff7 func_007206AB */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_007206AB(S_007206AB_8 *arg0, P_00A21A58 *arg1, int arg2, int arg3)
 {
@@ -184,8 +199,8 @@ void func_007206AB(S_007206AB_8 *arg0, P_00A21A58 *arg1, int arg2, int arg3)
         func_0065F32B((S_0065F32B_8 *)((int)D_00917950 + 432), (S_0065F32B_C *)(int)local_48m);
         local_D8b = D_00917950->f1D0;
         local_D4p = (S_007206AB_mD4 *)(int)local_88n;
-        local_D0o = (float)sin(local_D8b);
-        local_CCp = (float)cos(local_D8b);
+        local_D0o = sinf(local_D8b);
+        local_CCp = cosf(local_D8b);
         local_D4p->f00 = *(int *)&local_CCp;
         local_D4p->f04 = 0;
         local_D4p->f08 = *(int *)&local_D0o;
@@ -234,7 +249,13 @@ void func_00720984(void)
     }
 }
 
-/* @draft 0x00720A00 ff7 func_00720A00 */
+/* WHAT IT DOES: Puts a flat thing on the ground below the rider while he is high above it.
+ * HOW: It shows from the height that D_00947B50 gives for his state until he is down again. The matrix is
+ *      the slope of the ground times the turn of the rider. It is thing 272 when D_00DC9C44 is 1 and 173
+ *      otherwise.
+ * Entry: arg0 = the work area
+ * Exit: one entry is added to D_00DC9CF0 while it shows */
+/* @implements 0x00720A00 ff7 func_00720A00 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00720A00(int arg0)
 {
@@ -273,8 +294,8 @@ void func_00720A00(int arg0)
         func_0065F32B((S_0065F32B_8 *)((int)D_00917950 + 420), (S_0065F32B_C *)(int)local_C8i);
         local_ECd = -D_00917950->f1D0;
         local_E8b = (S_00720A00_mE8 *)(int)local_88a;
-        local_E4o = (float)sin(local_ECd);
-        local_E0p = (float)cos(local_ECd);
+        local_E4o = sinf(local_ECd);
+        local_E0p = cosf(local_ECd);
         local_E8b->f00 = *(int *)&local_E0p;
         local_E8b->f04 = 0;
         local_E8b->f08 = *(int *)&local_E4o;
@@ -531,7 +552,12 @@ int func_007215A7(S_00721D32_8 *arg0)
     return 3;
 }
 
-/* @draft 0x00721643 ff7 func_00721643 */
+/* WHAT IT DOES: Turns the way the rider goes to one side.
+ * HOW: The turn gets smaller with his speed and, when f12 is above 8, with f12; above 24 there is none. The
+ *      speed left gets smaller with the turn.
+ * Entry: arg0 = the rider; arg1 = the turn; arg2 = not used
+ * Exit: f30 and f38 of the rider hold the new speed */
+/* @implements 0x00721643 ff7 func_00721643 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00721643(S_00721D32_8 *arg0, int arg1, int arg2)
 {
@@ -544,7 +570,7 @@ void func_00721643(S_00721D32_8 *arg0, int arg1, int arg2)
         return;
     }
     local_14i = arg0->f14 * arg0->f14 >> 15;
-    arg1 = (384 - local_14i) * arg1 / 384;
+    arg1 = arg1 * (384 - local_14i) / 384;
     if (arg0->f12 > 8) {
         arg1 = arg1 * (24 - arg0->f12) >> 4;
     }
@@ -556,7 +582,11 @@ void func_00721643(S_00721D32_8 *arg0, int arg1, int arg2)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00721722 ff7 func_00721722 */
+/* WHAT IT DOES: Turns a vector about the upright axis.
+ * HOW: Writes the matrix of the turn and multiplies the vector by it.
+ * Entry: arg0 = the angle; arg1 = the vector; arg2 = where the result goes
+ * Exit: nothing */
+/* @implements 0x00721722 ff7 func_00721722 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00721722(float arg0, int arg1, int arg2)
 {
@@ -566,8 +596,8 @@ void func_00721722(float arg0, int arg1, int arg2)
     int local_40m[16];
 
     local_4Ck = (S_00721722_m4C *)(int)local_40m;
-    local_48d = (float)sin(arg0);
-    local_44p = (float)cos(arg0);
+    local_48d = sinf(arg0);
+    local_44p = cosf(arg0);
     local_4Ck->f00 = *(int *)&local_44p;
     local_4Ck->f04 = 0;
     local_4Ck->f08 = *(int *)&local_48d;
@@ -642,7 +672,11 @@ void func_0072187E(S_0072187E_8 *arg0, int arg1)
     func_00722394((S_00721D32_8 *)arg0);
 }
 
-/* @draft 0x007219E8 ff7 func_007219E8 */
+/* WHAT IT DOES: Turns a vector about the upright axis, in place.
+ * HOW: Writes the matrix of the turn, multiplies the vector by it and copies the result back.
+ * Entry: arg0 = the angle; arg1 = the vector
+ * Exit: nothing */
+/* @implements 0x007219E8 ff7 func_007219E8 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_007219E8(float arg0, int arg1)
 {
@@ -655,8 +689,8 @@ void func_007219E8(float arg0, int arg1)
     int local_4i;
 
     local_58 = (S_007219E8_m58 *)(int)local_4C;
-    local_54e = (float)sin(arg0);
-    local_50c = (float)cos(arg0);
+    local_54e = sinf(arg0);
+    local_50c = cosf(arg0);
     local_58->f00 = *(int *)&local_50c;
     local_58->f04 = 0;
     local_58->f08 = *(int *)&local_54e;
@@ -678,7 +712,41 @@ void func_007219E8(float arg0, int arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @todo 0x00721AD9 ff7 func_00721AD9: printing: ValueError conditional of two kinds */
+/* WHAT IT DOES: Runs state 2 of the rider: turns him to either side while a key is held.
+ * HOW: While D_00DC9C70 counts down, a push of 12288 is added in the direction he looks. The turn is up to
+ *      32 of 4096 steps of a circle and gets smaller with his speed; keys 0x8000 and 0x2000 choose the side.
+ * Entry: arg0 = the rider; arg1 = 1 when the state is new
+ * Exit: the direction and the speed are turned; D_00DC9C48 is 0 only when f14 is below 256 and key 0x1000
+ *      is held */
+/* @implements 0x00721AD9 ff7 func_00721AD9 */
+void func_00721AD9(S_00721AD9_8 *arg0, int arg1)
+{
+    float local_8c;
+    float local_4h;
+
+    if (arg1) {
+        arg0->f80 = 1;
+    }
+    if (D_00DC9C70) {
+        float local_14f[3] = {0.0f, 0.0f, -12288.0f};
+
+        func_007219E8(arg0->f88, (int)local_14f);
+        arg0->f30 += local_14f[0];
+        arg0->f38 += local_14f[2];
+        D_00DC9C70--;
+    }
+    local_4h = (float)(32 - (arg0->f14 >> 4)) * 0.0015339808f;
+    local_8c = D_00917950->f140 & 0x8000 ? -local_4h : D_00917950->f140 & 0x2000 ? local_4h : 0.0f;
+    if (local_8c != 0.0f) {
+        arg0->f88 += local_8c;
+        func_007219E8(local_8c, (int)arg0 + 48);
+    }
+    D_00DC9C48 = arg0->f14 >= 256 || !(D_00917950->f140 & 0x1000);
+    func_00720D5D();
+    if ((arg0->f0C & 0xff) != 2) {
+        arg0->f80 = 0;
+    }
+}
 
 /* @draft 0x00721C61 ff7 func_00721C61 */
 void func_00721C61(S_00721C61_8 *arg0, int arg1)
@@ -899,7 +967,12 @@ void func_00722280(S_00722280_8 *arg0, int arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00722394 ff7 func_00722394 */
+/* WHAT IT DOES: Turns the rider to the way he goes.
+ * HOW: Only when his speed is 128 or more. func_0072284A gets the new angle, the old one and a step of 2 pi
+ *      / 256.
+ * Entry: arg0 = the rider
+ * Exit: f88 holds the new angle */
+/* @implements 0x00722394 ff7 func_00722394 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00722394(S_00721D32_8 *arg0)
 {
@@ -910,18 +983,22 @@ void func_00722394(S_00721D32_8 *arg0)
     if (arg0->f14 >= 128) {
         local_4i = arg0->f30;
         local_8 = arg0->f38;
-        local_Cb = (float)atan2(local_4i, local_8);
+        local_Cb = atan2f(local_4i, local_8);
         arg0->f88 = ((float (*)(float, int, int))func_0072284A)(local_Cb + 3.1415927f, *(int *)((char *)arg0 + 136), 0x3cc90fdb);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007223FD ff7 func_007223FD */
+/* WHAT IT DOES: Adds the push to the speed of the rider and moves him.
+ * HOW: While f12 is 0 a push against the speed counts in full; one along with it counts less the faster he
+ *      goes. Otherwise the speed gets smaller by a part that f12 gives. The length of the speed is worked out at
+ *      the end.
+ * Entry: arg0 = the rider; arg1 = not used
+ * Exit: place, speed, direction and f14, the length of the speed over 256, are set */
+/* @implements 0x007223FD ff7 func_007223FD */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_007223FD(S_007223FD_8 *arg0, int arg1)
 {
-    float local_64i;
-    float local_60j;
     int local_5Cm;
     int local_58;
     int local_54h;
@@ -1012,8 +1089,7 @@ void func_007223FD(S_007223FD_8 *arg0, int arg1)
             arg0->f38 -= arg0->f38 * local_28p;
         }
         local_3Ch = arg0->f30 * arg0->f30 + arg0->f38 * arg0->f38;
-        local_60j = sqrt(local_3Ch);
-        local_4i = 1.0f / local_60j;
+        local_4i = 1.0f / sqrtf(local_3Ch);
         arg0->f40 = arg0->f30 * local_4i;
         arg0->f44 = 0;
         arg0->f48 = arg0->f38 * local_4i;
@@ -1023,8 +1099,7 @@ void func_007223FD(S_007223FD_8 *arg0, int arg1)
     local_30b = 0.00390625f;
     local_34b = arg0->f30 * local_30b;
     local_38d = arg0->f38 * local_30b;
-    local_64i = sqrt(local_38d * local_38d + local_34b * local_34b);
-    arg0->f14 = (int)local_64i;
+    arg0->f14 = (int)sqrtf(local_34b * local_34b + local_38d * local_38d);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 

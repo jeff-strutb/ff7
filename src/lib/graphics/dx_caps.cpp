@@ -363,9 +363,38 @@ void func_0067F569(int arg0, S_0067F569_C *arg1, S_0067EAE2_C *arg2, S_0067EAE2_
     func_006666B0(local_CCi, func_00675C8B());
 }
 
-/* @todo 0x0067FA10 ff7 func_0067FA10: imul edx */
+/* WHAT IT DOES: Gives the address of a 16 bit pixel.
+ * HOW: Hand-written assembly in the original. With the software renderer in use the rows are 4096
+ *      bytes apart in its own buffer; otherwise base and row length come from the graphics state.
+ * Entry: column, row and the graphics state.
+ * Exit: the address of the pixel. */
+/* @draft 0x0067FA10 ff7 func_0067FA10 */
+int func_0067FA10(int x, int y, int graphics)
+{
+    S_0040AA70_m8 *g;
+    int address;
 
-/* @todo 0x0067FA74 ff7 func_0067FA74: imul edx */
+    g = (S_0040AA70_m8 *)graphics;
+    if (*(int *)((char *)g->f930 + 16)) {
+        address = *(int *)((char *)g->f930 + 44) + (y << 12) + x * 2;
+    } else {
+        address = (int)g->f7A8 + y * (int)g->f7A4 + x * 2;
+    }
+    return address;
+}
+
+/* WHAT IT DOES: Sets a 16 bit pixel.
+ * HOW: Hand-written assembly in the original.
+ * Entry: column, row, colour and the graphics state with base and row length of the picture.
+ * Exit: nothing; the pixel is written. */
+/* @draft 0x0067FA74 ff7 func_0067FA74 */
+void func_0067FA74(int x, int y, int color, int graphics)
+{
+    S_0040AA70_m8 *g;
+
+    g = (S_0040AA70_m8 *)graphics;
+    *(u16 *)((int)g->f7A8 + y * (int)g->f7A4 + x * 2) = (u16)color;
+}
 
 /* @draft 0x0067FAA1 ff7 func_0067FAA1 */
 void func_0067FAA1(int arg0, S_0067FAA1_C *arg1, int arg2)
@@ -438,6 +467,71 @@ void func_0067FC9F(S_0067FC9F_8 *arg0, S_0040AA70_m8 *arg1)
     }
 }
 
-/* @todo 0x0067FDC3 ff7 func_0067FDC3: imul edx */
+/* WHAT IT DOES: Copies a rectangle of 16 bit pixels.
+ * HOW: Hand-written assembly in the original. Copies two pixels at a time; an odd last column is
+ *      left out, and at least one pair and one row are copied.
+ * Entry: size in pixels, then column, row, row length in bytes and base of the source, then the
+ *      same four of the destination.
+ * Exit: nothing; the destination is written. */
+/* @draft 0x0067FDC3 ff7 func_0067FDC3 */
+void func_0067FDC3(int width, int height, int sourceX, int sourceY, int sourcePitch, int source, int x, int y, int pitch, int target)
+{
+    int *from;
+    int *to;
+    int count;
 
-/* @todo 0x0067FE29 ff7 func_0067FE29: imul edx */
+    source += sourceY * sourcePitch + sourceX * 2;
+    target += y * pitch + x * 2;
+    do {
+        from = (int *)source;
+        to = (int *)target;
+        count = (int)((u32)width >> 1);
+        do {
+            *to = *from;
+            from++;
+            to++;
+            count--;
+        } while (count > 0);
+        source += sourcePitch;
+        target += pitch;
+        height--;
+    } while (height > 0);
+}
+
+/* WHAT IT DOES: Copies a rectangle of 16 bit pixels at twice its size.
+ * HOW: Hand-written assembly in the original. Every pixel is stored twice in a row and in the row
+ *      below. At least one pixel and one row are copied.
+ * Entry: size of the source in pixels, then column, row, row length in bytes and base of the
+ *      source, then the same four of the destination.
+ * Exit: nothing; the destination is written. */
+/* @draft 0x0067FE29 ff7 func_0067FE29 */
+void func_0067FE29(int width, int height, int sourceX, int sourceY, int sourcePitch, int source, int x, int y, int pitch, int target)
+{
+    u16 *from;
+    u32 *to;
+    u32 *below;
+    u32 pair;
+    int count;
+
+    source += sourceY * sourcePitch + sourceX * 2;
+    target += y * pitch + x * 2;
+    do {
+        from = (u16 *)source;
+        to = (u32 *)target;
+        below = (u32 *)(target + pitch);
+        count = width;
+        do {
+            pair = *from;
+            pair |= pair << 16;
+            from++;
+            *to = pair;
+            to++;
+            *below = pair;
+            below++;
+            count--;
+        } while (count > 0);
+        source += sourcePitch;
+        target += pitch * 2;
+        height--;
+    } while (height > 0);
+}

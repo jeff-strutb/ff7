@@ -225,7 +225,16 @@ u8 func_00695D25(u16 arg0)
     return local_4i;
 }
 
-/* @draft 0x00695D52 ff7 func_00695D52 */
+/* WHAT IT DOES: Makes a texture from a TIM image or from one part of it.
+ * HOW: A paletted image gets its colours turned into 32 bits, with alpha set by the colour
+ * word: 0 is clear, a set top bit gives 254. If a clear colour is not the first of its palette
+ * it is swapped to the front and the pixels follow. The pixels are copied by their depth of 4,
+ * 8, 16 or 24 bits. A size that is not a power of two is padded, and the edge pixels are
+ * repeated if the image asks for it. The debug messages are switched off.
+ * Entry: left, top, width and height of the part, or sizes of 0 for the whole image; the TIM
+ * image; its name for messages.
+ * Exit: returns the texture, or 0. */
+/* @implements 0x00695D52 ff7 func_00695D52 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 S_00428FFC_mC *func_00695D52(int arg0, int arg1, int arg2, int arg3, S_00695D52_18 *arg4, S_00428FFC_mC *arg5)
 {
@@ -401,8 +410,10 @@ S_00428FFC_mC *func_00695D52(int arg0, int arg1, int arg2, int arg3, S_00695D52_
                         local_47Ch = func_00685BA4(local_1B4m, local_D4g);
                         *(int *)((char *)local_A0g->f24 + local_C8 * 4) = local_47Ch;
                         local_A0g->f24[local_C8].f03 = 255;
-                        if (0 && (local_A0g->f24[local_C8].f02 < 1 && (local_A0g->f24[local_C8].f01 < 1 && local_A0g->f24[local_C8].f00 < 1))) {
-                            *(int *)((char *)local_A0g->f24 + local_C8 * 4) = 0;
+                        if (0) {
+                            if (local_A0g->f24[local_C8].f02 < 1 && (local_A0g->f24[local_C8].f01 < 1 && local_A0g->f24[local_C8].f00 < 1)) {
+                                *(int *)((char *)local_A0g->f24 + local_C8 * 4) = 0;
+                            }
                         }
                     }
                     if (0) {
@@ -651,12 +662,14 @@ S_00428FFC_mC *func_00695D52(int arg0, int arg1, int arg2, int arg3, S_00695D52_
                 *(int *)((char *)local_BCl + 8) = local_C4i;
                 *(int *)((char *)local_BCl + 12) = local_98j;
                 *(int *)((char *)local_BCl + 16) = (int)arg4->f2C;
-                if (0 && (int)local_BCl->f30 > 0) {
-                    local_BCl->fBC = (S_00428FFC_mC *)1;
-                    local_BCl->fC0 = (S_005F42BB_m4 *)func_0065FA29((int)local_BCl->f30, 1, "C:\\lib\\src\\polygon\\tim.cpp", 0x433);
-                    for (local_474e = 0; local_474e < (int)local_BCl->f30; local_474e++) {
-                        if (local_474e & 1) {
-                            *(u8 *)((char *)local_BCl->fC0 + local_474e) = 1;
+                if (0) {
+                    if ((int)local_BCl->f30 > 0) {
+                        local_BCl->fBC = (S_00428FFC_mC *)1;
+                        local_BCl->fC0 = (S_005F42BB_m4 *)func_0065FA29((int)local_BCl->f30, 1, "C:\\lib\\src\\polygon\\tim.cpp", 0x433);
+                        for (local_474e = 0; local_474e < (int)local_BCl->f30; local_474e++) {
+                            if (local_474e & 1) {
+                                *(u8 *)((char *)local_BCl->fC0 + local_474e) = 1;
+                            }
                         }
                     }
                 }
@@ -672,14 +685,21 @@ S_00428FFC_mC *func_00695D52(int arg0, int arg1, int arg2, int arg3, S_00695D52_
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00697580 ff7 func_00697580 */
+/* WHAT IT DOES: Makes a texture from a whole TIM image.
+ * HOW: A test that would take only a part of an image wider than 256 pixels is switched off,
+ * so the whole image is always taken.
+ * Entry: the TIM image, its name for messages.
+ * Exit: returns the texture, or 0. */
+/* @implements 0x00697580 ff7 func_00697580 */
 S_00428FFC_mC *func_00697580(S_00695D52_18 *arg0, S_00428FFC_mC *arg1)
 {
     S_00428FFC_mC *local_4i;
 
-    if (0 && ((arg0->f00->f04 & 8 && (!(arg0->f00->f04 & 7) && arg0->f0C->f08 * 4 > 256)) || ((arg0->f00->f04 & 7) == 1 && arg0->f0C->f08 * 2 > 256))) {
-        local_4i = func_00695D52(256, 0, 64, 64, arg0, arg1);
-        return local_4i;
+    if (0) {
+        if ((arg0->f00->f04 & 8 && (!(arg0->f00->f04 & 7) && arg0->f0C->f08 * 4 > 256)) || ((arg0->f00->f04 & 7) == 1 && arg0->f0C->f08 * 2 > 256)) {
+            local_4i = func_00695D52(256, 0, 64, 64, arg0, arg1);
+            return local_4i;
+        }
     }
     local_4i = func_00695D52(0, 0, 0, 0, arg0, arg1);
     return local_4i;

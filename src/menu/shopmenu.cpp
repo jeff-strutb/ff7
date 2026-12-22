@@ -339,7 +339,12 @@ int func_00710C1E(void)
     return local_4i;
 }
 
-/* @draft 0x00710C63 ff7 func_00710C63 */
+/* WHAT IT DOES: Draws the shop and handles its input, for one frame.
+ * HOW: D_00916D1C is the step: 0 the row at the top, 1 what the shop sells, 2 and 3 the items and the
+ *      materia to sell, 4 and 5 how many to buy or sell, 6 items or materia. The drawing stands there
+ *      twice, for the 640 by 480 and the 320 by 240 screen. An item sells for half its price.
+ * Entry: frame counter, for the blinking. Exit: 0. */
+/* @implements 0x00710C63 ff7 func_00710C63 */
 int func_00710C63(int arg0)
 {
     int local_48i;
@@ -603,7 +608,7 @@ int func_00710C63(int arg0)
             func_006F02EA(0, 103, 640, 371);
             local_38e = (D_00DC81D0 != 0) + 10;
             for (local_2Ch = 0; local_2Ch < local_38e; local_2Ch++) {
-                local_48i = local_2Ch * 2 + D_00DC81B4 * 2;
+                local_48i = D_00DC81B4 * 2 + local_2Ch * 2;
                 for (local_28b = 0; local_28b < 2; local_28b++) {
                     if (D_00DB181C[local_48i + local_28b] != 0xffff) {
                         local_40h = D_00DB181C[local_48i + local_28b] & 0x1ff;
@@ -615,7 +620,7 @@ int func_00710C63(int arg0)
                 }
             }
             for (local_2Ch = 0; local_2Ch < local_38e; local_2Ch++) {
-                local_48i = local_2Ch * 2 + D_00DC81B4 * 2;
+                local_48i = D_00DC81B4 * 2 + local_2Ch * 2;
                 for (local_28b = 0; local_28b < 2; local_28b++) {
                     if (D_00DB181C[local_48i + local_28b] != 0xffff) {
                         local_40h = D_00DB181C[local_48i + local_28b] & 0x1ff;
@@ -863,7 +868,7 @@ int func_00710C63(int arg0)
             func_006F3B5E(0, 52, 320, 185);
             local_38e = (D_00DC81D0 != 0) + 10;
             for (local_2Ch = 0; local_2Ch < local_38e; local_2Ch++) {
-                local_48i = local_2Ch * 2 + D_00DC81B4 * 2;
+                local_48i = D_00DC81B4 * 2 + local_2Ch * 2;
                 for (local_28b = 0; local_28b < 2; local_28b++) {
                     if (D_00DB181C[local_48i + local_28b] != 0xffff) {
                         local_40h = D_00DB181C[local_48i + local_28b] & 0x1ff;
@@ -875,7 +880,7 @@ int func_00710C63(int arg0)
                 }
             }
             for (local_2Ch = 0; local_2Ch < local_38e; local_2Ch++) {
-                local_48i = local_2Ch * 2 + D_00DC81B4 * 2;
+                local_48i = D_00DC81B4 * 2 + local_2Ch * 2;
                 for (local_28b = 0; local_28b < 2; local_28b++) {
                     if (D_00DB181C[local_48i + local_28b] != 0xffff) {
                         local_40h = D_00DB181C[local_48i + local_28b] & 0x1ff;

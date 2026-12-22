@@ -1,5 +1,26 @@
 #include "game.h"
 
+/* Work memory of the rings: the centre, then two rows of 16 points that are used in turn. */
+#pragma pack(push, 1)
+struct RingPoint {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 pad;
+};
+struct RingWork {
+    RingPoint center;
+    char _08[8];
+    RingPoint row[2][16];
+    P_00824EA0 *f110;
+    int f114;
+    int f118;
+};
+struct RingQuad {
+    char _00[40];
+};
+#pragma pack(pop)
+
 /* @draft 0x004BE810 ff7 func_004BE810 */
 void func_004BE810(void)
 {
@@ -430,7 +451,14 @@ void func_004BF7D7(void)
     }
 }
 
-/* @draft 0x004BF9EE ff7 func_004BF9EE */
+/* WHAT IT DOES: Draws a tube of 15 rings of 16 quads.
+ * HOW: Two rows of 16 points are kept in the work memory and used in turn: each ring is made
+ *      from a centre and a radius (D_00AF28F0) and turned 64 units back from the one before it.
+ *      Quads come from one of two buffers that change each frame (D_00AF2AE4). One that cannot
+ *      be projected is not drawn.
+ * Entry: the turn of the first ring, the brightness.
+ * Exit: nothing. */
+/* @implements 0x004BF9EE ff7 func_004BF9EE */
 void func_004BF9EE(int arg0, int arg1)
 {
     int local_18;
@@ -444,14 +472,14 @@ void func_004BF9EE(int arg0, int arg1)
         D_00AF2ADC |= 1;
         D_00AEDDE8 = (P_00AEDDE8 *)func_00660AC0(0);
     }
-    local_10e = arg1 | arg1 * 256 | arg1 << 16 | 0x2e000000;
+    local_10e = arg1 | arg1 << 8 | arg1 << 16 | 0x2e000000;
     *(Block8 *)D_00AEDDE8 = *(Block8 *)D_00AF28F0;
     local_4i = D_00AF28F0[0].f10;
     local_18 = 0;
     for (local_8g = 0; local_8g < 16; local_8g++) {
-        *(s16 *)((char *)D_00AEDDE8 + local_18 * 128 + local_8g * 8 + 16) = D_00AEDDE8->f00 + (local_4i * func_00661FF8((local_8g << 12) / 16 + arg0) >> 12);
-        *(s16 *)((char *)D_00AEDDE8 + local_18 * 128 + local_8g * 8 + 18) = D_00AEDDE8->f02;
-        *(s16 *)((char *)D_00AEDDE8 + local_18 * 128 + local_8g * 8 + 20) = D_00AEDDE8->f04 + (local_4i * func_00661FBD((local_8g << 12) / 16 + arg0) >> 12);
+        ((RingWork *)D_00AEDDE8)->row[local_18][local_8g].x = D_00AEDDE8->f00 + (local_4i * func_00661FF8((local_8g << 12) / 16 + arg0) >> 12);
+        ((RingWork *)D_00AEDDE8)->row[local_18][local_8g].y = D_00AEDDE8->f02;
+        ((RingWork *)D_00AEDDE8)->row[local_18][local_8g].z = D_00AEDDE8->f04 + (local_4i * func_00661FBD((local_8g << 12) / 16 + arg0) >> 12);
     }
     func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(0, D_00AF2AE0));
     for (local_8g = 1; local_8g < 16; local_8g++) {
@@ -460,13 +488,13 @@ void func_004BF9EE(int arg0, int arg1)
         local_18 ^= 1;
         arg0 -= 64;
         for (local_Cg = 0; local_Cg < 16; local_Cg++) {
-            *(s16 *)((char *)D_00AEDDE8 + local_18 * 128 + local_Cg * 8 + 16) = D_00AEDDE8->f00 + (local_4i * func_00661FF8((local_Cg << 12) / 16 + arg0) >> 12);
-            *(s16 *)((char *)D_00AEDDE8 + local_18 * 128 + local_Cg * 8 + 18) = D_00AEDDE8->f02;
-            *(s16 *)((char *)D_00AEDDE8 + local_18 * 128 + local_Cg * 8 + 20) = D_00AEDDE8->f04 + (local_4i * func_00661FBD((local_Cg << 12) / 16 + arg0) >> 12);
+            ((RingWork *)D_00AEDDE8)->row[local_18][local_Cg].x = D_00AEDDE8->f00 + (local_4i * func_00661FF8((local_Cg << 12) / 16 + arg0) >> 12);
+            ((RingWork *)D_00AEDDE8)->row[local_18][local_Cg].y = D_00AEDDE8->f02;
+            ((RingWork *)D_00AEDDE8)->row[local_18][local_Cg].z = D_00AEDDE8->f04 + (local_4i * func_00661FBD((local_Cg << 12) / 16 + arg0) >> 12);
         }
         for (local_Cg = 0; local_Cg < 16; local_Cg++) {
-            local_14g = (S_004BF9EE_m14 *)((int)D_00AEDDF0 + (local_8g - 1) * 0x500 + local_Cg * 80 + D_00AF2AE4 * 40);
-            D_00AEDDE8->f110 = func_0066767F((P_00A2AB88 *)((int)D_00AEDDE8 + local_18 * 128 + 16 + local_Cg * 8), (S_006672BF_C *)((int)D_00AEDDE8 + local_18 * 128 + 16 + (local_Cg + 1) % 16 * 8), (S_006672BF_10 *)((int)D_00AEDDE8 + (local_18 ^ 1) * 128 + 16 + local_Cg * 8), (S_006672BF_14 *)((int)D_00AEDDE8 + (local_18 ^ 1) * 128 + 16 + (local_Cg + 1) % 16 * 8), (int)D_00AEDDE8 + 276, (int *)((int)D_00AEDDE8 + 280));
+            local_14g = (S_004BF9EE_m14 *)&((RingQuad (*)[16][2])D_00AEDDF0)[local_8g - 1][local_Cg][D_00AF2AE4];
+            D_00AEDDE8->f110 = func_0066767F((P_00A2AB88 *)&((RingWork *)D_00AEDDE8)->row[local_18][local_Cg], (S_006672BF_C *)&((RingWork *)D_00AEDDE8)->row[local_18][(local_Cg + 1) % 16], (S_006672BF_10 *)&((RingWork *)D_00AEDDE8)->row[local_18 ^ 1][local_Cg], (S_006672BF_14 *)&((RingWork *)D_00AEDDE8)->row[local_18 ^ 1][(local_Cg + 1) % 16], (int)D_00AEDDE8 + 276, (int *)((int)D_00AEDDE8 + 280));
             if (!(D_00AEDDE8->f118 & 0x60000)) {
                 local_14g->f04 = local_10e;
                 func_00669EEE((S_00669EEE_m64 *)local_14g);

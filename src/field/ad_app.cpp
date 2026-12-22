@@ -259,7 +259,12 @@ void func_0060DFDF(void)
     D_00CF0918 = 0;
 }
 
-/* @draft 0x0060E02D ff7 func_0060E02D */
+/* WHAT IT DOES: Starts the field module when the game enters it.
+ * HOW: Coming back from another module (D_00CB2434 is 5 or 13) it only sets the renderer up again and, for 5, the
+ *      fade's values. Otherwise it builds the path NAME\NAME.ate of the field D_00CB2C80, loads it and sets up what the
+ *      field needs. The condition around the last part is always true.
+ * Entry: the renderer. Exit: nothing; the field globals and the renderer are set. */
+/* @implements 0x0060E02D ff7 func_0060E02D */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0060E02D(S_0040AA70_m8 *arg0)
 {
@@ -301,7 +306,7 @@ void func_0060E02D(S_0040AA70_m8 *arg0)
     } else {
         func_00620EC4(D_00CB2C80, (S_00620EC4_C *)(int)local_300g);
         strcpy((char *)(int)local_380c, (char *)(int)local_300g);
-        strcat((char *)(int)local_380c, D_008FBCF0);
+        strcat((char *)(int)local_380c, "\\");
         strcat((char *)(int)local_380c, (char *)(int)local_300g);
         strcat((char *)(int)local_380c, ".ate");
         D_00CF0B18 = D_00CB2C80;
@@ -410,7 +415,12 @@ void func_0060E518(void)
     D_00CF1144 = 0;
 }
 
-/* @draft 0x0060E527 ff7 func_0060E527 */
+/* WHAT IT DOES: Runs one frame of the field: either draws it or changes to the next field.
+ * HOW: While func_0063BF6F says no it runs the field, and leaves when func_0063BA8D says so. Otherwise it clears the
+ *      screen, to a colour when D_00CF1164 to D_00CF116C are all 200 or more, frees the old field, builds the path of
+ *      the new one from its number D_00CB243A, loads it and starts it. When loading fails the module is left.
+ * Entry: the renderer. Exit: nothing; the field globals are changed. */
+/* @implements 0x0060E527 ff7 func_0060E527 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0060E527(S_0040AA70_m8 *arg0)
 {
@@ -441,19 +451,19 @@ void func_0060E527(S_0040AA70_m8 *arg0)
             } else {
                 func_0060E491(arg0, 1);
             }
-        } else {
-            D_00CF092C = 0;
-            func_0066689D(arg0);
-            *(int *)&local_10c = D_00CF0878;
-            *(int *)&local_Ch = D_00CF087C;
-            *(int *)&local_8g = D_00CF0880;
-            local_4i = D_00CF0884;
-            func_0066022C((int)&local_10c, arg0);
-            func_006600F6(arg0);
-            func_00649167();
-            func_0063922B();
-            func_0063885E(arg0);
+            return;
         }
+        D_00CF092C = 0;
+        func_0066689D(arg0);
+        *(int *)&local_10c = D_00CF0878;
+        *(int *)&local_Ch = D_00CF087C;
+        *(int *)&local_8g = D_00CF0880;
+        local_4i = D_00CF0884;
+        func_0066022C((int)&local_10c, arg0);
+        func_006600F6(arg0);
+        func_00649167();
+        func_0063922B();
+        func_0063885E(arg0);
     } else {
         D_00CF0914 = 1;
         D_00CF0918 = 0;
@@ -490,7 +500,7 @@ void func_0060E527(S_0040AA70_m8 *arg0)
             func_0066689D(arg0);
             func_00620EC4(D_00CB243A, (S_00620EC4_C *)(int)local_94e);
             strcpy((char *)(int)local_194m, (char *)(int)local_94e);
-            strcat((char *)(int)local_194m, D_008FBD08);
+            strcat((char *)(int)local_194m, "\\");
             strcat((char *)(int)local_194m, (char *)(int)local_94e);
             strcat((char *)(int)local_194m, ".ate");
             D_00CF0B18 = D_00CB243A;
@@ -513,7 +523,10 @@ void func_0060E527(S_0040AA70_m8 *arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0060E8DC ff7 func_0060E8DC */
+/* WHAT IT DOES: Runs one frame of the field , or changes to the next field, and tells whether the field goes on.
+ * HOW: The same steps as func_0060E527, but the screen is cleared before func_0063BA8D is asked.
+ * Entry: the renderer. Exit: 1 when the field goes on, 0 when the field module is left. */
+/* @implements 0x0060E8DC ff7 func_0060E8DC */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_0060E8DC(S_0040AA70_m8 *arg0)
 {
@@ -594,7 +607,7 @@ int func_0060E8DC(S_0040AA70_m8 *arg0)
         func_0066689D(arg0);
         func_00620EC4(D_00CB243A, (S_00620EC4_C *)(int)local_94e);
         strcpy((char *)(int)local_194m, (char *)(int)local_94e);
-        strcat((char *)(int)local_194m, D_008FBD14);
+        strcat((char *)(int)local_194m, "\\");
         strcat((char *)(int)local_194m, (char *)(int)local_94e);
         strcat((char *)(int)local_194m, ".ate");
         D_00CF0B18 = D_00CB243A;
@@ -674,6 +687,11 @@ void func_0060ECFA(int arg0, int arg1)
     }
 }
 
+/* WHAT IT DOES: Nothing.
+ * HOW: The body is empty but for a 212 byte local that is never used. The original also saves and restores ESI and
+ *      EDI, so its source had a statement that used both and made no code. What it said cannot be told from the
+ *      program, so it is not written here.
+ * Entry: one value that is not used. Exit: nothing. */
 /* @draft 0x0060EE11 ff7 func_0060EE11 */
 void func_0060EE11(int arg0)
 {

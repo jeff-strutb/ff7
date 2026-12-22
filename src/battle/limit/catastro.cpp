@@ -407,13 +407,18 @@ void func_0046985F(void)
     }
 }
 
-/* @draft 0x004699EC ff7 func_004699EC */
+/* WHAT IT DOES: Starts two puffs of smoke at the target for each of four frames.
+ * HOW: Each puff stands within 500 units of the target, 100 above its place, with a random size
+ *      of 0x1000 to 0x17FF. The test of a constant 0 keeps a second, unused size in the code.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x004699EC ff7 func_004699EC */
 void func_004699EC(void)
 {
     int local_10i;
     int local_Cd;
     S_004699EC_m8 *local_8e;
-    u16 local_4i;
+    int local_4i;
 
     local_8e = (S_004699EC_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
     if (!(D_00A43824 & 1)) {
@@ -432,7 +437,7 @@ void func_004699EC(void)
         } else {
             local_10i = rand() % 0x800 + 0x1000;
         }
-        *(int *)&local_4i = local_10i;
+        local_4i = local_10i;
         func_005BE686((int)D_00A43828, local_4i, local_4i);
     }
     local_8e->f02++;

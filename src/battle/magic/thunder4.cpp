@@ -29,10 +29,19 @@ void func_005B68A0(int arg0, int arg1)
     func_005B68BA(arg0, arg1);
 }
 
-/* @draft 0x005B68BA ff7 func_005B68BA */
+/* WHAT IT DOES: Starts the first bolt of the thunder4 effect.
+ * HOW: Keeps the target mask, works out the middle of the targets, starts the bolt task and
+ *      plays the sound in the middle. Each empty if (0) is a test the compiler left out: no
+ *      code of it is left, only a gap in the order the registers are used.
+ * Entry: the target mask, a value for the task (f06).
+ * Exit: nothing; D_00BD2444 and D_00BD2448 are set. */
+/* @implements 0x005B68BA ff7 func_005B68BA */
 void func_005B68BA(int arg0, int arg1)
 {
     S_005B68BA_m4 *local_4i;
+    if (0) {
+        /* left out by the compiler */
+    }
 
     D_00BD2444 = arg0;
     func_005BFE39(arg0, (S_005BFE39_C *)&D_00BD2448);

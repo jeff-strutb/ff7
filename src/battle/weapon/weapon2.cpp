@@ -521,7 +521,13 @@ void func_004502BD(S_00663133_8 *arg0, S_004502BD_C *arg1)
     }
 }
 
-/* @draft 0x004503E6 ff7 func_004503E6 */
+/* WHAT IT DOES: Builds the mesh of the shock wave: 16 rings of 16 pieces.
+ * HOW: Each piece keeps pointers to its four points and two primitives, whose texture places
+ *      are the points themselves, 128 in the middle. The points stand on 17 flat circles, 256
+ *      units apart, and each ring gets its colour.
+ * Entry: nothing.
+ * Exit: D_007D8BFC is filled and the radius D_009E50A0 is 0. */
+/* @implements 0x004503E6 ff7 func_004503E6 */
 void func_004503E6(void)
 {
     int local_20k;
@@ -537,7 +543,7 @@ void func_004503E6(void)
         local_4i = local_Ch * 4;
         local_8g = local_4i + 4 < 64 ? local_4i + 4 : 63;
         for (local_14e = 0; local_14e < 16; local_14e++) {
-            local_10c = (S_004503E6_m10 *)(local_Ch * 0x1480 + 0x880 + (int)D_007D8BFC + local_14e * 328);
+            local_10c = (S_004503E6_m10 *)((int)D_007D8BFC + 0x880 + local_Ch * 0x1480 + local_14e * 328);
             local_10c->f00 = (int)D_007D8BFC + local_Ch * 128 + local_14e * 8;
             local_10c->f04 = (int)D_007D8BFC + local_Ch * 128 + (local_14e + 1) % 16 * 8;
             local_10c->f08 = (int)D_007D8BFC + (local_Ch + 1) * 128 + local_14e * 8;
@@ -614,7 +620,13 @@ void func_00450909(void)
     }
 }
 
-/* @draft 0x00450966 ff7 func_00450966 */
+/* WHAT IT DOES: Draws the shock wave with the texture D_007D8BA0.
+ * HOW: The matrix is copied and stretched by the radius D_009E50A0. Each piece is projected,
+ *      takes its texture place from its own points, scaled by the radius, and the colours of
+ *      its ring. Outside of screen mode 2 the texture place is halved.
+ * Entry: the matrix of the wave.
+ * Exit: nothing. */
+/* @implements 0x00450966 ff7 func_00450966 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00450966(int arg0)
 {
@@ -633,7 +645,7 @@ void func_00450966(int arg0)
     D_009F98DC->f4A = D_009E50A0;
     D_009F98DC->f46 = D_009E50A0;
     D_009F98DC->f42 = D_009E50A0;
-    memcpy((char *)((int)D_009F98DC + 36), (char *)arg0, 30);
+    *(Block30 *)((int)D_009F98DC + 36) = *(Block30 *)arg0;
     func_00662E50((S_005D2B8F_C *)((int)D_009F98DC + 36), (P_00A97BB4 *)((int)D_009F98DC + 66));
     func_00663133((S_00663133_8 *)((int)D_009F98DC + 36));
     func_006631C7((S_00660E0B_8 *)((int)D_009F98DC + 36));
@@ -642,7 +654,7 @@ void func_00450966(int arg0)
         local_4i = local_Ch * 4;
         local_8g = local_4i + 4 < 64 ? local_4i + 4 : 63;
         for (local_14d = 0; local_14d < 16; local_14d++) {
-            local_10c = (S_00450966_m10 *)(local_Ch * 0x1480 + 0x880 + (int)D_007D8BFC + local_14d * 328);
+            local_10c = (S_00450966_m10 *)((int)D_007D8BFC + 0x880 + local_Ch * 0x1480 + local_14d * 328);
             D_009F98DC->f18 = func_0066767F(local_10c->f00, local_10c->f04, local_10c->f08, local_10c->f0C, (int)D_009F98DC + 28, (int *)((int)D_009F98DC + 32));
             if (!((int)D_009F98DC->f20 & 0x60000)) {
                 local_18f = (local_14d << 12) / 16;
@@ -730,7 +742,12 @@ void func_00450EB2(void)
     }
 }
 
-/* @draft 0x00451041 ff7 func_00451041 */
+/* WHAT IT DOES: Draws the coloured layer of the shock wave.
+ * HOW: The matrix is copied and stretched by the radius D_009E50A0. Each piece is projected,
+ *      and the colours of its ring are mixed with black by the strength.
+ * Entry: the matrix of the wave, the strength (0x1000 is black).
+ * Exit: nothing. */
+/* @implements 0x00451041 ff7 func_00451041 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00451041(int arg0, int arg1)
 {
@@ -745,14 +762,14 @@ void func_00451041(int arg0, int arg1)
     D_009E509C->f4A = D_009E50A0;
     D_009E509C->f46 = D_009E50A0;
     D_009E509C->f42 = D_009E50A0;
-    memcpy((char *)((int)D_009E509C + 36), (char *)arg0, 30);
+    *(Block30 *)((int)D_009E509C + 36) = *(Block30 *)arg0;
     func_00662E50((S_005D2B8F_C *)((int)D_009E509C + 36), (P_00A97BB4 *)((int)D_009E509C + 66));
     func_00663133((S_00663133_8 *)((int)D_009E509C + 36));
     func_006631C7((S_00660E0B_8 *)((int)D_009E509C + 36));
     func_00666D40();
     for (local_4i = 0; local_4i < 16; local_4i++) {
         for (local_Cb = 0; local_Cb < 16; local_Cb++) {
-            local_8 = (S_00451041_m8 *)(local_4i * 0x1480 + 0x880 + (int)D_007D8BFC + local_Cb * 328);
+            local_8 = (S_00451041_m8 *)((int)D_007D8BFC + 0x880 + local_4i * 0x1480 + local_Cb * 328);
             D_009E509C->f18 = func_0066767F(local_8->f00, local_8->f04, local_8->f08, local_8->f0C, (int)D_009E509C + 28, (int *)((int)D_009E509C + 32));
             if (!((int)D_009E509C->f20 & 0x60000)) {
                 func_00662E1F(0, 0, 0);
@@ -826,7 +843,12 @@ void func_004512F1(void)
     local_10c->f02++;
 }
 
-/* @draft 0x004514AF ff7 func_004514AF */
+/* WHAT IT DOES: Tells how high the shock wave stands at a place on the ground.
+ * HOW: The distance from the middle is divided by the radius, which gives the ring and the part
+ *      of the way to the next one. The height is mixed from the two rings.
+ * Entry: a place (x at +0, z at +4).
+ * Exit: the height, 0 outside the wave or with no wave. */
+/* @implements 0x004514AF ff7 func_004514AF */
 int func_004514AF(S_004514AF_8 *arg0)
 {
     int local_14i;
@@ -845,7 +867,7 @@ int func_004514AF(S_004514AF_8 *arg0)
         local_10d = *(s16 *)((char *)D_007D8BFC + (local_4i / 4) * 128 + 2);
         local_14i = *(s16 *)((char *)D_007D8BFC + (local_4i / 4 + 1) * 128 + 2);
         local_8f = (local_4i % 4 << 12) / 4;
-        return ((local_14i - local_10d) * local_8f >> 12) + local_10d;
+        return local_10d + ((local_14i - local_10d) * local_8f >> 12);
     }
     return 0;
 }

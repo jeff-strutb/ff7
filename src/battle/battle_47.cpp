@@ -448,7 +448,15 @@ int func_005DA4D2(S_005C7D5A_m8 *arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4)
     return 0;
 }
 
-/* @draft 0x005DA54A ff7 func_005DA54A */
+/* WHAT IT DOES: Carries out an attack on one target and records the result.
+ * HOW: Starts a result record, sets up the target and runs the tests that can make the attack miss or be
+ *      cancelled, then limits the damage to the maximum. The status changes come next: a table holds two
+ *      pairs of statuses that stand against each other, and the masks to set, clear and flip are applied to
+ *      the target. At the end the flags of the record are filled in and the actions that follow from the
+ *      hit are started.
+ * Entry: index of the attacker, index of the target. Exit: nothing; the attack context, the target and the
+ *      result record are changed. */
+/* @implements 0x005DA54A ff7 func_005DA54A */
 void func_005DA54A(int arg0, int arg1)
 {
     int local_30k;
@@ -600,11 +608,11 @@ void func_005DA54A(int arg0, int arg1)
         local_30k = local_24g;
         for (local_28i = 0; local_28i < 2; local_28i++) {
             for (local_2Ck = 0; local_2Ck < 2; local_2Ck++) {
-                if (D_0098E4BC->f238 & *(int *)((char *)D_007AD628 + local_2Ck * 4 + local_28i * 8)) {
-                    if (local_28i == 1 && local_24g & *(int *)((char *)D_007AD628 + (local_2Ck ^ 1) * 4 + local_28i * 8)) {
-                        D_0098E4BC->f238 &= ~*(int *)((char *)D_007AD628 + local_2Ck * 4 + local_28i * 8);
+                if (D_0098E4BC->f238 & ((int (*)[2])D_007AD628)[local_28i][local_2Ck]) {
+                    if (local_28i == 1 && local_24g & ((int (*)[2])D_007AD628)[local_28i][local_2Ck ^ 1]) {
+                        D_0098E4BC->f238 &= ~((int (*)[2])D_007AD628)[local_28i][local_2Ck];
                     }
-                    D_0098E4BC->f23C |= *(int *)((char *)D_007AD628 + (local_2Ck ^ 1) * 4 + local_28i * 8);
+                    D_0098E4BC->f23C |= ((int (*)[2])D_007AD628)[local_28i][local_2Ck ^ 1];
                 }
             }
         }

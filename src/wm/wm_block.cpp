@@ -1041,22 +1041,29 @@ S_007480BC_m4 *func_00748003(void)
     return local_4i;
 }
 
-/* @draft 0x007480BC ff7 func_007480BC */
+/* WHAT IT DOES: Draws the blocks of the world map in view and finds the ground below the next place.
+ * HOW: Makes two rows of 8 records with five places each. A queue of up to 10 records starts with the
+ *      first: the block of each is drawn, the places in it are tested, and a place that needs another
+ *      block joins the queue. The first record whose five places all hit gives the new place and
+ *      ground; the second row counts only after 8 frames without one. Then the other loaded blocks in
+ *      view are drawn. Blocks that were drawn move to the front of the list.
+ * Entry: the two places whose difference starts the records are the first and the third. The second is
+ *        the place the blocks are drawn around. The fourth is a direction.
+ * Exit: nothing. */
+/* @implements 0x007480BC ff7 func_007480BC */
 void func_007480BC(S_00663226_C *arg0, S_007480BC_mEC *arg1, S_007480BC_10 *arg2, s16 arg3)
 {
-    int local_102Cm[480];
-    int local_8ACn[480];
+    S_007480BC_mEC local_102Cm[16];
     int local_12C[8];
-    int *local_10Cb;
+    S_007480BC_mEC **local_10Cb;
     s16 local_108;
     s16 local_104l;
     int local_100m[2];
     s16 local_F8p;
-    int *local_F4m;
+    S_007480BC_mEC **local_F4m;
     s16 local_F0m;
     S_007480BC_mEC *local_ECa;
-    int local_E8n;
-    int local_E4k[9];
+    S_007480BC_mEC *local_E8n[10];
     s16 local_C0l[2];
     s16 local_BCp;
     S_007480BC_m4 *local_B8;
@@ -1066,7 +1073,7 @@ void func_007480BC(S_00663226_C *arg0, S_007480BC_mEC *arg1, S_007480BC_10 *arg2
     s16 local_48b[2];
     s16 local_44b;
     int local_40p;
-    int *local_3Cc;
+    S_007480BC_mEC **local_3Cc;
     S_007480BC_mEC *local_38p;
     int local_34a[4];
     s16 local_24n[2];
@@ -1132,22 +1139,22 @@ void func_007480BC(S_00663226_C *arg0, S_007480BC_mEC *arg1, S_007480BC_10 *arg2
     func_006631C7((S_00660E0B_8 *)(int)local_12C);
     local_40p = func_007578E5() - 5 ? 200 : 350;
     *(int *)&local_108 = 0x500 << (D_00E1A2A8 == 1 || D_00E1A2BC) >> 3;
-    for (local_ECa = (S_007480BC_mEC *)(int)local_102Cm; (u32)(int)local_ECa < (int)local_8ACn; *(int *)&local_ECa += 240) {
+    for (local_ECa = local_102Cm; local_ECa < &local_102Cm[8]; local_ECa++) {
         func_00749273(local_ECa, (P_009E5084 *)(int)local_C0l, (P_00B3F1F0 *)(int)local_24n, local_40p);
         local_24n[1] += local_108;
     }
     local_24n[1] = 0;
-    for (local_ECa = (S_007480BC_mEC *)(int)local_8ACn; (u32)(int)local_ECa < (int)local_12C; *(int *)&local_ECa += 240) {
+    for (local_ECa = &local_102Cm[8]; local_ECa < &local_102Cm[16]; local_ECa++) {
         func_00749273(local_ECa, (P_009E5084 *)(int)local_C0l, (P_00B3F1F0 *)(int)local_24n, local_40p);
         local_24n[1] -= local_108;
     }
-    local_E8n = (int)local_102Cm;
-    local_10Cb = (int *)(int)local_E4k;
-    local_F4m = (int *)(int)&local_E8n;
-    while ((u32)(int)local_F4m < (int)local_10Cb) {
-        local_50a = *(s16 *)((char *)*local_F4m + 32);
-        local_104l = *(s16 *)((char *)*local_F4m + 34);
-        if ((int)local_F4m == (int)&local_E8n) {
+    local_E8n[0] = local_102Cm;
+    local_10Cb = &local_E8n[1];
+    local_F4m = local_E8n;
+    while (local_F4m < local_10Cb) {
+        local_50a = (*local_F4m)->f20;
+        local_104l = (*local_F4m)->f22;
+        if (local_F4m == local_E8n) {
             func_00758F02();
         }
         local_F4m++;
@@ -1180,16 +1187,16 @@ void func_007480BC(S_00663226_C *arg0, S_007480BC_mEC *arg1, S_007480BC_10 *arg2
         func_007434FA((int)local_48b);
         func_0075525D(local_4i->f08, func_007436AD());
         func_00663096((S_00663096_8 *)(int)local_12C);
-        if ((int)local_F4m == (int)local_E4k) {
+        if (local_F4m == &local_E8n[1]) {
             func_0074EF57(local_14, local_10l);
         }
         local_38p = func_00748EC2(local_4i, (S_00748EC2_C *)((int)local_102Cm + D_00E1A2A0 * 0x780), local_50a, local_104l);
         if (local_38p) {
-            for (local_3Cc = local_F4m; (u32)(int)local_3Cc < (int)local_10Cb && (*(s16 *)((char *)*local_3Cc + 32) != local_38p->f20 || *(s16 *)((char *)*local_3Cc + 34) != local_38p->f22); local_3Cc++) {
+            for (local_3Cc = local_F4m; local_3Cc < local_10Cb && ((*local_3Cc)->f20 != local_38p->f20 || (*local_3Cc)->f22 != local_38p->f22); local_3Cc++) {
             }
-            if ((u32)(int)local_3Cc >= (int)local_10Cb) {
-                if ((u32)(int)local_10Cb < (int)local_C0l) {
-                    *local_10Cb = (int)local_38p;
+            if (local_3Cc >= local_10Cb) {
+                if (local_10Cb < &local_E8n[10]) {
+                    *local_10Cb = local_38p;
                     local_10Cb++;
                 } else {
                     func_00742B60(20);
@@ -1198,18 +1205,18 @@ void func_007480BC(S_00663226_C *arg0, S_007480BC_mEC *arg1, S_007480BC_10 *arg2
         }
         local_38p = func_00748EC2(local_4i, (S_00748EC2_C *)((int)local_102Cm + !D_00E1A2A0 * 0x780), local_50a, local_104l);
         if (local_38p) {
-            for (local_3Cc = local_F4m; (u32)(int)local_3Cc < (int)local_10Cb && (*(s16 *)((char *)*local_3Cc + 32) != local_38p->f20 || *(s16 *)((char *)*local_3Cc + 34) != local_38p->f22); local_3Cc++) {
+            for (local_3Cc = local_F4m; local_3Cc < local_10Cb && ((*local_3Cc)->f20 != local_38p->f20 || (*local_3Cc)->f22 != local_38p->f22); local_3Cc++) {
             }
-            if ((u32)(int)local_3Cc >= (int)local_10Cb) {
-                if ((u32)(int)local_10Cb < (int)local_C0l) {
-                    *local_10Cb = (int)local_38p;
+            if (local_3Cc >= local_10Cb) {
+                if (local_10Cb < &local_E8n[10]) {
+                    *local_10Cb = local_38p;
                     local_10Cb++;
                 } else {
                     func_00742B60(21);
                 }
             }
         }
-        for (local_ECa = (S_007480BC_mEC *)(int)local_102Cm; (u32)(int)local_ECa < (int)local_12C; *(int *)&local_ECa += 240) {
+        for (local_ECa = local_102Cm; local_ECa < &local_102Cm[16]; local_ECa++) {
             for (local_38p = local_ECa; (u32)(int)local_38p < (int)local_ECa + 240; *(int *)&local_38p += 48) {
                 if (local_38p->f20 == local_50a && (local_38p->f22 == local_104l && local_38p->f24 == 1)) {
                     local_38p->f24 = 4;
@@ -1222,9 +1229,9 @@ void func_007480BC(S_00663226_C *arg0, S_007480BC_mEC *arg1, S_007480BC_10 *arg2
         func_00755413();
         func_0075583C(local_4i->f04, (int)local_4i->f04 + local_4i->f14 * 12, local_4i->f0C, func_00742B6F(local_4i->f14));
     }
-    for (local_ECa = (S_007480BC_mEC *)((int)local_102Cm + D_00E1A2A0 * 0x780); (u32)(int)local_ECa < (int)local_8ACn + D_00E1A2A0 * 0x780 && (local_ECa->f24 != 2 || (local_ECa->f54 != 2 || (local_ECa->f84 != 2 || (local_ECa->fB4 != 2 || local_ECa->fE4 != 2)))); *(int *)&local_ECa += 240) {
+    for (local_ECa = (S_007480BC_mEC *)((int)local_102Cm + D_00E1A2A0 * 0x780); (u32)(int)local_ECa < (int)&local_102Cm[8] + D_00E1A2A0 * 0x780 && (local_ECa->f24 != 2 || (local_ECa->f54 != 2 || (local_ECa->f84 != 2 || (local_ECa->fB4 != 2 || local_ECa->fE4 != 2)))); local_ECa++) {
     }
-    if ((u32)(int)local_ECa < (int)local_8ACn + D_00E1A2A0 * 0x780) {
+    if ((u32)(int)local_ECa < (int)&local_102Cm[8] + D_00E1A2A0 * 0x780) {
         *(Block16 *)D_00E1A218 = *(Block16 *)local_ECa;
         D_00E1A21C = local_ECa->f28;
         func_007582CB(local_ECa->f2A);
@@ -1239,9 +1246,9 @@ void func_007480BC(S_00663226_C *arg0, S_007480BC_mEC *arg1, S_007480BC_10 *arg2
         D_00E29918 = local_ECa->f1C;
         func_00757FA5(local_ECa->f26);
     } else if (D_00E1A22C >= 8) {
-        for (local_ECa = (S_007480BC_mEC *)((int)local_102Cm + !D_00E1A2A0 * 0x780); (u32)(int)local_ECa < (int)local_8ACn + !D_00E1A2A0 * 0x780 && (local_ECa->f24 != 2 || (local_ECa->f54 != 2 || (local_ECa->f84 != 2 || (local_ECa->fB4 != 2 || local_ECa->fE4 != 2)))); *(int *)&local_ECa += 240) {
+        for (local_ECa = (S_007480BC_mEC *)((int)local_102Cm + !D_00E1A2A0 * 0x780); (u32)(int)local_ECa < (int)&local_102Cm[8] + !D_00E1A2A0 * 0x780 && (local_ECa->f24 != 2 || (local_ECa->f54 != 2 || (local_ECa->f84 != 2 || (local_ECa->fB4 != 2 || local_ECa->fE4 != 2)))); local_ECa++) {
         }
-        if ((u32)(int)local_ECa < (int)local_8ACn + !D_00E1A2A0 * 0x780) {
+        if ((u32)(int)local_ECa < (int)&local_102Cm[8] + !D_00E1A2A0 * 0x780) {
             *(Block16 *)D_00E1A218 = *(Block16 *)local_ECa;
             D_00E1A21C = local_ECa->f28;
             func_007582CB(local_ECa->f2A);
@@ -1316,7 +1323,13 @@ L_00748C76:
     }
 }
 
-/* @draft 0x00748EC2 ff7 func_00748EC2 */
+/* WHAT IT DOES: Tests the places of one row of records that lie in a given block.
+ * HOW: Goes through 8 records of 5 places. A place in this block gets state 2 when ground is found there,
+ *      else 3. When func_0075CD03 gives 2 and func_007579F4 is set, the height must also be within 200 of
+ *      the height now. Stops early when all places of the first record hit.
+ * Entry: the block, the records, and the block's column and row.
+ * Exit: the first place that still waits for another block, or 0. */
+/* @implements 0x00748EC2 ff7 func_00748EC2 */
 S_007480BC_mEC *func_00748EC2(S_007480BC_m4 *arg0, S_00748EC2_C *arg1, s16 arg2, s16 arg3)
 {
     int local_2C;
@@ -1355,10 +1368,10 @@ S_007480BC_mEC *func_00748EC2(S_007480BC_m4 *arg0, S_00748EC2_C *arg1, s16 arg2,
             }
             local_1Ch = arg1[local_4i].f24 == 2 && (arg1[local_4i].f54 == 2 && (arg1[local_4i].f84 == 2 && (arg1[local_4i].fB4 == 2 && arg1[local_4i].fE4 == 2)));
             if (!local_4i && local_1Ch) {
-            } else {
-                local_4i++;
-                local_2C >>= 1;
+                break;
             }
+            local_4i++;
+            local_2C >>= 1;
         } while (local_4i < 8);
     } else {
         do {
@@ -1379,10 +1392,10 @@ S_007480BC_mEC *func_00748EC2(S_007480BC_m4 *arg0, S_00748EC2_C *arg1, s16 arg2,
             }
             local_1Ch = arg1[local_4i].f24 == 2 && (arg1[local_4i].f54 == 2 && (arg1[local_4i].f84 == 2 && (arg1[local_4i].fB4 == 2 && arg1[local_4i].fE4 == 2)));
             if (!local_4i && local_1Ch) {
-            } else {
-                local_4i++;
-                local_2C >>= 1;
+                break;
             }
+            local_4i++;
+            local_2C >>= 1;
         } while (local_4i < 8);
     }
     return local_28i;

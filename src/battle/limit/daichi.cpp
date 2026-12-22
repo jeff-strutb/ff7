@@ -90,7 +90,14 @@ void func_0045AEA9(void)
     }
 }
 
-/* @draft 0x0045B03F ff7 func_0045B03F */
+/* WHAT IT DOES: Moves a point round a circle, starts dust at it, and draws its tail.
+ * HOW: Two steps are done for each frame. The first 30 widen the circle, the next 60 let the
+ *      point go down, then the slot is freed. Each step puts the place into the ring of 21
+ *      behind f04. One dust task starts for each frame, up to 300 units away. The tail is drawn
+ *      from the ring.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0045B03F ff7 func_0045B03F */
 void func_0045B03F(void)
 {
     S_0045B03F_m1C *local_1Ck;
@@ -140,11 +147,11 @@ void func_0045B03F(void)
                 }
             }
             D_00A2AB90->f00 = local_Ch->f08 + (local_Ch->f10 * func_00661FBD(local_Ch->f14) >> 12);
-            *(s16 *)((char *)local_Ch->f04 + local_Ch->f04->f00 * 8 + 4) = D_00A2AB90->f00;
+            *(s16 *)((char *)local_Ch->f04 + 4 + local_Ch->f04->f00 * 8) = D_00A2AB90->f00;
             D_00A2AB90->f02 = local_14d;
-            *(s16 *)((char *)local_Ch->f04 + local_Ch->f04->f00 * 8 + 6) = local_14d;
+            *(s16 *)((char *)local_Ch->f04 + 6 + local_Ch->f04->f00 * 8) = local_14d;
             D_00A2AB90->f04 = local_Ch->f0C - (local_Ch->f10 * func_00661FF8(local_Ch->f14) >> 12);
-            *(s16 *)((char *)local_Ch->f04 + local_Ch->f04->f00 * 8 + 8) = D_00A2AB90->f04;
+            *(s16 *)((char *)local_Ch->f04 + 8 + local_Ch->f04->f00 * 8) = D_00A2AB90->f04;
             local_Ch->f04->f00 = (local_Ch->f04->f00 + 1) % 21;
             local_Ch->f02++;
         }

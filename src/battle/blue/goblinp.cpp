@@ -72,7 +72,14 @@ void func_00572C50(void)
     local_8a->f16 = local_4i / 8 + 55;
 }
 
-/* @draft 0x00572D57 ff7 func_00572D57 */
+/* WHAT IT DOES: Runs one frame of the goblin punch effect: it starts the sparks, the shards and the
+ * flash.
+ * HOW: Frames 1 to 7 start one spark task each. Frames 8 to 10 write 18 shards each into the
+ *      ring of 222 (D_00B97630), with a random direction and a speed that follows from it, and
+ *      start their drawing task. Frame 9 also starts the flash. The slot is freed at frame 24.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x00572D57 ff7 func_00572D57 */
 void func_00572D57(void)
 {
     S_00572D57_m3C *local_3Cn;
@@ -133,7 +140,7 @@ void func_00572D57(void)
             } else {
                 local_30f = 0;
             }
-            local_30f = local_3Cn->f16 + (local_34i & 0xf) + (local_14n & 0xf) + local_30f;
+            local_30f += local_3Cn->f16 + (local_34i & 0xf) + (local_14n & 0xf);
             D_00B97630[local_2Cj].f10 = local_14n * local_30f >> 12;
             D_00B97630[local_2Cj].f12 = local_10o * local_30f >> 12;
             D_00B97630[local_2Cj].f14 = local_Ck * local_30f >> 12;

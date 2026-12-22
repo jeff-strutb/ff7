@@ -704,7 +704,13 @@ void func_004064D7(S_0040AA70_m8 *arg0)
     }
 }
 
-/* @draft 0x00406770 ff7 func_00406770 */
+/* WHAT IT DOES: Takes a typed character while the disc screen is up, and does nothing with it.
+ * HOW: Only message 258 (a character) is looked at. The byte goes through a switch that has a
+ *      label but no code. That it has one shows in the code, as the switch keeps the byte as a
+ *      byte. The value of the label does not show: 27 stands in for it.
+ * Entry: the message number, the byte.
+ * Exit: nothing. */
+/* @implements 0x00406770 ff7 func_00406770 */
 void func_00406770(int arg0, u8 arg1)
 {
     u8 local_4i;
@@ -713,9 +719,9 @@ void func_00406770(int arg0, u8 arg1)
     case 258:
         local_4i = arg1;
         switch (local_4i) {
-    default:
-        break;
-    };
+        case 27:
+            break;
+        }
     }
 }
 

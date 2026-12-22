@@ -61283,6 +61283,78 @@ struct S_006A5251_mC {
     S_006B3A81_m1498 *f38;
     int f3C;
 };
+/* A 32.32 fixed point number of the software renderer: whole is its integer part. */
+union SpanFixed { __int64 all; struct { u32 frac; int whole; }; };
+/* What the span routines of the software renderer work on. */
+struct SpanState {
+    int pixels;             /* pixels counted so far */
+    int pitch;              /* bytes from one row to the next */
+    int target;             /* address of the colour buffer */
+    int y;                  /* first row */
+    int rows;               /* rows left */
+    int color;
+    SpanFixed left;
+    SpanFixed leftStep;
+    SpanFixed right;
+    SpanFixed rightStep;
+    int row;                /* address of the current colour row */
+    int zPitch;
+    int zTarget;            /* address of the depth buffer */
+    char _44[4];
+    u32 zLeft;              /* depth at the left edge */
+    char _4C[4];
+    u32 zLeftStep;
+    char _54[4];
+    u32 z;                  /* depth at the current pixel */
+    char _5C[4];
+    u32 zStep;
+    int zRow;               /* address of the current depth row */
+    char _68[4];
+    SpanFixed u;
+    SpanFixed uStep;
+    SpanFixed v;
+    SpanFixed vStep;
+    SpanFixed red;
+    SpanFixed redStep;
+    SpanFixed green;
+    SpanFixed greenStep;
+    SpanFixed blue;
+    SpanFixed blueStep;
+    SpanFixed redLeft;
+    SpanFixed redLeftStep;
+    SpanFixed greenLeft;
+    SpanFixed greenLeftStep;
+    SpanFixed blueLeft;
+    SpanFixed blueLeftStep;
+    SpanFixed uLeft;
+    SpanFixed uLeftStep;
+    SpanFixed vLeft;
+    SpanFixed vLeftStep;
+    u8 vShift;              /* texture rows are 1 << vShift texels apart */
+    char _10D[3];
+    int uMask;
+    int vMask;
+    int texture;            /* address of the texels */
+    int *palette;
+    char _120[4];
+    int *redTable;
+    int *greenTable;
+    int *blueTable;
+    int texRow;             /* address of the first texel of a row */
+    int *texOffsets;        /* texel offset of every pixel of a row */
+    int *texOffset;         /* the entry of texOffsets that comes next */
+    int *blendIn;           /* a colour in the form that can be added */
+    int *blendOut;          /* the sum of two such forms as a colour */
+    u32 depth;              /* depth of a whole sprite */
+    char _148[4];
+    int key;                /* the texel that is not drawn, also a work cell */
+    int *unpack;            /* a colour as separate bytes */
+    int shadeTables;        /* address of 256 byte tables, one for every shade */
+    char _158[16];
+    int redColors[260];
+    int greenColors[260];
+    int blueColors[260];
+};
 struct S_006A547A_8 {
     int f00;
     int f04;
@@ -74927,7 +74999,7 @@ struct S_007480BC_mEC {
     s16 fB4;
     char _B6[46];
     s16 fE4;
-    char _E6[2];
+    char _E6[10];
 };
 struct S_00748EC2_C {
     char _00[36];

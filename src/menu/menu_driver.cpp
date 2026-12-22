@@ -590,12 +590,17 @@ void func_006B6F32(void)
     }
 }
 
-/* @draft 0x006B6F4D ff7 func_006B6F4D */
+/* WHAT IT DOES: Sets the start values for the loop of func_006B6FED.
+ * HOW: Calls two setup functions, sets D_00DB2580 to 3 or 1.5 and a position for the 640 by 480 or the
+ *      320 by 240 screen, and clears the flag that ends the loop.
+ * Entry: nothing. Exit: nothing; D_00DB2580, D_0090B098, D_0090B09C, D_0090B0A0, D_00DB259C and
+ *      D_00DB25A0 are set. */
+/* @implements 0x006B6F4D ff7 func_006B6F4D */
 void func_006B6F4D(void)
 {
     func_006B66EC();
     func_006B6EE3();
-    *(int *)&D_00DB2580 = D_00DB28F4 ? 0x3fc00000 : 0x40400000;
+    D_00DB2580 = D_00DB28F4 ? 1.5f : 3.0f;
     if (D_00DB28F4 != 1) {
         D_0090B098 = 170.0f;
         D_0090B09C = 190.0f;

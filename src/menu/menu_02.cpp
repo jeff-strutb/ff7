@@ -75,7 +75,10 @@ void func_006F465E(S_006F465E_8 *arg0, s16 arg1)
     arg0->f01 = arg1 >> 8;
 }
 
-/* @draft 0x006F467E ff7 func_006F467E */
+/* WHAT IT DOES: Scales a value of the first five characters' records (f2C, the current HP) by a table.
+ * HOW: The value times the word of D_00DB2038, divided by 0xFFFF. It never goes below 1.
+ * Entry: nothing. Exit: nothing. */
+/* @implements 0x006F467E ff7 func_006F467E */
 void func_006F467E(void)
 {
     int unused_10c;
@@ -84,7 +87,7 @@ void func_006F467E(void)
     int unused_4m;
 
     for (local_Cd = 0; local_Cd < 5; local_Cd++) {
-        local_8e = func_006F4643((S_006F4643_8 *)((int)D_00DB2038 + local_Cd * 2)) * D_00DB1374[local_Cd].f2C / 0xffff;
+        local_8e = D_00DB1374[local_Cd].f2C * func_006F4643((S_006F4643_8 *)((int)D_00DB2038 + local_Cd * 2)) / 0xffff;
         if (local_8e < 1) {
             local_8e = 1;
         }

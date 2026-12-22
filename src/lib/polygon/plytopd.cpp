@@ -1,5 +1,53 @@
 #include "game.h"
 
+/* A colour, blue first in memory. */
+struct Colour {
+    u8 blue;
+    u8 green;
+    u8 red;
+    u8 alpha;
+};
+
+/* One polygon part of a bone. */
+struct BonePiece {
+    int f00;
+    S_00428FFC_mC *model;
+};
+
+/* One bone of a skeleton. */
+struct SkeletonBone {
+    s8 *name;
+    s8 *parent_name;
+    int parent;
+    float length;
+    int piece_count;
+    s8 **piece_names;
+    BonePiece *pieces;
+};
+
+/* A skeleton read from a text file. */
+struct Skeleton {
+    char _00[8];
+    int trace;
+    int f0C;
+    int bone_count;
+    SkeletonBone *bones;
+    int root_count;
+    S_00428FFC_mC *commands;
+    int f20;
+};
+
+/* One command for the matrix stack: 1 = push for a bone, 2 = pop. */
+struct MatrixCommand {
+    s16 kind;
+    s16 bone;
+};
+
+extern char *D_00906860[16];
+extern char D_009068A0[];
+extern char D_009068B0[];
+extern char D_00DA4270[];
+
 /* @draft 0x0068E940 ff7 func_0068E940 */
 int func_0068E940(int arg0)
 {
@@ -144,7 +192,15 @@ int func_0068EB68(int arg0, S_0068EB68_C *arg1, int arg2, int *arg3, int arg4, i
     return arg2;
 }
 
-/* @draft 0x0068ECF8 ff7 func_0068ECF8 */
+/* WHAT IT DOES: Adds one triangle of a polygon file's face to the model being built.
+ * HOW: A table gives the three corners of the triangle. The kind of face says whether the
+ * triangle has one colour or one for each corner, and whether it has texture coordinates. Each
+ * corner's position, colour and coordinates are added as a vertex, then the triangle itself
+ * with three more indices of the face.
+ * Entry: number of the triangle, number of the corner set, the positions, one value that is
+ * not used, the colours and coordinates, the indices of the face, the model.
+ * Exit: three vertices and one triangle are added to the model. */
+/* @implements 0x0068ECF8 ff7 func_0068ECF8 */
 void func_0068ECF8(int arg0, int arg1, S_005F42BB_m4 *arg2, int arg3, int *arg4, S_0068ECF8_1C *arg5, S_00698728_mCC *arg6)
 {
     int local_50j;
@@ -168,11 +224,11 @@ void func_0068ECF8(int arg0, int arg1, S_005F42BB_m4 *arg2, int arg3, int *arg4,
         switch ((u32)*arg4) {
         case 0:
             local_30p = (int *)(int)&local_48h;
-            *local_30p = arg4[D_00906848[arg1].f00 + 5];
+            *(Colour *)local_30p = *(Colour *)&arg4[D_00906848[arg1].f00 + 5];
             break;
         case 1:
             local_30p = (int *)(int)&local_48h;
-            *local_30p = arg4[*(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) + 5];
+            *(Colour *)local_30p = *(Colour *)&arg4[*(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) + 5];
             break;
         case 2:
             local_30p = (int *)(int)&local_48h;
@@ -182,13 +238,13 @@ void func_0068ECF8(int arg0, int arg1, S_005F42BB_m4 *arg2, int arg3, int *arg4,
             break;
         case 3:
             local_30p = (int *)(int)&local_48h;
-            *local_30p = arg4[D_00906848[arg1].f00 + 5];
+            *(Colour *)local_30p = *(Colour *)&arg4[D_00906848[arg1].f00 + 5];
             local_28o = (S_0066FFB0_m60 *)(int)local_38b;
             *(Block8 *)local_28o = *(Block8 *)((char *)arg4 + *(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) * 8 + 44);
             break;
         case 4:
             local_30p = (int *)(int)&local_48h;
-            *local_30p = arg4[*(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) + 5];
+            *(Colour *)local_30p = *(Colour *)&arg4[*(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) + 5];
             local_28o = (S_0066FFB0_m60 *)(int)local_38b;
             *(Block8 *)local_28o = *(Block8 *)((char *)arg4 + *(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) * 8 + 44);
         }
@@ -655,7 +711,14 @@ void func_0069058E(S_00428FFC_mC *arg0)
     }
 }
 
-/* @draft 0x00690603 ff7 func_00690603 */
+/* WHAT IT DOES: Makes the record of an animation with room for all its frames.
+ * HOW: Allocates the record and one block for all the frame data, then a table with two
+ * pointers for each frame: to its 24-byte head and to the angles behind it, 12 bytes for each
+ * bone.
+ * Entry: count of frames, count of bones, one more value that is kept in the record.
+ * Exit: returns the record, or 0. If a block could not be had, the record is returned without
+ * it. */
+/* @implements 0x00690603 ff7 func_00690603 */
 S_00428FFC_mC *func_00690603(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, int arg2)
 {
     int local_14i;
@@ -665,15 +728,26 @@ S_00428FFC_mC *func_00690603(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, int arg2)
     S_006908CE_m8 *local_4i;
 
     local_4i = (S_006908CE_m8 *)func_0065FA29(1, 36, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x47c);
-    if (local_4i && (local_4i->f00 = 1, local_4i->f04 = arg0, local_4i->f08 = arg1, local_4i->f0C = arg2, local_8f = func_0069055E(local_4i), local_4i->f10 = (S_005F42BB_m4 *)func_0065FA29(1, local_8f, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x488), local_4i->f10 && (local_4i->f14 = func_0065FA29((int)local_4i->f04, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x48c)) != 0)) {
-        local_Cf = (S_00428FFC_mC *)local_4i->f10;
-        local_10d = (S_00690603_m10 *)local_4i->f14;
-        for (local_14i = 0; local_14i < (int)local_4i->f04; local_14i++) {
-            local_10d->f00 = local_Cf;
-            *(int *)&local_Cf += 24;
-            local_10d->f04 = local_Cf;
-            *(int *)&local_Cf += (int)local_4i->f08 * 12;
-            local_10d++;
+    if (local_4i) {
+        local_4i->f00 = 1;
+        local_4i->f04 = arg0;
+        local_4i->f08 = arg1;
+        local_4i->f0C = arg2;
+        local_8f = func_0069055E(local_4i);
+        local_4i->f10 = (S_005F42BB_m4 *)func_0065FA29(1, local_8f, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x488);
+        if (local_4i->f10) {
+            local_4i->f14 = func_0065FA29((int)local_4i->f04, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x48c);
+            if (local_4i->f14) {
+                local_Cf = (S_00428FFC_mC *)local_4i->f10;
+                local_10d = (S_00690603_m10 *)local_4i->f14;
+                for (local_14i = 0; local_14i < (int)local_4i->f04; local_14i++) {
+                    local_10d->f00 = local_Cf;
+                    *(int *)&local_Cf += 24;
+                    local_10d->f04 = local_Cf;
+                    *(int *)&local_Cf += (int)local_4i->f08 * 12;
+                    local_10d++;
+                }
+            }
         }
     }
     return (S_00428FFC_mC *)local_4i;
@@ -823,7 +897,27 @@ void func_00690B12(float arg0, S_00428FFC_mC *arg1)
     }
 }
 
-/* @todo 0x00690BA6 ff7 func_00690BA6: add dword ptr [ebp - 0x10], 2 */
+/* WHAT IT DOES: Finds which keyword stands on a line of a text file.
+ * HOW: Compares the line with the 15 keywords of a table, in order.
+ * Entry: number of the line, the file's lines.
+ * Exit: returns the keyword's number, 1 to 15, or 0 if the line is none of them. */
+/* @implements 0x00690BA6 ff7 func_00690BA6 */
+#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+int func_00690BA6(int arg0, int arg1)
+{
+    int i;
+    int result;
+
+    result = 0;
+    for (i = 1; i < 16; i++) {
+        if (!strcmp(D_00906860[i], ((char **)((S_006AC677_m1C *)arg1)->f04)[arg0])) {
+            result = i;
+            break;
+        }
+    }
+    return result;
+}
+#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x00690C4C ff7 func_00690C4C */
 int func_00690C4C(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
@@ -1119,7 +1213,136 @@ S_00428FFC_mC *func_00691548(int arg0)
     return (S_00428FFC_mC *)local_4i;
 }
 
-/* @todo 0x006915E1 ff7 func_006915E1: add dword ptr [ebp - 0x108], 2 */
+/* WHAT IT DOES: Reads a skeleton from its text file.
+ * HOW: Goes to the directory if one is given and reads the lines. The header block says how
+ * many entries follow, and one of them gives the count of bones; 0 counts as 1. Each bone then
+ * has a name, a parent name, a length, whose sign is turned round, and a count of parts with
+ * one name each. In the end each parent name is looked up and its number is kept, -1 for the
+ * root. The count of bones is not set before the search for it, so a file without one uses
+ * what is on the stack.
+ * Entry: directory record, directory or 0, name of the file.
+ * Exit: returns the skeleton, or 0 if it could not be read. The old directory is set again. */
+/* @implements 0x006915E1 ff7 func_006915E1 */
+#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+int func_006915E1(int arg0, int arg1, int arg2)
+{
+    SkeletonBone *candidate;
+    int k;
+    int j;
+    SkeletonBone *limb;
+    int current_row;
+    int aborted;
+    u8 old_directory[200];
+    S_006AC677_m1C *parser;
+    int i;
+    int key;
+    Skeleton *skel;
+    int changed;
+    int joint_count;
+    int entries;
+
+    skel = 0;
+    changed = 0;
+    if (arg1) {
+        changed = func_0068E8DD((S_0067D642_8 *)arg0, (s8 *)arg1, old_directory);
+    }
+    aborted = 1;
+    parser = func_006AC677((int)func_0068E9C7, (S_0067D642_8 *)arg0, (S_00428FFC_mC *)arg2);
+    if (parser) {
+        current_row = 0;
+        entries = 0;
+        while (current_row < parser->f00) {
+            key = func_00690BA6(current_row, (int)parser);
+            current_row++;
+            if (key == 1) {
+                entries = (int)func_006AC8BA(current_row, parser);
+                current_row++;
+                break;
+            }
+        }
+        if (entries > 0) {
+            for (i = 0; i < entries; i++) {
+                key = func_00690BA6(current_row, (int)parser);
+                current_row++;
+                switch (key) {
+                case 1:
+                    entries = (int)func_006AC8BA(current_row, parser);
+                    break;
+                case 5:
+                    joint_count = (int)func_006AC8BA(current_row, parser);
+                    if (!joint_count) {
+                        joint_count = 1;
+                    }
+                    break;
+                case 8:
+                    joint_count = (int)func_006AC8BA(current_row, parser);
+                    if (!joint_count) {
+                        joint_count = 1;
+                    }
+                }
+                current_row++;
+            }
+            if (joint_count > 0) {
+                skel = (Skeleton *)func_00691548(joint_count);
+                if (skel) {
+                    aborted = 0;
+                    limb = skel->bones;
+                    for (i = 0; i < joint_count; i++) {
+                        limb->name = (s8 *)func_0065FE14(func_006AC93A(current_row, parser));
+                        current_row++;
+                        limb->parent_name = (s8 *)func_0065FE14(func_006AC93A(current_row, parser));
+                        current_row++;
+                        limb->length = func_006AC8FA(current_row, parser);
+                        limb->length = -limb->length;
+                        current_row++;
+                        limb->piece_count = (int)func_006AC8BA(current_row, parser);
+                        current_row++;
+                        if (limb->piece_count > 0) {
+                            limb->pieces = (BonePiece *)func_0065FA29(limb->piece_count, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x7bc);
+                            limb->piece_names = (s8 **)func_0065FA29(limb->piece_count, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x7bd);
+                            if (limb->pieces && limb->piece_names) {
+                                for (j = 0; j < limb->piece_count; j++) {
+                                    limb->piece_names[j] = (s8 *)func_0065FE14(func_006AC93A(current_row, parser));
+                                    current_row++;
+                                }
+                            } else {
+                                aborted = 1;
+                                break;
+                            }
+                        }
+                        limb++;
+                    }
+                    limb = skel->bones;
+                    for (i = 0; i < joint_count; i++) {
+                        if (!strcmp((char *)limb->parent_name, D_009068A0)) {
+                            limb->parent = -1;
+                        } else {
+                            candidate = skel->bones;
+                            for (k = 0; k < joint_count; k++) {
+                                if (!strcmp((char *)limb->parent_name, (char *)candidate->name)) {
+                                    limb->parent = k;
+                                    break;
+                                }
+                                candidate++;
+                            }
+                        }
+                        limb++;
+                    }
+                }
+            }
+        }
+        func_006AC62D(parser);
+    }
+    if (aborted) {
+        func_006913EE((S_00428FFC_mC *)skel);
+        skel = 0;
+    }
+    if (arg1 && changed) {
+        func_0068E8DD((S_0067D642_8 *)arg0, (s8 *)old_directory, 0);
+    }
+    return (int)skel;
+}
+#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x00691BF5 ff7 func_00691BF5 */
 S_00428FFC_mC *func_00691BF5(int arg0, int arg1)
@@ -1130,7 +1353,72 @@ S_00428FFC_mC *func_00691BF5(int arg0, int arg1)
     return (S_00428FFC_mC *)func_006915E1((int)local_10m, arg0, arg1);
 }
 
-/* @todo 0x00691C21 ff7 func_00691C21: add dword ptr [ebp - 0x24], 2 */
+/* WHAT IT DOES: Writes the matrix stack commands for all bones below one bone.
+ * HOW: Looks for the bones whose parent is the one given, by name if both names are known,
+ * else by number. For each it adds a push command, calls itself for the bones below, and adds
+ * a pop command. A trace is printed if the skeleton asks for it.
+ * Entry: number of the bone, the skeleton.
+ * Exit: returns 1 if the bone has any bones below it, else 0. */
+/* @implements 0x00691C21 ff7 func_00691C21 */
+#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+int func_00691C21(int arg0, int arg1)
+{
+    int is_match;
+    SkeletonBone *parent;
+    MatrixCommand command;
+    int bone_index;
+    SkeletonBone *bone;
+    int value;
+    int result;
+
+    result = 0;
+    if (arg1) {
+        bone = ((Skeleton *)arg1)->bones;
+        parent = &((Skeleton *)arg1)->bones[arg0];
+        for (bone_index = 0; bone_index < ((Skeleton *)arg1)->bone_count; bone_index++) {
+            is_match = 0;
+            if (bone->parent_name && parent->name) {
+                if (!strcmp((char *)bone->parent_name, (char *)parent->name)) {
+                    is_match = 1;
+                }
+            } else if (bone->parent == arg0) {
+                is_match = 1;
+            }
+            if (is_match) {
+                if (((Skeleton *)arg1)->trace) {
+                    OutputDebugStringA((int)"PUSH \n");
+                    if (bone->name) {
+                        sprintf((int)D_00DA4270, (int)"CHILD: %d %s \n", bone_index, (int)bone->name);
+                        OutputDebugStringA((int)D_00DA4270);
+                    } else {
+                        sprintf((int)D_00DA4270, (int)"CHILD: %d \n", bone_index);
+                        OutputDebugStringA((int)D_00DA4270);
+                    }
+                }
+                command.kind = 1;
+                command.bone = bone_index;
+                value = *(int *)&command;
+                func_006998CF(value, ((Skeleton *)arg1)->commands);
+                if (!func_00691C21(bone_index, arg1)) {
+                    if (((Skeleton *)arg1)->trace) {
+                        OutputDebugStringA((int)"END \n");
+                    }
+                }
+                if (((Skeleton *)arg1)->trace) {
+                    OutputDebugStringA((int)"POP \n");
+                }
+                command.kind = 2;
+                command.bone = bone_index;
+                value = *(int *)&command;
+                func_006998CF(value, ((Skeleton *)arg1)->commands);
+                result = 1;
+            }
+            bone++;
+        }
+    }
+    return result;
+}
+#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x00691E1E ff7 func_00691E1E */
 void func_00691E1E(float arg0, S_00691E1E_C *arg1)
@@ -1205,7 +1493,121 @@ void func_00691F5D(S_00673C7E_8 *arg0, S_00428FFC_mC *arg1, int *arg2, S_00428FF
     }
 }
 
-/* @todo 0x00692002 ff7 func_00692002: add dword ptr [ebp - 0x2fc], 2 */
+/* WHAT IT DOES: Makes a skeleton ready to draw.
+ * HOW: Uses default options if none are given. Counts the bones without a parent and scales
+ * the skeleton. Then it lists the matrix stack commands, a push and a pop for each root with
+ * the bones below in between, and loads the model of each part of each bone if the options ask
+ * for it.
+ * Entry: directory or 0, the skeleton, the options or 0, the graphics object.
+ * Exit: the skeleton holds its command list and models. The old directory is set again. */
+/* @implements 0x00692002 ff7 func_00692002 */
+#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+void func_00692002(int arg0, int arg1, int arg2, int arg3)
+{
+    S_00428FFC_mC *new_model;
+    BonePiece *piece_entry;
+    int m;
+    char name[200];
+    MatrixCommand matrix_command;
+    int command_bits;
+    char buffer[200];
+    int no_parent;
+    u8 old_directory[200];
+    int i;
+    SkeletonBone *each_bone;
+    int directory_set;
+    int num_roots;
+    S_00673C7E_8 defaults;
+
+    if (!arg2) {
+        func_00673C7E(&defaults);
+        arg2 = (int)&defaults;
+    }
+    if (arg1) {
+        directory_set = 0;
+        if (arg0) {
+            directory_set = func_0068E8DD((S_0067D642_8 *)(arg2 + 64), (s8 *)arg0, old_directory);
+        }
+        ((Skeleton *)arg1)->f20 = arg3;
+        ((Skeleton *)arg1)->f0C = ((S_00673C7E_8 *)arg2)->f00;
+        num_roots = 0;
+        each_bone = ((Skeleton *)arg1)->bones;
+        for (i = 0; i < ((Skeleton *)arg1)->bone_count; i++) {
+            if (each_bone->parent_name) {
+                if (!strcmp((char *)each_bone->parent_name, D_009068A0)) {
+                    num_roots++;
+                }
+            } else if (each_bone->parent == -1) {
+                num_roots++;
+            }
+            each_bone++;
+        }
+        ((Skeleton *)arg1)->root_count = num_roots;
+        func_00691E1E(((S_00673C7E_8 *)arg2)->f38, (S_00691E1E_C *)arg1);
+        if (((Skeleton *)arg1)->root_count > 0) {
+            ((Skeleton *)arg1)->commands = func_006997B0(0);
+            if (((Skeleton *)arg1)->commands) {
+                num_roots = 0;
+                each_bone = ((Skeleton *)arg1)->bones;
+                for (i = 0; i < ((Skeleton *)arg1)->bone_count; i++) {
+                    no_parent = 0;
+                    if (each_bone->parent_name) {
+                        if (!strcmp((char *)each_bone->parent_name, D_009068A0)) {
+                            no_parent = 1;
+                        }
+                    } else if (each_bone->parent == -1) {
+                        no_parent = 1;
+                    }
+                    if (no_parent) {
+                        if (((Skeleton *)arg1)->trace) {
+                            if (each_bone->name) {
+                                sprintf((int)buffer, (int)"ROOT CHILD: %d %s \n", i, (int)each_bone->name);
+                                OutputDebugStringA((int)buffer);
+                            } else {
+                                sprintf((int)buffer, (int)"ROOT CHILD: %d \n", i);
+                                OutputDebugStringA((int)buffer);
+                            }
+                        }
+                        matrix_command.kind = 1;
+                        matrix_command.bone = i;
+                        command_bits = *(int *)&matrix_command;
+                        func_006998CF(command_bits, ((Skeleton *)arg1)->commands);
+                        func_00691C21(i, arg1);
+                        matrix_command.kind = 2;
+                        matrix_command.bone = i;
+                        command_bits = *(int *)&matrix_command;
+                        func_006998CF(command_bits, ((Skeleton *)arg1)->commands);
+                        num_roots++;
+                    }
+                    each_bone++;
+                }
+                each_bone = ((Skeleton *)arg1)->bones;
+                for (i = 0; i < ((Skeleton *)arg1)->bone_count; i++) {
+                    for (m = 0; m < each_bone->piece_count; m++) {
+                        if (each_bone->pieces) {
+                            piece_entry = &each_bone->pieces[m];
+                            if (each_bone->piece_names) {
+                                sprintf((int)name, (int)"%s.%s", (int)each_bone->piece_names[m], (int)D_009068B0);
+                                new_model = 0;
+                                if (((S_00673C7E_8 *)arg2)->f3C) {
+                                    new_model = func_0067412A((S_00673C7E_8 *)arg2, (S_00428FFC_mC *)name, (S_0040AA70_m8 *)arg3);
+                                }
+                                if (new_model) {
+                                    piece_entry->model = new_model;
+                                }
+                            }
+                        }
+                    }
+                    each_bone++;
+                }
+            }
+        }
+        if (arg0 && directory_set) {
+            func_0068E8DD((S_0067D642_8 *)(arg2 + 64), (s8 *)old_directory, 0);
+        }
+    }
+}
+#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x0069250D ff7 func_0069250D */
 void func_0069250D(int arg0, S_00428FFC_mC *arg1)
@@ -1304,7 +1706,14 @@ void func_006926B5(S_006926B5_8 *arg0)
     }
 }
 
-/* @draft 0x00692856 ff7 func_00692856 */
+/* WHAT IT DOES: Reads a resource file that names the parts of one model.
+ * HOW: Reads the lines. After the first, three lines each give one file name behind an equals
+ * sign, and the next gives the count of textures. One line for each texture follows, with its
+ * number in brackets. An empty line or a number out of range there is reported and spoils the
+ * file.
+ * Entry: directory record, name of the file.
+ * Exit: returns the record, or 0 if the file could not be read. */
+/* @implements 0x00692856 ff7 func_00692856 */
 S_00428FFC_mC *func_00692856(S_0067D642_8 *arg0, S_00428FFC_mC *arg1)
 {
     s8 *local_ECe;
@@ -1358,38 +1767,43 @@ S_00428FFC_mC *func_00692856(S_0067D642_8 *arg0, S_00428FFC_mC *arg1)
                 }
             }
             local_E4m++;
-            if ((int)local_CCg->f0C > 0 && (local_CCg->f10 = (int *)func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa53), local_CCg->f14 = func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa54), local_CCg->f18 = func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa55), local_CCg->f10 && (local_CCg->f14 && local_CCg->f18))) {
-                for (local_D8j = 0; local_D8j < (int)local_CCg->f0C; local_D8j++) {
-                    local_D4 = func_006AC93A(local_E4m, local_E0k);
-                    if (*local_D4) {
-                        local_DCo = func_006AC4EE(61, local_D4);
-                        if (local_DCo >= 0) {
-                            local_ECe = (s8 *)((int)local_D4 + local_DCo + 1);
-                            local_DCo = func_006AC4EE(93, local_D4);
+            if ((int)local_CCg->f0C > 0) {
+                local_CCg->f10 = (int *)func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa53);
+                local_CCg->f14 = func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa54);
+                local_CCg->f18 = func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa55);
+                if (local_CCg->f10 && (local_CCg->f14 && local_CCg->f18)) {
+                    for (local_D8j = 0; local_D8j < (int)local_CCg->f0C; local_D8j++) {
+                        local_D4 = func_006AC93A(local_E4m, local_E0k);
+                        if (*local_D4) {
+                            local_DCo = func_006AC4EE(61, local_D4);
                             if (local_DCo >= 0) {
-                                local_D4[local_DCo] = 0;
+                                local_ECe = (s8 *)((int)local_D4 + local_DCo + 1);
+                                local_DCo = func_006AC4EE(93, local_D4);
+                                if (local_DCo >= 0) {
+                                    local_D4[local_DCo] = 0;
+                                }
+                                local_E8 = 0;
+                                local_DCo = func_006AC4EE(91, local_D4);
+                                if (local_DCo >= 0) {
+                                    local_E8 = atoi((int)local_D4 + local_DCo + 1);
+                                }
+                                if (local_E8 >= 0 && local_E8 < (int)local_CCg->f0C) {
+                                    local_CCg->f10[local_E8] = (int)func_0065FE14(local_ECe);
+                                } else {
+                                    sprintf((int)local_C8d, (int)"ERROR: ILLEGAL TEXTURE NUMBER %d IN FILE %s \n", local_E8, (int)arg1);
+                                    func_006648F0((char *)(int)local_C8d);
+                                    local_D0f = 1;
+                                    break;
+                                }
                             }
-                            local_E8 = 0;
-                            local_DCo = func_006AC4EE(91, local_D4);
-                            if (local_DCo >= 0) {
-                                local_E8 = atoi((int)local_D4 + local_DCo + 1);
-                            }
-                            if (local_E8 >= 0 && local_E8 < (int)local_CCg->f0C) {
-                                local_CCg->f10[local_E8] = (int)func_0065FE14(local_ECe);
-                            } else {
-                                sprintf((int)local_C8d, (int)"ERROR: ILLEGAL TEXTURE NUMBER %d IN FILE %s \n", local_E8, (int)arg1);
-                                func_006648F0((char *)(int)local_C8d);
-                                local_D0f = 1;
-                                break;
-                            }
+                        } else {
+                            sprintf((int)local_C8d, (int)"ERROR: MISSING TIM FILE NAME IN FILE %s \n", (int)arg1);
+                            func_006648F0((char *)(int)local_C8d);
+                            local_D0f = 1;
+                            break;
                         }
-                    } else {
-                        sprintf((int)local_C8d, (int)"ERROR: MISSING TIM FILE NAME IN FILE %s \n", (int)arg1);
-                        func_006648F0((char *)(int)local_C8d);
-                        local_D0f = 1;
-                        break;
+                        local_E4m++;
                     }
-                    local_E4m++;
                 }
             }
             local_CCg->f1C = 1;
@@ -1416,7 +1830,13 @@ void func_00692DCD(S_00692DCD_8 *arg0)
     }
 }
 
-/* @draft 0x00692E04 ff7 func_00692E04 */
+/* WHAT IT DOES: Loads the texture file of a model.
+ * HOW: The name gets the texture ending unless the options say that it has one. If the options
+ * ask for it, the texture is made from a TIM file and saved under that name first. Then the
+ * texture file is loaded. A failure is reported.
+ * Entry: address of the result, the options, name of the file.
+ * Exit: returns the address of the result: an error flag, the TIM image or 0, and the texture. */
+/* @implements 0x00692E04 ff7 func_00692E04 */
 int func_00692E04(int arg0, S_00673C7E_8 *arg1, S_00428FFC_mC *arg2)
 {
     int local_274l[50];
@@ -1448,7 +1868,7 @@ int func_00692E04(int arg0, S_00673C7E_8 *arg1, S_00428FFC_mC *arg2)
                 local_1ACh->f34 = 0;
             }
             local_1ACh->f30 = arg1->f50;
-            local_1ACh->f40 = arg1->f54;
+            *(Colour *)&local_1ACh->f40 = *(Colour *)&arg1->f54;
             local_198b = func_00697580((S_00695D52_18 *)local_1ACh, arg2);
             if (arg1->f00 & 0x20) {
                 local_198b->fCC = 1;
@@ -1633,7 +2053,13 @@ void func_00693383(int arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2)
     }
 }
 
-/* @draft 0x00693508 ff7 func_00693508 */
+/* WHAT IT DOES: Makes the drawing state that goes with a polygon file's material.
+ * HOW: Sets the blend mode from the material's flags, the shading by the kind of face, and for
+ *      a face with texture the texture page values. Each empty if (0) is a test the compiler
+ *      left out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: the material.
+ * Exit: returns the state, or 0 if there is none. */
+/* @implements 0x00693508 ff7 func_00693508 */
 S_00428FFC_mC *func_00693508(int *arg0)
 {
     int local_Cb;
@@ -1685,11 +2111,23 @@ S_00428FFC_mC *func_00693508(int *arg0)
                 *(int *)((char *)local_4i + 24) = arg0[19];
                 *(int *)((char *)local_4i + 28) = arg0[20];
                 local_4i->f20 = (S_00428FFC_mC *)arg0[21];
+                if (0) {
+                    /* left out by the compiler */
+                }
+                if (0) {
+                    /* left out by the compiler */
+                }
                 *(int *)((char *)local_4i + 8) |= 4;
                 *(int *)((char *)local_4i + 8) |= 8;
             }
             local_4i->f2C = 0.0f;
             local_4i->f30 = 0;
+            if (0) {
+                /* left out by the compiler */
+            }
+            if (0) {
+                /* left out by the compiler */
+            }
             *(int *)((char *)local_4i + 8) |= 0x200;
             *(int *)((char *)local_4i + 8) |= 0x8000;
             *(int *)((char *)local_4i + 8) |= 0x10000;
@@ -1958,11 +2396,16 @@ void func_00694270(S_0069412E_m4 *arg0)
     }
 }
 
-/* @draft 0x00694293 ff7 func_00694293 */
+/* WHAT IT DOES: Moves a running animation on to the frame that is due.
+ * HOW: Compares the clock with the time of the next frame. A frame that is due is counted.
+ * With catch-up on, all frames that are due are counted, but if the clock is too far ahead the
+ * time is set to now. At the end the animation holds its last frame, starts again, counts a
+ * repeat down or calls its own routine; if none of these is set its model is switched off.
+ * Entry: the time now or 0 to read the clock, the animation.
+ * Exit: the frame number is changed and the frame is set up. */
+/* @implements 0x00694293 ff7 func_00694293 */
 void func_00694293(S_0065FE93_8 *arg0, S_00694293_C *arg1)
 {
-    double local_2Ck;
-    int unused_24b[2];
     int local_1Cg[2];
     int local_14c;
     int local_10a[2];
@@ -1985,8 +2428,7 @@ void func_00694293(S_0065FE93_8 *arg0, S_00694293_C *arg1)
                     arg1->f20 += arg1->f0C;
                 }
                 func_0065FE70((int)local_8g, (int)arg1 + 196, (int)local_1Cg);
-                local_2Ck = (float)(u32)local_1Cg[0];
-                if (local_2Ck > func_00675C8B()->f30) {
+                if ((float)(u32)local_1Cg[0] > func_00675C8B()->f30) {
                     local_14c = 0;
                     *(Block8 *)((char *)arg1 + 196) = *(Block8 *)arg0;
                     func_0065FE55((int)arg1 + 188, (int)arg1 + 196);
@@ -2305,7 +2747,12 @@ void func_00694B24(S_00694B24_8 *arg0)
     }
 }
 
-/* @draft 0x00694B9E ff7 func_00694B9E */
+/* WHAT IT DOES: Reads the text file that lists the animations of a model.
+ * HOW: Each entry has five lines: four texts and a number. They are kept, and the last two
+ * texts make a search path. The files found with it are put in a list.
+ * Entry: name of the file.
+ * Exit: returns the list, or 0 if the file could not be read. */
+/* @implements 0x00694B9E ff7 func_00694B9E */
 S_00428FFC_mC *func_00694B9E(S_00428FFC_mC *arg0)
 {
     S_0068E54E_C *local_E0o;
@@ -2321,32 +2768,38 @@ S_00428FFC_mC *func_00694B9E(S_00428FFC_mC *arg0)
     if (local_8g) {
         local_Ch = 0;
         local_4i = func_0065FA29(1, 12, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x103c);
-        if (local_4i && (*(int *)((char *)local_4i + 4) = local_8g->f00 / 5, *(int *)((char *)local_4i + 4) > 0 && (*(int *)((char *)local_4i + 8) = (int)func_0065FA29(*(int *)((char *)local_4i + 4), 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1042)) != 0)) {
-            for (local_10c = 0; local_10c < *(int *)((char *)local_4i + 4); local_10c++) {
-                local_14d = (S_00694B9E_m14 *)func_00694B00();
-                if (local_14d) {
-                    *(int *)((char *)*(int *)((char *)local_4i + 8) + local_10c * 4) = (int)local_14d;
-                    local_14d->f00 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
-                    local_Ch++;
-                    local_14d->f04 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
-                    local_Ch++;
-                    local_14d->f08 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
-                    local_Ch++;
-                    local_14d->f0C = func_0065FE14(func_006AC93A(local_Ch, local_8g));
-                    local_Ch++;
-                    local_14d->f10 = (S_00428FFC_mC *)atoi((int)func_006AC93A(local_Ch, local_8g));
-                    local_Ch++;
-                    sprintf((int)local_DCp, (int)D_00907348, (int)local_14d->f08, (int)local_14d->f0C);
-                    local_E0o = (S_0068E54E_C *)func_0068E2DC(0, (char *)(int)local_DCp);
-                    if (local_E0o) {
-                        if (local_E0o->f00 > 0) {
-                            local_14d->f14 = local_E0o->f00;
-                            local_14d->f18 = func_0065FA29(local_E0o->f00, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1066);
-                            local_14d->f1C = local_E0o;
-                            func_0068E67B(local_E0o);
-                            func_0068E54E((int *)local_14d->f18, local_E0o);
-                        } else {
-                            func_0068E0AA((S_00428FFC_mC *)local_E0o);
+        if (local_4i) {
+            *(int *)((char *)local_4i + 4) = local_8g->f00 / 5;
+            if (*(int *)((char *)local_4i + 4) > 0) {
+                *(int *)((char *)local_4i + 8) = (int)func_0065FA29(*(int *)((char *)local_4i + 4), 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1042);
+                if (*(int *)((char *)local_4i + 8)) {
+                    for (local_10c = 0; local_10c < *(int *)((char *)local_4i + 4); local_10c++) {
+                        local_14d = (S_00694B9E_m14 *)func_00694B00();
+                        if (local_14d) {
+                            *(int *)((char *)*(int *)((char *)local_4i + 8) + local_10c * 4) = (int)local_14d;
+                            local_14d->f00 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
+                            local_Ch++;
+                            local_14d->f04 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
+                            local_Ch++;
+                            local_14d->f08 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
+                            local_Ch++;
+                            local_14d->f0C = func_0065FE14(func_006AC93A(local_Ch, local_8g));
+                            local_Ch++;
+                            local_14d->f10 = (S_00428FFC_mC *)atoi((int)func_006AC93A(local_Ch, local_8g));
+                            local_Ch++;
+                            sprintf((int)local_DCp, (int)D_00907348, (int)local_14d->f08, (int)local_14d->f0C);
+                            local_E0o = (S_0068E54E_C *)func_0068E2DC(0, (char *)(int)local_DCp);
+                            if (local_E0o) {
+                                if (local_E0o->f00 > 0) {
+                                    local_14d->f14 = local_E0o->f00;
+                                    local_14d->f18 = func_0065FA29(local_E0o->f00, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1066);
+                                    local_14d->f1C = local_E0o;
+                                    func_0068E67B(local_E0o);
+                                    func_0068E54E((int *)local_14d->f18, local_E0o);
+                                } else {
+                                    func_0068E0AA((S_00428FFC_mC *)local_E0o);
+                                }
+                            }
                         }
                     }
                 }

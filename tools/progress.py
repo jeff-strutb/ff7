@@ -98,6 +98,14 @@ class Measured:
                 r.tokens = names.placeholders(f.name + ' ' + text[f.after:f.close])
                 said = 'WHAT IT DOES:' in f.header and re.search(r'\bHOW:', f.header)
                 r.status = (M2 if said and not r.tokens else EXACT) if ok else WRITTEN
+        by = {r.name: r for r in self.all.values() if r.file}
+        for path in grade.sources():                    # what the compiler makes for a function shares its status
+            rel = os.path.relpath(path, grade.ROOT)
+            for va, name in grade.MADE.findall(grade.read(path)):
+                r, parent = self.all.get(int(va, 16)), by.get(name)
+                if r and parent and parent.file == rel:
+                    r.name, r.file, r.area, r.tokens = 'by ' + name, rel, parent.area, parent.tokens
+                    r.status = parent.status if (r.va, rel) in exact and parent.status in CERTIFIED else WRITTEN
         self.old = grade.stale() if self.graded else []
         self.code = sum(r.size for r in self.all.values())
         self.sums = collections.defaultdict(lambda: [0, 0])

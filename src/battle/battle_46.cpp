@@ -1,5 +1,15 @@
 #include "game.h"
 
+#pragma pack(push, 1)
+/* The script interpreter's working record at D_00C309E0, seen by operand. */
+struct OperandState {
+    /* 0x00 */ int unk00[10];
+    /* 0x28 */ u16 mask[2];
+    /* 0x2C */ int value[2][10];
+    /* 0x7C */ u8 stack[1];
+};
+#pragma pack(pop)
+
 /* @draft 0x005D7C60 ff7 func_005D7C60 */
 void func_005D7C60(int arg0, int arg1, int arg2, int arg3)
 {
@@ -81,7 +91,11 @@ int func_005D7DCC(int arg0, int arg1, int arg2)
     return local_Cd;
 }
 
-/* @draft 0x005D7E86 ff7 func_005D7E86 */
+/* WHAT IT DOES: Spreads the value of a script operand of kind 2 over all ten units.
+ * HOW: Takes the value of the first unit in the mask of the operand, 0 if the mask is empty, writes it for
+ *      all ten and sets the whole mask.
+ * Entry: which operand, 0 or 1. Exit: 1 when the operand was of that kind, otherwise 0. */
+/* @implements 0x005D7E86 ff7 func_005D7E86 */
 int func_005D7E86(int arg0)
 {
     int local_Cb;
@@ -93,20 +107,27 @@ int func_005D7E86(int arg0)
         local_Cb = 0;
         for (local_8 = 0; local_8 < 10; local_8++) {
             if (1 << local_8 & *(u16 *)((char *)D_00C309E0 + arg0 * 2 + 40)) {
-                local_Cb = *(int *)((char *)D_00C309E0 + arg0 * 40 + local_8 * 4 + 44);
+                local_Cb = ((OperandState *)D_00C309E0)->value[arg0][local_8];
                 break;
             }
         }
         *(s16 *)((char *)D_00C309E0 + arg0 * 2 + 40) = 0x3ff;
         for (local_8 = 0; local_8 < 10; local_8++) {
-            *(int *)((char *)D_00C309E0 + arg0 * 40 + local_8 * 4 + 44) = local_Cb;
+            ((OperandState *)D_00C309E0)->value[arg0][local_8] = local_Cb;
         }
         local_4i = 1;
     }
     return local_4i;
 }
 
-/* @draft 0x005D7F54 ff7 func_005D7F54 */
+/* WHAT IT DOES: Runs a battle AI script to its end.
+ * HOW: A stack machine. The high half of each opcode selects a group: loads, constants, arithmetic,
+ *      compares, logic, jumps, bit masks, actions, and a group that skips a text and takes its values off
+ *      the stack. Operands go into one of two places, each with a value for every one of the ten units and
+ *      a mask.
+ * Entry: the unit that runs it, the script, the slot for a result or a value below 0. Exit: nothing; the
+ *      shared script record is changed. */
+/* @implements 0x005D7F54 ff7 func_005D7F54 */
 void func_005D7F54(int arg0, u8 *arg1, int arg2)
 {
     int local_1B4e;
@@ -383,7 +404,7 @@ void func_005D7F54(int arg0, u8 *arg1, int arg2)
                 break;
             case 3:
                 func_005D960C(D_00C309E0->f00, 33, func_0041D17A((S_006EBCC3_10 *)((int)D_00C309E4 + D_00C309E0->f04), (u16 *)D_0099C784) + 256);
-                while (local_5Ch = D_00C309E4[D_00C309E0->f04], D_00C309E0->f04++, local_5Ch != 255) {
+                while ((local_5Ch = D_00C309E4[D_00C309E0->f04++]) != 255) {
                     if (local_5Ch >= 234 && local_5Ch < 242) {
                         D_00C309E0->f04 += 2;
                     }
@@ -476,26 +497,30 @@ void func_005D8E3F(int arg0)
     *(u8 *)((char *)D_00C309E0 + D_00C309E0->f08 + 124) = arg0;
 }
 
-/* @draft 0x005D8F37 ff7 func_005D8F37 */
+/* WHAT IT DOES: Pushes a value of one, two or three bytes on the stack of the battle script.
+ * HOW: The cases fall through. Each byte goes on the stack low byte first and the value is shifted down.
+ * Entry: the type, which gives the size, and the value. Exit: nothing; the stack pointer is moved. */
+/* @implements 0x005D8F37 ff7 func_005D8F37 */
 void func_005D8F37(int arg0, int arg1)
 {
     switch ((u32)arg0) {
     case 3:
-        D_00C309E0->f08--;
-        *(u8 *)((char *)D_00C309E0 + D_00C309E0->f08 + 124) = arg1 & 0xff;
+        ((OperandState *)D_00C309E0)->stack[--D_00C309E0->f08] = arg1 & 0xff;
         arg1 = (u32)arg1 >> 8;
     case 2:
-        D_00C309E0->f08--;
-        *(u8 *)((char *)D_00C309E0 + D_00C309E0->f08 + 124) = arg1 & 0xff;
+        ((OperandState *)D_00C309E0)->stack[--D_00C309E0->f08] = arg1 & 0xff;
         arg1 = (u32)arg1 >> 8;
     case 0:
     case 1:
-        D_00C309E0->f08--;
-        *(u8 *)((char *)D_00C309E0 + D_00C309E0->f08 + 124) = arg1 & 0xff;
+        ((OperandState *)D_00C309E0)->stack[--D_00C309E0->f08] = arg1 & 0xff;
     }
 }
 
-/* @draft 0x005D9009 ff7 func_005D9009 */
+/* WHAT IT DOES: Pops one operand of the battle script into operand place 0 or 1.
+ * HOW: The type byte holds the kind and the size. Kind 0 is one value for all ten units, kind 1 is an
+ *      address, kind 2 is a mask followed by a value for each unit in it.
+ * Entry: which operand place. Exit: the type byte. */
+/* @implements 0x005D9009 ff7 func_005D9009 */
 int func_005D9009(int arg0)
 {
     int local_14i;
@@ -515,7 +540,7 @@ int func_005D9009(int arg0)
         *(s16 *)((char *)D_00C309E0 + arg0 * 2 + 40) = 0x3ff;
         local_4i = func_005D9178(local_Cf);
         for (local_14i = 0; local_14i < 10; local_14i++) {
-            *(int *)((char *)D_00C309E0 + arg0 * 40 + local_14i * 4 + 44) = local_4i;
+            ((OperandState *)D_00C309E0)->value[arg0][local_14i] = local_4i;
         }
         break;
     case 1:
@@ -525,7 +550,7 @@ int func_005D9009(int arg0)
         *(s16 *)((char *)D_00C309E0 + arg0 * 2 + 40) = func_005D9178(2);
         for (local_14i = 0; local_14i < 10; local_14i++) {
             if (1 << local_14i & *(u16 *)((char *)D_00C309E0 + arg0 * 2 + 40)) {
-                *(int *)((char *)D_00C309E0 + arg0 * 40 + local_14i * 4 + 44) = func_005D9178(local_Cf);
+                ((OperandState *)D_00C309E0)->value[arg0][local_14i] = func_005D9178(local_Cf);
             }
         }
     }
@@ -649,7 +674,10 @@ int func_005D935F(int arg0, int arg1)
     return local_4i;
 }
 
-/* @draft 0x005D9433 ff7 func_005D9433 */
+/* WHAT IT DOES: Says whether an operand of the battle script is true for any unit.
+ * HOW: Collects a bit for each unit that is in the mask and has a value other than 0.
+ * Entry: which operand place, 0 or 1. Exit: 1 or 0. */
+/* @implements 0x005D9433 ff7 func_005D9433 */
 int func_005D9433(int arg0)
 {
     int local_8a;
@@ -657,7 +685,7 @@ int func_005D9433(int arg0)
 
     local_4i = 0;
     for (local_8a = 0; local_8a < 10; local_8a++) {
-        if (*(u16 *)((char *)D_00C309E0 + arg0 * 2 + 40) & 1 << local_8a && *(int *)((char *)D_00C309E0 + arg0 * 40 + local_8a * 4 + 44)) {
+        if (*(u16 *)((char *)D_00C309E0 + arg0 * 2 + 40) & 1 << local_8a && ((OperandState *)D_00C309E0)->value[arg0][local_8a]) {
             local_4i |= 1 << local_8a;
         }
     }

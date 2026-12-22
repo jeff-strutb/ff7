@@ -1918,14 +1918,20 @@ void func_004E65DE(void)
     }
 }
 
-/* @draft 0x004E688F ff7 func_004E688F */
+/* WHAT IT DOES: Draws a model file with one texture.
+ * HOW: The faces stand after the points: their offset is the length word of the point table,
+ *      plus 4. The high half of the first word of the faces goes into the record, the next word
+ *      is passed over.
+ * Entry: the drawing record, a value for the drawing function.
+ * Exit: the drawing buffer after the last face (f10 of the record). */
+/* @implements 0x004E688F ff7 func_004E688F */
 S_00441CD3_m80 *func_004E688F(S_004E65DE_m24 *arg0, int arg1)
 {
     int local_8a;
     int *local_4i;
 
     local_8a = arg0->f00;
-    local_4i = (int *)((int)arg0->f04 + *arg0->f04 + 4);
+    local_4i = (int *)(4 + (int)arg0->f04 + *arg0->f04);
     arg0->f18 = *local_4i & ~0xffff;
     local_4i++;
     local_4i++;
@@ -2433,7 +2439,15 @@ void func_004E80D5(s16 arg0, s16 *arg1, s16 *arg2)
     *arg2 = local_14i;
 }
 
-/* @draft 0x004E8160 ff7 func_004E8160 */
+/* WHAT IT DOES: Directs the effect: it starts the parts of it by frame number.
+ * HOW: A list of tests on the frame number of the slot. Frames 12 to 61 start sparks round the
+ *      hand, 68 sizes the wave to the target and sets the flag 2 of the ten records D_00BE3A70,
+ *      68 to 70 throw rays, 82 clears the flag, and 84 to 86 move the unit toward the target.
+ *      Each empty if (0) is a test the compiler left out: no code of it is left, only a gap in
+ *      the order the registers are used.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x004E8160 ff7 func_004E8160 */
 void func_004E8160(void)
 {
     int local_80i[8];
@@ -2563,6 +2577,12 @@ void func_004E8160(void)
             local_58->f0E = local_14o;
             local_58->f10 = local_10l;
         }
+    }
+    if (0) {
+        /* left out by the compiler */
+    }
+    if (0) {
+        /* left out by the compiler */
     }
     if (local_60j->f02 == 82) {
         for (local_2Cf = 0; local_2Cf < 10; local_2Cf++) {

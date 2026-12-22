@@ -29,7 +29,13 @@ void func_0070A800(int arg0)
     }
 }
 
-/* @draft 0x0070A91D ff7 func_0070A91D */
+/* WHAT IT DOES: Sorts the list of items, with the order and the exchange given as functions.
+ * HOW: A quicksort without recursion: the first entry of a part divides it, two arrays of 64 hold the
+ *      parts still to do, and the larger part is put there first. The exchange inside a part moves both
+ *      ends on after it has taken their values.
+ * Entry: the list, its length, function that compares two entries by index, function that exchanges two.
+ *      Exit: 1 when sorted, 0 when 64 parts or more are waiting. */
+/* @implements 0x0070A91D ff7 func_0070A91D */
 s16 func_0070A91D(int arg0, u32 arg1, int arg2, int arg3)
 {
     int local_210k[64];
@@ -58,7 +64,7 @@ s16 func_0070A91D(int arg0, u32 arg1, int arg2, int arg3)
                 local_110k--;
             }
             if (local_10Cl < local_110k) {
-                ((int (*)(s16, s16, int))arg3)(local_10Cl, local_110k, (int)&arg0);
+                ((int (*)(s16, s16, int))arg3)(local_10Cl++, local_110k--, (int)&arg0);
             }
         }
         if (((s16 (*)(s16, s16, int))arg2)(local_108d, local_110k, (int)&arg0) > 0) {
@@ -118,82 +124,152 @@ int func_0070AC73(int arg0)
     return 0;
 }
 
-/* @draft 0x0070AC91 ff7 func_0070AC91 */
+/* WHAT IT DOES: Compares two entries of the item list by how many there are, the larger number first, for
+ *      the sort.
+ * HOW: The number is in the upper seven bits. An empty entry (0xFFFF) counts as 0.
+ * Entry: two indexes, address of the list pointer. Exit: sign of the second number less the first, left
+ *      in the return register by func_0070AC73. */
+/* @implements 0x0070AC91 ff7 func_0070AC91 */
 void func_0070AC91(s16 arg0, s16 arg1, int *arg2)
 {
-    s16 local_4i;
+    s16 value_b;
+    s16 value_a;
 
     if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
-        local_4i = 0;
+        value_a = 0;
     } else {
-        local_4i = *(u16 *)((char *)*arg2 + arg0 * 2) >> 9;
+        value_a = *(u16 *)((char *)*arg2 + arg0 * 2) >> 9;
     }
-    func_0070AC73((s16)(*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff ? (s16)0 : (s16)(*(u16 *)((char *)*arg2 + arg1 * 2) >> 9)) - local_4i);
+    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+        value_b = 0;
+    } else {
+        value_b = *(u16 *)((char *)*arg2 + arg1 * 2) >> 9;
+    }
+    func_0070AC73(value_b - value_a);
 }
 
-/* @draft 0x0070AD18 ff7 func_0070AD18 */
+/* WHAT IT DOES: Compares two entries of the item list by how many there are, the smaller number first,
+ *      for the sort.
+ * HOW: The number is in the upper seven bits. An empty entry (0xFFFF) counts as 20000 and goes to the
+ *      end.
+ * Entry: two indexes, address of the list pointer. Exit: sign of the first number less the second, left
+ *      in the return register by func_0070AC73. */
+/* @implements 0x0070AD18 ff7 func_0070AD18 */
 void func_0070AD18(s16 arg0, s16 arg1, int *arg2)
 {
-    u16 local_4i;
+    u16 value_b;
+    u16 value_a;
 
     if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
-        local_4i = 0x4e20;
+        value_a = 0x4e20;
     } else {
-        local_4i = *(u16 *)((char *)*arg2 + arg0 * 2) >> 9;
+        value_a = *(u16 *)((char *)*arg2 + arg0 * 2) >> 9;
     }
-    func_0070AC73(local_4i - ((*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff ? (s16)0x4e20 : (s16)(*(u16 *)((char *)*arg2 + arg1 * 2) >> 9)) & 0xffff));
+    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+        value_b = 0x4e20;
+    } else {
+        value_b = *(u16 *)((char *)*arg2 + arg1 * 2) >> 9;
+    }
+    func_0070AC73(value_a - value_b);
 }
 
-/* @draft 0x0070ADA8 ff7 func_0070ADA8 */
+/* WHAT IT DOES: Compares two entries of the item list by their place in the table D_00912C08, for the
+ *      sort.
+ * HOW: The item is in the lower nine bits. An empty entry (0xFFFF) counts as 20000 and goes to the end.
+ * Entry: two indexes, address of the list pointer. Exit: sign of the first place less the second, left in
+ *      the return register by func_0070AC73. */
+/* @implements 0x0070ADA8 ff7 func_0070ADA8 */
 void func_0070ADA8(s16 arg0, s16 arg1, int *arg2)
 {
-    u16 local_4i;
+    u16 value_b;
+    u16 value_a;
 
     if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
-        local_4i = 0x4e20;
+        value_a = 0x4e20;
     } else {
-        local_4i = D_00912C08[*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff];
+        value_a = D_00912C08[*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff];
     }
-    func_0070AC73(local_4i - ((*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff ? (s16)0x4e20 : D_00912C08[*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff]) & 0xffff));
+    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+        value_b = 0x4e20;
+    } else {
+        value_b = D_00912C08[*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff];
+    }
+    func_0070AC73(value_a - value_b);
 }
 
-/* @draft 0x0070AE4D ff7 func_0070AE4D */
+/* WHAT IT DOES: Compares two entries of the item list by bit 4 of the flags func_006BB29D gives for an
+ *      item, for the sort.
+ * HOW: An item with the bit clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes
+ *      first.
+ * Entry: two indexes, address of the list pointer. Exit: sign of the second value less the first, left in
+ *      the return register by func_0070AC73. */
+/* @implements 0x0070AE4D ff7 func_0070AE4D */
 void func_0070AE4D(s16 arg0, s16 arg1, int *arg2)
 {
-    s16 local_4i;
+    s16 value_b;
+    s16 value_a;
 
     if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
-        local_4i = 0;
+        value_a = 0;
     } else {
-        local_4i = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 4 ? 1 : 2;
+        value_a = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 4 ? 1 : 2;
     }
-    func_0070AC73((s16)(*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff ? (s16)0 : (s16)(func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 4 ? 1 : 2)) - local_4i);
+    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+        value_b = 0;
+    } else {
+        value_b = func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 4 ? 1 : 2;
+    }
+    func_0070AC73(value_b - value_a);
 }
 
-/* @draft 0x0070AEFF ff7 func_0070AEFF */
+/* WHAT IT DOES: Compares two entries of the item list by bit 2 of the flags func_006BB29D gives for an
+ *      item, for the sort.
+ * HOW: An item with the bit clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes
+ *      first.
+ * Entry: two indexes, address of the list pointer. Exit: sign of the second value less the first, left in
+ *      the return register by func_0070AC73. */
+/* @implements 0x0070AEFF ff7 func_0070AEFF */
 void func_0070AEFF(s16 arg0, s16 arg1, int *arg2)
 {
-    s16 local_4i;
+    s16 value_b;
+    s16 value_a;
 
     if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
-        local_4i = 0;
+        value_a = 0;
     } else {
-        local_4i = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 2 ? 1 : 2;
+        value_a = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 2 ? 1 : 2;
     }
-    func_0070AC73((s16)(*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff ? (s16)0 : (s16)(func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 2 ? 1 : 2)) - local_4i);
+    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+        value_b = 0;
+    } else {
+        value_b = func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 2 ? 1 : 2;
+    }
+    func_0070AC73(value_b - value_a);
 }
 
-/* @draft 0x0070AFB1 ff7 func_0070AFB1 */
+/* WHAT IT DOES: Compares two entries of the item list by bit 8 of the flags func_006BB29D gives for an
+ *      item, for the sort.
+ * HOW: An item with the bit clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes
+ *      first.
+ * Entry: two indexes, address of the list pointer. Exit: sign of the second value less the first, left in
+ *      the return register by func_0070AC73. */
+/* @implements 0x0070AFB1 ff7 func_0070AFB1 */
 void func_0070AFB1(s16 arg0, s16 arg1, int *arg2)
 {
-    s16 local_4i;
+    s16 value_b;
+    s16 value_a;
 
     if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
-        local_4i = 0;
+        value_a = 0;
     } else {
-        local_4i = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 8 ? 1 : 2;
+        value_a = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 8 ? 1 : 2;
     }
-    func_0070AC73((s16)(*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff ? (s16)0 : (s16)(func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 8 ? 1 : 2)) - local_4i);
+    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+        value_b = 0;
+    } else {
+        value_b = func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 8 ? 1 : 2;
+    }
+    func_0070AC73(value_b - value_a);
 }
 
 /* @draft 0x0070B063 ff7 func_0070B063 */
@@ -284,7 +360,13 @@ int func_0070B260(int arg0)
     return local_4i;
 }
 
-/* @draft 0x0070B2C5 ff7 func_0070B2C5 */
+/* WHAT IT DOES: Draws the item menu and handles its input, for one frame.
+ * HOW: D_00DC2FB0 is the step: 0 the row at the top, 1 the list, 2 who gets the item, 3 the key items, 4
+ *      the ways to sort, 5 the list to be sorted by hand. The drawing stands there twice, for the 640 by
+ *      480 and the 320 by 240 screen. The input part moves the cursor of the step and uses the item: each
+ *      item has its own case.
+ * Entry: frame counter, its bit 1 makes the cursors that wait blink. Exit: nothing. */
+/* @implements 0x0070B2C5 ff7 func_0070B2C5 */
 void func_0070B2C5(int arg0)
 {
     int local_44i;
@@ -451,7 +533,7 @@ void func_0070B2C5(int arg0)
             D_00DC2DE4 = 372;
             func_006ED430((S_006ED430_8 *)&D_00DC2DD8, 0x3dcccccd);
             for (local_34f = 0; local_34f < 12; local_34f++) {
-                local_44i = local_34f * 2 + D_00DC30BC * 2;
+                local_44i = D_00DC30BC * 2 + local_34f * 2;
                 for (local_2Cg = 0; local_2Cg < 2; local_2Cg++) {
                     local_3Ck = local_44i + local_2Cg;
                     if (D_00DC2FB8[local_3Ck] != 255) {
@@ -614,7 +696,7 @@ void func_0070B2C5(int arg0)
             func_006F2547((S_006F2547_8 *)&D_00DC2DD8, 0x3dcccccd);
             func_006EB650(9);
             for (local_34f = 0; local_34f < 12; local_34f++) {
-                local_44i = local_34f * 2 + D_00DC30BC * 2;
+                local_44i = D_00DC30BC * 2 + local_34f * 2;
                 for (local_2Cg = 0; local_2Cg < 2; local_2Cg++) {
                     local_3Ck = local_44i + local_2Cg;
                     if (D_00DC2FB8[local_3Ck] != 255) {

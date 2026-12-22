@@ -60,7 +60,7 @@ void func_005BE519(void)
 }
 
 /* @draft 0x005BE686 ff7 func_005BE686 */
-void func_005BE686(int arg0, int arg1, s16 arg2)
+void func_005BE686(int arg0, s16 arg1, s16 arg2)
 {
     S_005BE686_m4 *local_4i;
 

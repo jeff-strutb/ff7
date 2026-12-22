@@ -108,7 +108,7 @@ void func_00607B3D(u16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, u16 arg5, u
 }
 
 /* @draft 0x00607C35 ff7 func_00607C35 */
-void func_00607C35(u16 arg0, u16 arg1, s16 arg2)
+void func_00607C35(u16 arg0, u16 arg1, u16 arg2)
 {
     int local_34k;
     s16 local_30;
@@ -343,10 +343,15 @@ void func_00609142(u16 arg0, u16 arg1)
     local_4i->f20 = arg1;
 }
 
-/* @draft 0x0060916C ff7 func_0060916C */
+/* WHAT IT DOES: Splits two numbers into tens and ones for display.
+ * HOW: Puts D_00C52180 and then D_00CADE54 through func_00609303 with 10 and with 1, and stores the
+ *      digits in the records of two counters.
+ * Entry: none.
+ * Exit: nothing; the two records are filled. */
+/* @implements 0x0060916C ff7 func_0060916C */
 void func_0060916C(void)
 {
-    u8 local_4i[8];
+    u8 local_4i[2];
 
     D_00C52A90 = 0;
     D_00C66920 = D_00C52180;
@@ -398,7 +403,12 @@ void func_00609232(s16 arg0, s16 arg1)
     }
 }
 
-/* @draft 0x00609303 ff7 func_00609303 */
+/* WHAT IT DOES: Takes the next digit off the number in D_00C66920.
+ * HOW: Divides the number by the place value and keeps the rest. A leading zero gives 255, a blank, but
+ *      the last digit of the number 0 gives 0. D_00C52A90 counts the digits that were not blank.
+ * Entry: the place value: 10 for tens, 1 for ones.
+ * Exit: the digit, or 255 for a blank. */
+/* @implements 0x00609303 ff7 func_00609303 */
 u8 func_00609303(int arg0)
 {
     u8 local_4i;
@@ -406,7 +416,7 @@ u8 func_00609303(int arg0)
     if (!D_00C66920) {
         if (!D_00C52A90) {
             if (arg0 != 1) {
-                return D_00C52A90 | 0xff;
+                return 0xff;
             }
             return 0;
         }
@@ -414,7 +424,7 @@ u8 func_00609303(int arg0)
     }
     if (!(D_00C66920 / arg0)) {
         if (!D_00C52A90) {
-            return D_00C66920 / arg0 | 0xff;
+            return 0xff;
         }
         return 0;
     }

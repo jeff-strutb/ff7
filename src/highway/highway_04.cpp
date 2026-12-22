@@ -1,5 +1,32 @@
-/* @flags /Od /Ob1 */
+/* @flags /Od /Ob1 /GX */
 #include "game.h"
+
+/* One of the 80 pieces the road is built from. */
+struct C_00656980 {
+    char _00[176];
+
+    C_00656980();
+};
+
+/* The pictures of the road and of its sides. */
+struct C_0065C3E0 {
+    char _00[32];
+
+    C_0065C3E0(int *names, int count);
+    ~C_0065C3E0();
+};
+
+/* What the road owns, as it is made. */
+struct RoadParts {
+    C_0065C3E0 *pictures;
+    C_0065C3E0 *morePictures;
+    void *tracks;
+    C_00656980 *pieces;
+    int course;
+};
+
+extern int D_008FF548[];
+extern int D_008FF578[];
 
 /* @draft 0x00656980 ff7 Object::func_00656980 */
 S_00656980_m8 *Object::func_00656980(void)
@@ -89,58 +116,50 @@ void Object::func_00656B01(S_00656B01_8 *arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @todo 0x00656C73 ff7 func_00656C73: segment register */
-
-/* @draft 0x00656E52 ff7 Object::func_00656E52 */
-void Object::func_00656E52(void)
+/* WHAT IT DOES: Makes the road: picks its course, makes its 80 pieces and its two sets of pictures, then
+ *      lays it out from the start.
+ * HOW: The course is block 15 of the game file, or block 29 when D_00D76FDC is set. If a constructor
+ *      throws, the memory it was to fill is freed by code the compiler adds.
+ * Entry: this = the road
+ * Exit: returns this */
+/* @draft 0x00656C73 ff7 Object::func_00656C73 */
+Object *Object::func_00656C73(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
-
-    {
-        int local_24e;
-        int local_20m;
-
-        local_4i = ((S_00656E52_m1C *)this)->f08;
-        func_0065E70A(local_4i);
-        local_Cg = ((S_00656E52_m1C *)this)->f00;
-        local_8g = local_Cg;
-        if (local_8g) {
-            ((Object *)local_8g)->func_0065D61C();
-            if (1 & 1) {
-                func_0065E70A(local_8g);
-            }
-            local_20m = local_8g;
-        } else {
-            local_20m = 0;
-        }
-        local_14g = ((S_00656E52_m1C *)this)->f04;
-        local_10e = local_14g;
-        if (local_10e) {
-            ((Object *)local_10e)->func_0065D61C();
-            if (1 & 1) {
-                func_0065E70A(local_10e);
-            }
-            local_24e = local_10e;
-        } else {
-            local_24e = 0;
-        }
-        local_18 = ((S_00656E52_m1C *)this)->f0C;
-        func_0065E70A(local_18);
+    if (!D_00D76FDC) {
+        ((RoadParts *)this)->course = Block_00D76F64(15);
+    } else {
+        ((RoadParts *)this)->course = Block_00D76F64(29);
     }
+    ((RoadParts *)this)->pieces = new C_00656980[80];
+    ((RoadParts *)this)->pictures = new C_0065C3E0(D_008FF548, 80);
+    ((RoadParts *)this)->morePictures = new C_0065C3E0(D_008FF578, 160);
+    ((RoadParts *)this)->tracks = operator new(1248);
+    this->func_00656F10();
+    return this;
 }
 
-/* @draft 0x00656F10 ff7 Object::func_00656F10 */
+/* WHAT IT DOES: Frees what the road owns.
+ * HOW: The two sets of pictures have a destructor; the other two blocks are only freed. A pointer that is
+ *      zero is left alone.
+ * Entry: this = the road
+ * Exit: nothing */
+/* @implements 0x00656E52 ff7 Object::func_00656E52 */
+void Object::func_00656E52(void)
+{
+    delete (Block64 *)((RoadParts *)this)->tracks;
+    delete ((RoadParts *)this)->pictures;
+    delete ((RoadParts *)this)->morePictures;
+    delete ((RoadParts *)this)->pieces;
+}
+
+/* WHAT IT DOES: Puts the road back to its start and lays its first 80 pieces.
+ * HOW: Clears the counters, finds block 16 (block 30 when D_00D76FDC is set), clears the ten entries of
+ *      every piece and the ten places beside the road, then calls func_00657183 once for each piece.
+ * Entry: this = the road
+ * Exit: the 80 pieces are laid; D_00D76FF8 has grown by 80 */
+/* @implements 0x00656F10 ff7 Object::func_00656F10 */
 void Object::func_00656F10(void)
 {
-    int unused_20e;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
     int local_10c;
     int local_Ch;
     int local_8g;
@@ -166,16 +185,9 @@ void Object::func_00656F10(void)
     ((S_00656F10_m24 *)this)->f40 = 0;
     ((S_00656F10_m24 *)this)->f44 = 0;
     if (!D_00D76FDC) {
-        local_14e = Entry_00D76F64(16);
-        if (local_14e >= D_00D76F5C) {
-            local_18g = 0;
-        } else {
-            local_18g = D_00D76F58 + local_14e;
-        }
-        ((S_00656F10_m24 *)this)->f6C = local_18g;
+        ((S_00656F10_m24 *)this)->f6C = Block_00D76F64(16);
     } else {
-        local_1Cl = Entry_00D76F64(30);
-        ((S_00656F10_m24 *)this)->f6C = local_1Cl >= D_00D76F5C ? 0 : D_00D76F58 + local_1Cl;
+        ((S_00656F10_m24 *)this)->f6C = Block_00D76F64(30);
     }
     ((S_00656F10_m24 *)this)->f18 = 0;
     ((S_00656F10_m24 *)this)->f1C = 0;
@@ -200,7 +212,13 @@ void Object::func_00656F10(void)
     }
 }
 
-/* @draft 0x00657183 ff7 Object::func_00657183 */
+/* WHAT IT DOES: Lays the next piece of the road.
+ * HOW: When the last course entry is used up it reads the next one and works out how much the turn, the
+ *      height and the slope change with each piece. It then moves one step of 256 on in the direction of the
+ *      road and writes place, angles and kind into the piece.
+ * Entry: this = the road
+ * Exit: piece f18 is written and f18 has gone on by one, back to 0 after 79 */
+/* @implements 0x00657183 ff7 Object::func_00657183 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void Object::func_00657183(void)
 {
@@ -209,26 +227,13 @@ void Object::func_00657183(void)
     int local_4Ck;
     int local_48e;
     S_00657183_m44 *local_44f;
-    s16 local_40[2];
-    s16 local_3Ch[2];
-    s16 local_38b[2];
-    s16 local_34p[2];
+    s16 local_40[4] = {0, 0, 256};
+    s16 local_38b[4] = {0, 0, 256};
     int local_30a;
     int local_2Ca[8];
-    s16 local_Cj[2];
+    s16 local_Cj[4] = {0, 0, 0};
     s16 local_4i;
 
-    local_40[0] = 0;
-    local_40[1] = 0;
-    local_3Ch[0] = 256;
-    memset((char *)(int)(char *)((char *)local_3Ch + 2), 0, 2);
-    local_38b[0] = 0;
-    local_38b[1] = 0;
-    local_34p[0] = 256;
-    memset((char *)(int)(char *)((char *)local_34p + 2), 0, 2);
-    local_Cj[0] = 0;
-    local_Cj[1] = 0;
-    s16 local_8h[2] = {0};
     func_0065F23F((S_0065F23F_8 *)(int)local_2Ca);
     if (((S_00657183_m58 *)this)->f37) {
         ((S_00657183_m58 *)this)->f3C = ((S_00657183_m58 *)this)->f38;
@@ -293,12 +298,12 @@ void Object::func_00657183(void)
     *(int *)&local_4i = ((S_00657183_m58 *)this)->f4C + (((S_00657183_m58 *)this)->f54 >> 16);
     local_Cj[0] = local_4i;
     local_Cj[1] = ((S_00657183_m58 *)this)->f5C;
-    local_8h[0] = 0;
+    local_Cj[2] = 0;
     func_0065F1CC((S_0065F1CC_8 *)(int)local_Cj, (s16 *)(int)local_2Ca);
     func_0065EB5B((S_0065EB5B_8 *)(int)local_2Ca, (S_0065EB5B_C *)(int)local_40, (int)local_38b);
     ((S_00657183_m58 *)this)->f20 += local_38b[0];
     ((S_00657183_m58 *)this)->f24 += local_38b[1];
-    ((S_00657183_m58 *)this)->f28 += local_34p[0];
+    ((S_00657183_m58 *)this)->f28 += local_38b[2];
     local_44f = (S_00657183_m44 *)((int)((S_00657183_m58 *)this)->f0C + ((S_00657183_m58 *)this)->f18 * 176);
     local_44f->f00 = ((S_00657183_m58 *)this)->f20;
     local_44f->f04 = ((S_00657183_m58 *)this)->f24;
@@ -643,8 +648,14 @@ void Object::func_00657FE2(void)
     }
 }
 
-/* @todo 0x007AB4B0 ff7 func_007AB4B0: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in Object::func_00656C73 when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB4B0 ff7 by Object::func_00656C73 */
 
-/* @todo 0x007AB4BB ff7 func_007AB4BB: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in Object::func_00656C73 when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB4BB ff7 by Object::func_00656C73 */
 
-/* @todo 0x007AB4C6 ff7 func_007AB4C6: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in Object::func_00656C73 when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB4C6 ff7 by Object::func_00656C73 */

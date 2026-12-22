@@ -1,3 +1,4 @@
+/* @flags /Od /Ob1 */
 #include "game.h"
 
 /* @draft 0x00742B60 ff7 func_00742B60 */
@@ -536,10 +537,14 @@ void func_00743A35(void)
     }
 }
 
-/* @draft 0x00743A8F ff7 func_00743A8F */
+/* WHAT IT DOES: Packs the view mode and one more setting into four bits.
+ * HOW: Bits 0 and 1 are D_00DEDA9C, bits 2 and 3 come from func_0075E4F3.
+ * Entry: none.
+ * Exit: the packed value. */
+/* @implements 0x00743A8F ff7 func_00743A8F */
 int func_00743A8F(void)
 {
-    return func_0075E4F3() * 4 & 0xc | D_00DEDA9C & 3;
+    return D_00DEDA9C & 3 | func_0075E4F3() * 4 & 0xc;
 }
 
 /* @draft 0x00743AAF ff7 func_00743AAF */
@@ -945,7 +950,12 @@ void func_0074464A(void)
     func_0074A113();
 }
 
-/* @draft 0x007446C5 ff7 func_007446C5 */
+/* WHAT IT DOES: Sets the offset of the world map's picture on the screen.
+ * HOW: Takes the height from D_00DD8134 and doubles it unless D_00DD7FC0 is 1. While D_00DEDA88 is set, two
+ *      random values from func_00749DA8 are added, so that the picture shakes.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x007446C5 ff7 func_007446C5 */
 void func_007446C5(void)
 {
     int local_8a;
@@ -959,7 +969,7 @@ void func_007446C5(void)
             local_8a = D_00DD8134 + (func_00749DA8() >> 6) + (-122);
         } else {
             local_4i = (func_00749DA8() >> 6) * 2 + (-4);
-            local_8a = (D_00DD8134 + (func_00749DA8() >> 6) + (-122)) * 2;
+            local_8a = (D_00DD8134 - 122 + (func_00749DA8() >> 6)) * 2;
         }
         func_00661628(local_4i, local_8a);
     } else {
@@ -1096,16 +1106,25 @@ void func_00744A8E(s16 arg0)
     func_00661AF5((S_005D2B8F_C *)(int)local_4Cj, (S_005D2B8F_C *)(int)local_6C, (S_00663133_8 *)D_00DEDA30);
 }
 
-/* @draft 0x00744C08 ff7 func_00744C08 */
+/* The angle D_00DEDA5C one step nearer to D_00DEDA6C: a small step, or a large one when arg0 is 0.
+ * The steps are halved when D_00DEDA68 is 1. */
+inline int FollowAngle(int arg0)
+{
+    return arg0 ? (D_00DEDA68 == 1 ? D_00DEDA5C * 31 + D_00DEDA6C >> 5 : D_00DEDA5C * 15 + D_00DEDA6C >> 4)
+                : (D_00DEDA68 == 1 ? D_00DEDA5C * 7 + D_00DEDA6C >> 3 : D_00DEDA5C * 3 + D_00DEDA6C >> 2);
+}
+
+/* WHAT IT DOES: Moves the player on the world map from the buttons, and turns the view.
+ * HOW: Reads the buttons unless movement is off. The player's model gives the speed, the direction buttons
+ *      the movement and the heading, and two other buttons turn the view. The movement is turned by the
+ *      angle of the view before use. In view mode 3 and in state 2 the player also rises and sinks. The
+ *      other buttons count when they are newly pressed. In the end the shown angle follows the wanted
+ *      one by the shorter way.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x00744C08 ff7 func_00744C08 */
 void func_00744C08(void)
 {
-    int local_9Ck;
-    int local_98i;
-    int local_94i;
-    int local_90f;
-    int local_8Ci;
-    int local_88g;
-    int unused_84m;
     int local_80e;
     int local_7Ch;
     int local_78e[2];
@@ -1200,47 +1219,17 @@ void func_00744C08(void)
             }
         }
         if (D_00DEDA9C == 2 || (D_00DEDA9C == 3 || D_00DF5BD0 == 3)) {
-            if (D_00DEDA9C == 3 && local_38b & 0x80) {
-                local_88g = 1;
-            } else {
-                local_88g = 0;
-            }
-            local_3Ce = local_88g;
+            local_3Ce = D_00DEDA9C == 3 && local_38b & 0x80;
             if (D_00DF5BD0 == 3) {
-                if (local_38b & 0x20 && !(D_00DEDA58 & 0x20)) {
-                    local_8Ci = 1;
-                } else {
-                    local_8Ci = 0;
-                }
-                D_00DEDA6C += func_0074ECC4(local_38b & 0xf000, local_8Ci);
+                D_00DEDA6C += func_0074ECC4(local_38b & 0xf000, local_38b & 0x20 && !(D_00DEDA58 & 0x20));
             } else if (!local_3Ce) {
-                if (D_00DEDA9C == 2 && (D_00DF5BD0 != 2 && local_38b & 0x4000)) {
-                    local_90f = 0x2000;
-                } else {
-                    local_90f = 0x8000;
-                }
-                local_7Ch = (local_38b & 4 ? 1 : 0) + (local_38b & local_90f ? 1 : 0);
+                local_7Ch = (local_38b & 4 ? 1 : 0) + (local_38b & (D_00DEDA9C == 2 && (D_00DF5BD0 != 2 && local_38b & 0x4000) ? 0x2000 : 0x8000) ? 1 : 0);
                 if (local_7Ch) {
-                    if (D_00DF5BD0 == 2 && !(local_38b & 4)) {
-                        local_94i = 1;
-                    } else {
-                        local_94i = 0;
-                    }
-                    D_00DEDA6C -= D_00DEDA68 * 8 * local_7Ch * (local_38b & 0x5000 ? 1 : 2) >> local_94i;
+                    D_00DEDA6C -= D_00DEDA68 * 8 * local_7Ch * (local_38b & 0x5000 ? 1 : 2) >> (D_00DF5BD0 == 2 && !(local_38b & 4));
                 }
-                if (D_00DEDA9C == 2 && (D_00DF5BD0 != 2 && local_38b & 0x4000)) {
-                    local_98i = 0x8000;
-                } else {
-                    local_98i = 0x2000;
-                }
-                local_7Ch = (local_38b & 8 ? 1 : 0) + (local_38b & local_98i ? 1 : 0);
+                local_7Ch = (local_38b & 8 ? 1 : 0) + (local_38b & (D_00DEDA9C == 2 && (D_00DF5BD0 != 2 && local_38b & 0x4000) ? 0x8000 : 0x2000) ? 1 : 0);
                 if (local_7Ch) {
-                    if (D_00DF5BD0 == 2 && !(local_38b & 8)) {
-                        local_9Ck = 1;
-                    } else {
-                        local_9Ck = 0;
-                    }
-                    D_00DEDA6C += D_00DEDA68 * 8 * local_7Ch * (local_38b & 0x5000 ? 1 : 2) >> local_9Ck;
+                    D_00DEDA6C += D_00DEDA68 * 8 * local_7Ch * (local_38b & 0x5000 ? 1 : 2) >> (D_00DF5BD0 == 2 && !(local_38b & 8));
                 }
             }
             if (D_00DEDA6C < 0) {
@@ -1397,7 +1386,7 @@ void func_00744C08(void)
     } else if (D_00DEDA5C > D_00DEDA6C + 0x800) {
         D_00DEDA5C -= 0x1000;
     }
-    D_00DEDA5C = 3 ? D_00DEDA68 == 1 ? D_00DEDA5C * 31 + D_00DEDA6C >> 5 : D_00DEDA5C * 15 + D_00DEDA6C >> 4 : D_00DEDA68 == 1 ? D_00DEDA5C * 7 + D_00DEDA6C >> 3 : D_00DEDA5C * 3 + D_00DEDA6C >> 2;
+    D_00DEDA5C = FollowAngle(3);
 }
 
 /* @draft 0x00745A3D ff7 func_00745A3D */

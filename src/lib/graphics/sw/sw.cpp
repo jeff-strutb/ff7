@@ -47,7 +47,70 @@ void func_0067FF5F(S_0067FF5F_8 *arg0, S_0040AA70_m8 *arg1)
     }
 }
 
-/* @todo 0x0067FFDB ff7 func_0067FFDB: fistp dword ptr [ebp - 0x18] */
+/* WHAT IT DOES: Sets up the state of the software renderer and its tables.
+ * HOW: The rounding is hand-written assembly in the original. Clears the record and sets its
+ *      modes, then fills the tables: the numbers 0 to 640 as floats and 1 divided by them, a third
+ *      of the numbers below 768, the 16 bit colours in the form of the picture, and for every
+ *      shade and every value of a byte the product of the two as parts of 255. Black without
+ *      transparency is worked out last.
+ * Entry: the state and the graphics state.
+ * Exit: nothing; the state is filled. */
+/* @draft 0x0067FFDB ff7 func_0067FFDB */
+void func_0067FFDB(int state, int graphics)
+{
+    union { u8 part[4]; int word; } black;
+    int color;
+    int scaled;
+    int shade;
+    int value;
+    float product;
+    float factor;
+    int i;
+
+    func_0065FBC2(0x548c4, state);
+    *(int *)state = 2;
+    *(int *)(state + 4) = 0;
+    *(int *)(state + 8) = 1;
+    *(int *)(state + 12) = 1;
+    *(int *)(state + 16) = 2;
+    *(int *)(state + 20) = 0;
+    *(int *)(state + 24) = 0;
+    *(int *)(state + 28) = 2;
+    *(int *)(state + 32) = 1;
+    *(int *)(state + 40) = 2;
+    *(int *)(state + 44) = 0;
+    *(int *)(state + 48) = 0;
+    *(int *)(state + 56) = 1;
+    *(int *)(state + 60) = 0;
+    *(int *)(state + 64) = 0;
+    for (i = 0; i <= 640; i++) {
+        *(float *)(state + i * 4 + 0x27b8) = (float)i;
+        if (i > 0) {
+            *(float *)(state + i * 4 + 0x31bc) = 1.0f / (float)i;
+        }
+    }
+    for (i = 0; i < 768; i++) {
+        *(u8 *)(state + i + 0x45c4) = (u8)(i / 3);
+    }
+    *(int *)(state + 384) = (int)func_006A4444;
+    for (i = 0; i < 0x10000; i++) {
+        color = func_00685BA4(i, (S_006854F2_1C *)(graphics + 0x79c));
+        *(int *)(state + i * 4 + 0x48c4) = color;
+    }
+    for (shade = 0; shade < 256; shade++) {
+        factor = (float)shade / 255.0f;
+        for (value = 0; value < 256; value++) {
+            product = (float)value / 255.0f * factor * 255.0f;
+            scaled = func_006B2510(product);
+            *(u8 *)(state + (shade << 8) + value + 0x448c4) = (u8)scaled;
+        }
+    }
+    black.part[2] = 0;
+    black.part[1] = 0;
+    black.part[0] = 0;
+    black.part[3] = 0xff;
+    *(int *)(state + 240) = func_006859E1(black.word, (S_0040AA70_m8 *)graphics);
+}
 
 /* @draft 0x00680203 ff7 func_00680203 */
 void func_00680203(S_00428FFC_mC *arg0)
@@ -180,7 +243,15 @@ int func_00680618(S_0040AA70_m8 *arg0)
     return local_28o;
 }
 
-/* @draft 0x00680787 ff7 func_00680787 */
+/* WHAT IT DOES: clears the picture and the depth buffer of the software renderer.
+ * HOW: The area is the viewport or the whole screen. A changed area makes the depth buffer count
+ *      as not cleared. The picture is filled in memory when the renderer draws there. Otherwise
+ *      the screen surface is filled by the device when it can, and by locking it and writing when
+ *      it cannot. The depth buffer is cleared by func_006A4A26.
+ * Entry: arg0 not 0 clears the picture, arg1 not 0 the depth buffer. arg2 not 0 keeps to the
+ *      viewport. arg3 the graphics record.
+ * Exit: the chosen buffers are cleared. */
+/* @implements 0x00680787 ff7 func_00680787 */
 void func_00680787(int arg0, int arg1, int arg2, S_0040AA70_m8 *arg3)
 {
     S_006A4A26_18 *local_B4b;
@@ -240,7 +311,7 @@ void func_00680787(int arg0, int arg1, int arg2, S_0040AA70_m8 *arg3)
                     local_24p = local_4i->f24;
                 }
                 local_28c = (S_00428FFC_mC *)*(int *)((char *)local_8i + 40);
-                func_0069A4DF(local_24p, local_10o * *(int *)((char *)local_8i + 12), (int)local_18n, *(int *)((char *)local_8i + 36) - local_10o * *(int *)((char *)local_8i + 12), local_Ck * *(int *)((char *)local_8i + 12) + local_14o * *(int *)((char *)local_8i + 36) + (int)local_28c);
+                func_0069A4DF(local_24p, local_10o * *(int *)((char *)local_8i + 12), (int)local_18n, *(int *)((char *)local_8i + 36) - local_10o * *(int *)((char *)local_8i + 12), (int)local_28c + (local_Ck * *(int *)((char *)local_8i + 12) + local_14o * *(int *)((char *)local_8i + 36)));
             } else {
                 local_2Cf = 1;
                 if (arg3->f4C0 & 0x4000000) {
@@ -268,7 +339,7 @@ void func_00680787(int arg0, int arg1, int arg2, S_0040AA70_m8 *arg3)
                     } else {
                         local_ACc = local_4i->f24;
                     }
-                    func_0069A4DF(local_ACc, local_10o * local_A8p->f2C, (int)local_18n, local_A8p->f08 - local_10o * local_A8p->f2C, local_Ck * local_A8p->f2C + local_14o * local_A8p->f08 + local_B0c);
+                    func_0069A4DF(local_ACc, local_10o * local_A8p->f2C, (int)local_18n, local_A8p->f08 - local_10o * local_A8p->f2C, local_B0c + (local_Ck * local_A8p->f2C + local_14o * local_A8p->f08));
                     func_0066003E(1);
                 }
             }
@@ -480,7 +551,14 @@ void func_00680F34(int arg0, S_00680F34_C *arg1)
     }
 }
 
-/* @draft 0x00680F57 ff7 func_00680F57 */
+/* WHAT IT DOES: takes the changes of a state block into the state of the software renderer.
+ * HOW: The mask f0C says which states change and f08 which of them are on. Each bit goes to its
+ *      byte in the state record; the texture, the blend mode and the shading have fields of their
+ *      own. When the mask has only the bits of the texture, the blend mode and the shading a
+ *      shorter way does the same. For the bit 0x20 the switch-off clears f06 and not f05.
+ * Entry: arg0 the state block, it may be 0. arg1 the graphics record; f944 is the state.
+ * Exit: the state holds the changes. */
+/* @implements 0x00680F57 ff7 func_00680F57 */
 void func_00680F57(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
 {
     S_00428FFC_mC *local_24k;
@@ -606,6 +684,9 @@ void func_00680F57(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
                 } else {
                     local_8h->f24 = 0;
                 }
+            }
+            if (0) {
+                /* left out by the compiler */
             }
             if (local_4i & 0x20) {
                 if (*(int *)((char *)arg0 + 8) & 0x20) {
@@ -1126,7 +1207,13 @@ void func_00682065(S_00682065_8 *arg0, S_0040AA70_m8 *arg1)
     }
 }
 
-/* @draft 0x00682133 ff7 func_00682133 */
+/* WHAT IT DOES: shows the picture that the software renderer has drawn in memory.
+ * HOW: The screen surface is locked and the picture is copied line by line with func_0069A57B: one
+ *      or two areas from the list at +0x868 when f864 is set, the viewport otherwise. An older way
+ *      through func_0067FDC3 is switched off. func_0067675A is called at the end in every case.
+ * Entry: arg0 the graphics record.
+ * Exit: the picture is on the surface when the renderer draws in memory and the lock worked. */
+/* @implements 0x00682133 ff7 func_00682133 */
 void func_00682133(S_0040AA70_m8 *arg0)
 {
     S_00682133_m2C *local_2C;
@@ -1160,7 +1247,7 @@ void func_00682133(S_0040AA70_m8 *arg0)
                         local_10a = local_2C->f0C;
                         local_18b = local_2C->f10;
                         func_00666926(local_20g, local_Cj, local_14p, local_10a, local_18b, arg0);
-                        func_0069A57B(local_10a * local_1Ch->f2C, (int)local_18b, *(int *)((char *)local_4i + 36) - local_10a * *(int *)((char *)local_4i + 12), local_1Ch->f08 - local_10a * local_1Ch->f2C, local_Cj * *(int *)((char *)local_4i + 12) + local_14p * *(int *)((char *)local_4i + 36) + (int)local_24f, local_Cj * local_1Ch->f2C + local_14p * local_1Ch->f08 + local_28h);
+                        func_0069A57B(local_10a * local_1Ch->f2C, (int)local_18b, *(int *)((char *)local_4i + 36) - local_10a * *(int *)((char *)local_4i + 12), local_1Ch->f08 - local_10a * local_1Ch->f2C, (int)local_24f + (local_Cj * *(int *)((char *)local_4i + 12) + local_14p * *(int *)((char *)local_4i + 36)), local_28h + (local_Cj * local_1Ch->f2C + local_14p * local_1Ch->f08));
                     }
                 }
             } else {
@@ -1168,9 +1255,12 @@ void func_00682133(S_0040AA70_m8 *arg0)
                 local_14p = (int)arg0->f84C;
                 local_10a = (int)arg0->f850;
                 local_18b = arg0->f854;
-                func_0069A57B(local_10a * local_1Ch->f2C, (int)local_18b, *(int *)((char *)local_4i + 36) - local_10a * *(int *)((char *)local_4i + 12), local_1Ch->f08 - local_10a * local_1Ch->f2C, local_Cj * *(int *)((char *)local_4i + 12) + local_14p * *(int *)((char *)local_4i + 36) + (int)local_24f, local_Cj * local_1Ch->f2C + local_14p * local_1Ch->f08 + local_28h);
+                func_0069A57B(local_10a * local_1Ch->f2C, (int)local_18b, *(int *)((char *)local_4i + 36) - local_10a * *(int *)((char *)local_4i + 12), local_1Ch->f08 - local_10a * local_1Ch->f2C, (int)local_24f + (local_Cj * *(int *)((char *)local_4i + 12) + local_14p * *(int *)((char *)local_4i + 36)), local_28h + (local_Cj * local_1Ch->f2C + local_14p * local_1Ch->f08));
             }
             func_0066003E(1);
+            if (0) {
+                /* left out by the compiler */
+            }
         }
     }
     func_0067675A((S_0067675A_8 *)arg0);

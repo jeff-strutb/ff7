@@ -1136,7 +1136,12 @@ void Object::func_00725B2E(u32 *arg0, s16 arg1, s16 arg2, int arg3)
     }
 }
 
-/* @draft 0x00725BB4 ff7 Object::func_00725BB4 */
+/* WHAT IT DOES: Draws a line of text on the screen.
+ * HOW: Every letter takes 8 bytes of D_00948118: its place in the picture, its size and its step. A blank
+ *      is 14 wide. The letters 40 to 43 are the accents and go over the letter before them.
+ * Entry: arg0 = the text; arg1, arg2 = x, y; arg3 = the colour; arg4 = the picture with the letters
+ * Exit: four corners are written for each letter */
+/* @implements 0x00725BB4 ff7 Object::func_00725BB4 */
 void Object::func_00725BB4(char *arg0, int arg1, int arg2, int arg3, S_00428FFC_mC *arg4)
 {
     S_00725BB4_m30 *local_30k;
@@ -1155,7 +1160,7 @@ void Object::func_00725BB4(char *arg0, int arg1, int arg2, int arg3, S_00428FFC_
     if (!arg4) {
         return;
     }
-    while (local_10a = *(u8 *)arg0, (*(int *)&arg0)++, local_10a) {
+    while (local_10a = *(u8 *)arg0++) {
         if (local_10a == 32) {
             arg1 += 14;
             continue;
@@ -1163,11 +1168,11 @@ void Object::func_00725BB4(char *arg0, int arg1, int arg2, int arg3, S_00428FFC_
         if (local_10a >= 40 && local_10a <= 43) {
             local_1Ch = arg1 - ((local_18c->f04 & 0xff) >> 1) - 4;
             local_20d = arg2 - 6;
-            local_18c = (S_00725BB4_m18 *)((int)D_00948118 + (local_10a * 2 + (-32)) * 4);
+            local_18c = (S_00725BB4_m18 *)&((int *)D_00948118)[(local_10a - 16) * 2];
         } else {
             local_1Ch = arg1;
             local_20d = arg2;
-            local_18c = (S_00725BB4_m18 *)((int)D_00948118 + (local_10a * 2 + (-32)) * 4);
+            local_18c = (S_00725BB4_m18 *)&((int *)D_00948118)[(local_10a - 16) * 2];
             arg1 = arg1 + (local_18c->f04 & 0xff) + (-2);
         }
         if (func_0066DC3B(1, arg4)) {
@@ -1186,7 +1191,7 @@ void Object::func_00725BB4(char *arg0, int arg1, int arg2, int arg3, S_00428FFC_
             local_24g->f1C = *(int *)&local_4i;
             local_28i = (S_00725BB4_m28 *)((int)arg4->f70 + 32);
             local_28i->f00 = (float)(local_1Ch / D_00DC9CBC) + (float)D_00DC9CDC;
-            local_28i->f04 = (float)(((local_18c->f04 >> 16) + local_20d) / D_00DC9CB4) + (float)D_00DC9CB8;
+            local_28i->f04 = (float)((local_20d + (local_18c->f04 >> 16)) / D_00DC9CB4) + (float)D_00DC9CB8;
             local_28i->f08 = 0;
             local_28i->f0C = 0x3f800000;
             local_28i->f10 = arg3;
@@ -1194,7 +1199,7 @@ void Object::func_00725BB4(char *arg0, int arg1, int arg2, int arg3, S_00428FFC_
             local_28i->f18 = *(int *)&local_8h;
             local_28i->f1C = *(int *)&local_14p;
             local_2Ck = (S_00725BB4_m2C *)((int)arg4->f70 + 64);
-            local_2Ck->f00 = (float)(((local_18c->f04 & 0xffff) + local_1Ch) / D_00DC9CBC) + (float)D_00DC9CDC;
+            local_2Ck->f00 = (float)((local_1Ch + (local_18c->f04 & 0xffff)) / D_00DC9CBC) + (float)D_00DC9CDC;
             local_2Ck->f04 = (float)(local_20d / D_00DC9CB4) + (float)D_00DC9CB8;
             local_2Ck->f08 = 0;
             local_2Ck->f0C = 0x3f800000;

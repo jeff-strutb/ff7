@@ -201,7 +201,13 @@ void func_0070EE83(void)
     }
 }
 
-/* @draft 0x0070EF7E ff7 func_0070EF7E */
+/* WHAT IT DOES: Draws the screen where a name is typed in and handles its input, for one frame.
+ * HOW: Fades in and out, moves the cursor over the letters or over the four choices beside them, and
+ *      draws both for the 640 by 480 or the 320 by 240 screen. The choice that ends it copies the name to
+ *      the character's record, or to D_00DB20C4 for number 9.
+ * Entry: frame counter, for the blinking. Exit: nothing; D_00DC5BD0 becomes -1 when the screen has faded
+ *      out. */
+/* @implements 0x0070EF7E ff7 func_0070EF7E */
 void func_0070EF7E(int arg0)
 {
     int local_10g;
@@ -316,7 +322,7 @@ void func_0070EF7E(int arg0)
         if (D_00DC5CE0 != 9) {
             for (local_Cg = 0; local_Cg < 9; local_Cg++) {
                 if (local_Cg == D_00DC5CD8) {
-                    func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, (int)(arg0 & 4 ? D_007F7F00 : 0) + (-0x5f7f8000));
+                    func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, arg0 & 4 ? 0xa0ffff00 : 0xa0808000);
                 } else {
                     func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, -0x5f000001);
                 }
@@ -324,7 +330,7 @@ void func_0070EF7E(int arg0)
         } else {
             for (local_Cg = 0; local_Cg < 6; local_Cg++) {
                 if (local_Cg == D_00DC5CD8) {
-                    func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, (int)(arg0 & 4 ? D_007F7F00 : 0) + (-0x5f7f8000));
+                    func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, arg0 & 4 ? 0xa0ffff00 : 0xa0808000);
                 } else {
                     func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, -0x5f000001);
                 }
@@ -445,7 +451,7 @@ void func_0070EF7E(int arg0)
         if (D_00DC5CE0 != 9) {
             for (local_Cg = 0; local_Cg < 9; local_Cg++) {
                 if (local_Cg == D_00DC5CD8) {
-                    func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, (int)(arg0 & 4 ? D_007F7F00 : 0) + (-0x5f7f8000));
+                    func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, arg0 & 4 ? 0xa0ffff00 : 0xa0808000);
                 } else {
                     func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, -0x5f000001);
                 }
@@ -453,7 +459,7 @@ void func_0070EF7E(int arg0)
         } else {
             for (local_Cg = 0; local_Cg < 6; local_Cg++) {
                 if (local_Cg == D_00DC5CD8) {
-                    func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, (int)(arg0 & 4 ? D_007F7F00 : 0) + (-0x5f7f8000));
+                    func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, arg0 & 4 ? 0xa0ffff00 : 0xa0808000);
                 } else {
                     func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, -0x5f000001);
                 }

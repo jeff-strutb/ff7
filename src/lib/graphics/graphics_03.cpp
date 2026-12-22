@@ -1,5 +1,20 @@
 #include "game.h"
 
+/* The part of the light record that holds the fog. */
+struct FogState {
+    char _00[380];
+    int kind;
+    int farColor;           /* from farDepth on */
+    float depth;
+    int color;              /* what belongs to depth */
+    float nearDepth;        /* up to here there is no fog */
+    float farDepth;
+    char _194[8];
+    int matrix;
+    float scale;            /* from a depth to an entry of colors */
+    int colors[1];
+};
+
 /* @draft 0x0068BE50 ff7 func_0068BE50 */
 void func_0068BE50(int arg0, S_00428FFC_mC *arg1)
 {
@@ -36,21 +51,242 @@ void func_0068BEDC(S_00428FFC_mC *arg0)
     }
 }
 
-/* @todo 0x0068BF19 ff7 func_0068BF19: fistp dword ptr [ebp - 4] */
+/* WHAT IT DOES: Adds two colours and stores the sum as bytes.
+ * HOW: The rounding is hand-written assembly in the original. Every sum is kept between 0 and 1,
+ *      then multiplied by 255 and rounded.
+ * Entry: two colours of three floats, the place for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068BF19 ff7 func_0068BF19 */
+void func_0068BF19(int first, int second, int result)
+{
+    float sum;
+    int i;
 
-/* @todo 0x0068C02E ff7 func_0068C02E: fistp dword ptr [ebp - 4] */
+    for (i = 2; i >= 0; i--) {
+        sum = ((float *)second)[i] + ((float *)first)[i];
+        if (sum < 0.0f) {
+            sum = 0.0f;
+        }
+        if (sum > 1.0f) {
+            sum = 1.0f;
+        }
+        sum *= 255.0f;
+        ((u8 *)result)[i] = (u8)func_006B2510(sum);
+    }
+}
 
-/* @todo 0x0068C0A7 ff7 func_0068C0A7: fistp dword ptr [ebp - 4] */
+/* WHAT IT DOES: Multiplies two colours with each other and stores the product as bytes.
+ * HOW: The rounding is hand-written assembly in the original. Every product is multiplied by 255
+ *      and rounded.
+ * Entry: two colours of three floats, the place for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068C02E ff7 func_0068C02E */
+void func_0068C02E(int first, int second, int result)
+{
+    float product;
+    int i;
 
-/* @todo 0x0068C120 ff7 func_0068C120: fistp dword ptr [ebp - 0x10] */
+    for (i = 2; i >= 0; i--) {
+        product = ((float *)second)[i] * ((float *)first)[i] * 255.0f;
+        ((u8 *)result)[i] = (u8)func_006B2510(product);
+    }
+}
 
-/* @todo 0x0068C235 ff7 func_0068C235: fistp dword ptr [ebp - 0x10] */
+/* WHAT IT DOES: Multiplies two colours with each other and stores the product as bytes.
+ * HOW: The rounding is hand-written assembly in the original. Every product is multiplied by 1 /
+ *      255 and rounded.
+ * Entry: two colours of three floats, the place for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068C0A7 ff7 func_0068C0A7 */
+void func_0068C0A7(int first, int second, int result)
+{
+    float product;
+    int i;
 
-/* @todo 0x0068C33C ff7 func_0068C33C: fistp dword ptr [ebp - 0x10] */
+    for (i = 2; i >= 0; i--) {
+        product = ((float *)second)[i] * ((float *)first)[i] * 0.003921568859368563f;
+        ((u8 *)result)[i] = (u8)func_006B2510(product);
+    }
+}
 
-/* @todo 0x0068C45A ff7 func_0068C45A: fistp dword ptr [ebp - 0x10] */
+/* WHAT IT DOES: Lights a vertex and stores its colour as bytes. Nothing is known to reach it.
+ * HOW: The rounding is hand-written assembly in the original. The products of the normal with the
+ *      rows of the light matrix give the strength of the three channels: below 0 the byte is 0,
+ *      from 1 on it is the byte of the colour itself, in between it is the rounded product with
+ *      the scale.
+ * Entry: light matrix, normal, scale of the three channels, the full colour as bytes, the place
+ *      for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068C120 ff7 func_0068C120 */
+void func_0068C120(int lights, int normal, float *scale, u8 *full, u8 *result)
+{
+    float light[3];
+    float value;
+    int i;
 
-/* @todo 0x0068C5A5 ff7 func_0068C5A5: fistp dword ptr [ebp - 0x10] */
+    func_0066CA58(lights, normal, (int)light);
+    for (i = 2; i >= 0; i--) {
+        if (light[i] < 0.0f) {
+            result[i] = 0;
+        } else if (!(light[i] < 1.0f)) {
+            result[i] = full[i];
+        } else {
+            value = scale[i] * light[i];
+            result[i] = (u8)func_006B2510(value);
+        }
+    }
+}
+
+/* WHAT IT DOES: Lights a vertex and stores its colour as bytes.
+ * HOW: The rounding is hand-written assembly in the original. The products of the normal with the
+ *      rows of the light matrix give the strength of the three channels: below 0 the byte is 0,
+ *      otherwise it is the product with the scale, rounded and at most 255.
+ * Entry: light matrix, normal, scale of the three channels, a value that is not used, the place
+ *      for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068C235 ff7 func_0068C235 */
+void func_0068C235(int lights, int normal, int scale, int unused, int result)
+{
+    float light[3];
+    float value;
+    int i;
+
+    func_0066CA58(lights, normal, (int)light);
+    for (i = 2; i >= 0; i--) {
+        if (light[i] < 0.0f) {
+            ((u8 *)result)[i] = 0;
+        } else {
+            value = ((float *)scale)[i] * light[i];
+            if (!(value < 255.0f)) {
+                ((u8 *)result)[i] = 255;
+            } else {
+                ((u8 *)result)[i] = (u8)func_006B2510(value);
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Lights a vertex that has a colour of its own and stores the result as bytes.
+ * HOW: The rounding is hand-written assembly in the original. The products of the normal with the
+ *      rows of the light matrix give the strength of the three channels: below 0 the byte is 0.
+ *      The product with the scale is compared with 255: from there on the byte is the one of the
+ *      colour itself, below it is rounded after the factor of the channel.
+ * Entry: the colour as bytes in a word, its factors, light matrix, normal, scale of the three
+ *      channels, a value that is not used, the place for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068C33C ff7 func_0068C33C */
+void func_0068C33C(int color, int factors, int lights, int normal, int scale, int unused, int result)
+{
+    float light[3];
+    float value;
+    double product;
+    int whole;
+    int i;
+
+    func_0066CA58(lights, normal, (int)light);
+    for (i = 2; i >= 0; i--) {
+        if (light[i] < 0.0f) {
+            ((u8 *)result)[i] = 0;
+        } else {
+            value = ((float *)scale)[i] * light[i];
+            if (!(value < 255.0f)) {
+                ((u8 *)result)[i] = ((u8 *)&color)[i];
+            } else {
+                product = (double)value * ((float *)factors)[i];
+                whole = (int)product;
+                product -= whole;
+                if (product > 0.5 || (product == 0.5 && (whole & 1))) {
+                    whole++;
+                } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
+                    whole--;
+                }
+                ((u8 *)result)[i] = (u8)whole;
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Lights a vertex, not below the ambient light, and stores its colour as bytes.
+ * HOW: The rounding is hand-written assembly in the original. The products of the normal with the
+ *      rows of the light matrix give the strength of the three channels. Below the fourth number
+ *      of the row that number stands in its place. The product with the scale is rounded and at
+ *      most 255; the check is left out for the fourth number.
+ * Entry: light matrix, normal, scale of the three channels, a value that is not used, the place
+ *      for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068C45A ff7 func_0068C45A */
+void func_0068C45A(int lights, int normal, int scale, int unused, int result)
+{
+    float light[3];
+    float value;
+    int i;
+
+    func_0066CA58(lights, normal, (int)light);
+    for (i = 2; i >= 0; i--) {
+        if (light[i] < ((float (*)[4])lights)[i][3]) {
+            value = ((float *)scale)[i] * ((float (*)[4])lights)[i][3];
+            ((u8 *)result)[i] = (u8)func_006B2510(value);
+        } else {
+            value = ((float *)scale)[i] * light[i];
+            if (!(value < 255.0f)) {
+                ((u8 *)result)[i] = 255;
+            } else {
+                ((u8 *)result)[i] = (u8)func_006B2510(value);
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Lights a vertex that has a colour of its own, not below the ambient light, and
+ *      stores the result as bytes.
+ * HOW: The rounding is hand-written assembly in the original. The products of the normal with the
+ *      rows of the light matrix give the strength of the three channels. Below the fourth number
+ *      of the row that number stands in its place. The product with the scale is rounded after the
+ *      factor of the channel; from 255 on the byte is the one of the colour itself. The check is
+ *      left out for the fourth number.
+ * Entry: the colour as bytes in a word, its factors, light matrix, normal, scale of the three
+ *      channels, a value that is not used, the place for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068C5A5 ff7 func_0068C5A5 */
+void func_0068C5A5(int color, int factors, int lights, int normal, int scale, int unused, int result)
+{
+    float light[3];
+    float value;
+    double product;
+    int whole;
+    int i;
+
+    func_0066CA58(lights, normal, (int)light);
+    for (i = 2; i >= 0; i--) {
+        if (light[i] < ((float (*)[4])lights)[i][3]) {
+            value = ((float *)scale)[i] * ((float (*)[4])lights)[i][3];
+            product = (double)value * ((float *)factors)[i];
+            whole = (int)product;
+            product -= whole;
+            if (product > 0.5 || (product == 0.5 && (whole & 1))) {
+                whole++;
+            } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
+                whole--;
+            }
+            ((u8 *)result)[i] = (u8)whole;
+        } else {
+            value = ((float *)scale)[i] * light[i];
+            if (!(value < 255.0f)) {
+                ((u8 *)result)[i] = ((u8 *)&color)[i];
+            } else {
+                product = (double)value * ((float *)factors)[i];
+                whole = (int)product;
+                product -= whole;
+                if (product > 0.5 || (product == 0.5 && (whole & 1))) {
+                    whole++;
+                } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
+                    whole--;
+                }
+                ((u8 *)result)[i] = (u8)whole;
+            }
+        }
+    }
+}
 
 /* @draft 0x0068C718 ff7 func_0068C718 */
 void func_0068C718(S_00428FFC_mC *arg0, int arg1, S_00428FFC_mC *arg2)
@@ -366,14 +602,59 @@ void func_0068CEF6(S_0068CEF6_8 *arg0, S_0068CEF6_C *arg1)
     arg0->f14 = arg1->f188;
 }
 
-/* @todo 0x0068CF0A ff7 func_0068CF0A: fistp dword ptr [ebp - 0x14] */
+/* WHAT IT DOES: Gives a vertex the fog that belongs to its depth.
+ * HOW: The rounding is hand-written assembly in the original. Transforms only the depth. Up to the
+ *      near depth the vertex takes the value without fog, from the far depth on the last one, and
+ *      in between an entry of a table.
+ * Entry: the vertex and the light record with the fog. Reached only through a table.
+ * Exit: nothing; the fog value of the vertex is changed. */
+/* @draft 0x0068CF0A ff7 func_0068CF0A */
+void func_0068CF0A(int *vertex, FogState *fog)
+{
+    float view[3];
+    float position;
+
+    func_0066C9BD(fog->matrix, (int)vertex, (int)view);
+    if (view[2] <= fog->nearDepth) {
+        vertex[5] = 0xff000000;
+    } else if (!(view[2] < fog->farDepth)) {
+        vertex[5] = fog->farColor;
+    } else {
+        position = view[2] * fog->scale;
+        vertex[5] = fog->colors[func_006B2510(position)];
+    }
+}
 
 /* @draft 0x0068CF9F ff7 func_0068CF9F */
 void func_0068CF9F(void)
 {
 }
 
-/* @todo 0x0068CFA4 ff7 func_0068CFA4: fistp dword ptr [ebp - 8] */
+/* WHAT IT DOES: Works out the fog value for the depth that the light record holds.
+ * HOW: The rounding is hand-written assembly in the original. Works only for the second kind of
+ *      fog. Up to the near depth it takes the value without fog, from the far depth on the last
+ *      one, and in between an entry of a table.
+ * Entry: the light record with the fog.
+ * Exit: nothing; the fog value in the record is changed. */
+/* @draft 0x0068CFA4 ff7 func_0068CFA4 */
+void func_0068CFA4(int light)
+{
+    FogState *fog;
+    float position;
+
+    fog = (FogState *)light;
+    switch (fog->kind) {
+    case 2:
+        if (fog->depth <= fog->nearDepth) {
+            fog->color = 0xff000000;
+        } else if (!(fog->depth < fog->farDepth)) {
+            fog->color = fog->farColor;
+        } else {
+            position = fog->depth * fog->scale;
+            fog->color = fog->colors[func_006B2510(position)];
+        }
+    }
+}
 
 /* @draft 0x0068D051 ff7 func_0068D051 */
 void func_0068D051(S_00428FFC_mC *arg0, S_0068D051_C *arg1)
@@ -523,11 +804,69 @@ void func_0068D051(S_00428FFC_mC *arg0, S_0068D051_C *arg1)
     }
 }
 
-/* @todo 0x0068D6F2 ff7 func_0068D6F2: fxch st(2) */
+/* WHAT IT DOES: Multiplies a colour by a number and stores it as bytes.
+ * HOW: Hand-written assembly in the original. Every product is rounded.
+ * Entry: the number as a float, a colour of three floats, the place for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068D6F2 ff7 func_0068D6F2 */
+void func_0068D6F2(int factorBits, int color, int result)
+{
+    float factor;
+    double product;
+    int whole;
+    int i;
 
-/* @todo 0x0068D733 ff7 func_0068D733: fistp dword ptr [ebp - 4] */
+    factor = *(float *)&factorBits;
+    for (i = 0; i < 3; i++) {
+        product = (double)factor * ((float *)color)[i];
+        whole = (int)product;
+        product -= whole;
+        if (product > 0.5 || (product == 0.5 && (whole & 1))) {
+            whole++;
+        } else if (product < -0.5 || (product == -0.5 && (whole & 1))) {
+            whole--;
+        }
+        ((u8 *)result)[i] = (u8)whole;
+    }
+}
 
-/* @todo 0x0068D79D ff7 func_0068D79D: fistp dword ptr [ebp - 4] */
+/* WHAT IT DOES: Mixes two colours in the third channel only and stores the result as bytes.
+ *      Nothing is known to reach it.
+ * HOW: The rounding is hand-written assembly in the original. The first two channels take only the
+ *      second colour with its factor.
+ * Entry: the factor of the second and of the first colour, the two colours of three floats, the
+ *      place for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068D733 ff7 func_0068D733 */
+void func_0068D733(float secondFactor, float firstFactor, float *first, float *second, u8 *result)
+{
+    float value;
+
+    value = second[2] * secondFactor + first[2] * firstFactor;
+    result[2] = (u8)func_006B2510(value);
+    value = second[1] * secondFactor;
+    result[1] = (u8)func_006B2510(value);
+    value = second[0] * secondFactor;
+    result[0] = (u8)func_006B2510(value);
+}
+
+/* WHAT IT DOES: Mixes two colours and stores the result as bytes.
+ * HOW: The rounding is hand-written assembly in the original. Each colour is multiplied by its
+ *      factor.
+ * Entry: the factor of the second and of the first colour, the two colours of three floats, the
+ *      place for three bytes.
+ * Exit: nothing; three bytes are written. */
+/* @draft 0x0068D79D ff7 func_0068D79D */
+void func_0068D79D(float secondFactor, float firstFactor, int first, int second, int result)
+{
+    float value;
+    int i;
+
+    for (i = 2; i >= 0; i--) {
+        value = ((float *)second)[i] * secondFactor + ((float *)first)[i] * firstFactor;
+        ((u8 *)result)[i] = (u8)func_006B2510(value);
+    }
+}
 
 /* @draft 0x0068D81C ff7 func_0068D81C */
 void func_0068D81C(int arg0, int arg1, S_00428FFC_mC *arg2)

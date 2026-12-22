@@ -1,6 +1,12 @@
 #include "game.h"
 
-/* @draft 0x0064DC80 ff7 func_0064DC80 */
+/* WHAT IT DOES: Sets up or runs one of the drawing effects of a field model.
+ * HOW: Mode 0 sets the effect's times and sizes, with special values for certain models, known by the sizes of their
+ *      parts. Mode 1 draws the model with func_0064E410 and goes through four phases: a long wait, a run up to 288, a
+ *      wait of 10, a second run. Three of the values it hands to the drawing are never set.
+ * Entry: the renderer's part, the model's parts, two values that are not used, the mode with the model's number.
+ * Exit: 1 after mode 0, else 0; the model's record in D_00CF2458 is changed. */
+/* @implements 0x0064DC80 ff7 func_0064DC80 */
 int func_0064DC80(S_0063922B_m4 *arg0, S_0064DC80_C *arg1, int arg2, int arg3, S_0064DC80_18 *arg4)
 {
     S_0064E410_10 *local_48i;
@@ -9,9 +15,9 @@ int func_0064DC80(S_0063922B_m4 *arg0, S_0064DC80_C *arg1, int arg2, int arg3, S
     int local_3Cl;
     S_0064DC80_C *local_38e;
     P_00A21A58 *local_34g;
-    u8 local_30d;
-    u8 local_2Ch;
-    u8 local_28e;
+    int local_30d;
+    int local_2Ch;
+    int local_28e;
     int unused_24n;
     int local_20c;
     int local_1Cc;
@@ -107,12 +113,12 @@ int func_0064DC80(S_0063922B_m4 *arg0, S_0064DC80_C *arg1, int arg2, int arg3, S
         local_34g = func_00660AC0(0);
         local_44j = D_00CF0DE8[local_18a].f18 > 512 ? D_00CF0DE8[local_18a].f18 / 512 : 1;
         local_40h = local_14n->f10 * local_44j;
-        local_48i->f00 = local_30d;
-        local_48i->f01 = *(int *)&local_30d >> 8 & 0xff;
-        local_48i->f02 = local_2Ch;
-        local_48i->f03 = *(int *)&local_2Ch >> 8 & 0xff;
-        local_48i->f04 = local_28e;
-        local_48i->f05 = *(int *)&local_28e >> 8 & 0xff;
+        local_48i->f00 = local_30d & 0xff;
+        local_48i->f01 = local_30d >> 8 & 0xff;
+        local_48i->f02 = local_2Ch & 0xff;
+        local_48i->f03 = local_2Ch >> 8 & 0xff;
+        local_48i->f04 = local_28e & 0xff;
+        local_48i->f05 = local_28e >> 8 & 0xff;
         local_48i->f06 = local_40h & 0xff;
         local_48i->f07 = local_40h >> 8 & 0xff;
         local_48i->f0E = 192;

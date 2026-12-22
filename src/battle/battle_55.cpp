@@ -40,7 +40,12 @@ void func_005DF3D0(void)
     D_0098E4BC->f38 = 0;
 }
 
-/* @draft 0x005DF547 ff7 func_005DF547 */
+/* WHAT IT DOES: Gives the acting unit the combined values of the whole party.
+ * HOW: Adds up eight attributes, HP and MP of the party slots in use. The attributes are averaged, raised
+ *      by a percentage from a table and cut off at 255. The totals are cut off at the maximum values of the
+ *      unit. An action is queued for every other member.
+ * Entry: nothing. Exit: nothing; the record of the acting unit is changed. */
+/* @implements 0x005DF547 ff7 func_005DF547 */
 void func_005DF547(void)
 {
     int local_44i;
@@ -95,7 +100,7 @@ void func_005DF547(void)
     }
     for (local_30g = 0; local_30g < 8; local_30g++) {
         *(int *)((char *)&local_2Cg + local_30g * 4) /= local_40k;
-        *(int *)((char *)&local_2Cg + local_30g * 4) += D_007AD6B8[local_30g] * *(int *)((char *)&local_2Cg + local_30g * 4) / 100;
+        *(int *)((char *)&local_2Cg + local_30g * 4) += *(int *)((char *)&local_2Cg + local_30g * 4) * D_007AD6B8[local_30g] / 100;
         if (*(int *)((char *)&local_2Cg + local_30g * 4) > 255) {
             *(int *)((char *)&local_2Cg + local_30g * 4) = 255;
         }

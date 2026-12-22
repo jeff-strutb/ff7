@@ -1,44 +1,50 @@
 #include "game.h"
 
-/* @draft 0x00764460 ff7 func_00764460 */
+#pragma pack(push, 1)
+/* one line of the standings while they are sorted */
+typedef struct RaceRank {
+    int racer; /* 0x0 */
+    int key;   /* 0x4: f70 of the racer, or f82 plus ten */
+} RaceRank;
+#pragma pack(pop)
+
+/* WHAT IT DOES: Draws the race display: the standings, the racers' marks on the course map and a bar.
+ * HOW: Every 16th frame the six racers are sorted by f70 when f7E is set, else by f82 plus ten, and the pictures of the
+ *      standings are set up in that order, in one of two sizes. Every frame the standings and the marks of the racers
+ *      without f7E are drawn. When D_00E62710 is set, a bar shows the first racer's f68 as a part of f6C.
+ * Entry: nothing. Exit: nothing; the drawing records and the count D_00E626F0 are changed. */
+/* @implements 0x00764460 ff7 func_00764460 */
 void func_00764460(void)
 {
     int local_50j;
     u32 local_4Cj;
     u32 local_48h;
     S_00764460_m44 *local_44f;
-    int local_40;
-    int local_3Ch;
-    int local_38b;
-    int local_34p[9];
-    int local_10a;
-    int local_Cj;
+    RaceRank ranks[6];
+    RaceRank tmp;
     int local_8h;
     S_00764460_m4 *local_4i;
 
     if (!(D_00E62600 % 16)) {
         for (local_48h = 0; local_48h < 6; local_48h++) {
             if (D_00E62740[local_48h].f7E) {
-                *(int *)((char *)&local_3Ch + local_48h * 8) = D_00E62740[local_48h].f70;
+                ranks[local_48h].key = D_00E62740[local_48h].f70;
             } else {
-                *(int *)((char *)&local_3Ch + local_48h * 8) = D_00E62740[local_48h].f82 + 10;
+                ranks[local_48h].key = D_00E62740[local_48h].f82 + 10;
             }
-            *(int *)((char *)&local_40 + local_48h * 8) = local_48h;
+            ranks[local_48h].racer = local_48h;
         }
         for (local_48h = 0; local_48h < 6; local_48h++) {
             for (local_4Cj = 0; local_4Cj < 5; local_4Cj++) {
-                if (*(int *)((char *)&local_3Ch + local_4Cj * 8) > *(int *)((char *)local_34p + local_4Cj * 8)) {
-                    local_10a = *(int *)((char *)&local_40 + local_4Cj * 8);
-                    local_Cj = *(int *)((char *)&local_3Ch + local_4Cj * 8);
-                    *(int *)((char *)&local_40 + local_4Cj * 8) = *(int *)((char *)&local_38b + local_4Cj * 8);
-                    *(int *)((char *)&local_3Ch + local_4Cj * 8) = *(int *)((char *)local_34p + local_4Cj * 8);
-                    *(int *)((char *)&local_38b + local_4Cj * 8) = local_10a;
-                    *(int *)((char *)local_34p + local_4Cj * 8) = local_Cj;
+                if (ranks[local_4Cj].key > ranks[local_4Cj + 1].key) {
+                    tmp = ranks[local_4Cj];
+                    ranks[local_4Cj] = ranks[local_4Cj + 1];
+                    ranks[local_4Cj + 1] = tmp;
                 }
             }
         }
         for (local_48h = 0; local_48h < 6; local_48h++) {
-            local_44f = (S_00764460_m44 *)(*(int *)((char *)&local_40 + local_48h * 8) * 164 + (int)&D_00E62740[0].f00);
+            local_44f = (S_00764460_m44 *)(ranks[local_48h].racer * 164 + (int)&D_00E62740[0].f00);
             D_00E62C58[local_48h].f00 = 17;
             D_00E62C58[local_48h].f06 = 128;
             D_00E62C58[local_48h].f05 = 128;

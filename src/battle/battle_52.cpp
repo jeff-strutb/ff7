@@ -332,14 +332,17 @@ void func_005DEE8D(void)
     D_0098E4BC->f214 = D_0099C78C[D_0098E4BC->f208].f2C - 1;
 }
 
-/* @draft 0x005DEEB4 ff7 func_005DEEB4 */
-int func_005DEEB4(void)
+/* WHAT IT DOES: Turns the play time into the number hours times 100 plus minutes and keeps it as the
+ *      damage.
+ * HOW: Divides the seconds by 60 and splits the minutes. Nothing in the source calls it by name.
+ * Entry: nothing. Exit: nothing; the damage of the attack context is set. */
+/* @implements 0x005DEEB4 ff7 func_005DEEB4 */
+void func_005DEEB4(void)
 {
     int local_4i;
 
     local_4i = D_00DB1EA0 / 60;
     D_0098E4BC->f214 = local_4i / 60 * 100 + local_4i % 60;
-    return local_4i / 60;
 }
 
 /* @draft 0x005DEEF8 ff7 func_005DEEF8 */

@@ -432,7 +432,13 @@ void func_00443C99(void)
     }
 }
 
-/* @draft 0x00443E68 ff7 func_00443E68 */
+/* WHAT IT DOES: Draws one moving picture of the effect and slows it down.
+ * HOW: The picture is placed at f04 with a size of 0x2800. When f16 is set the frame word gets
+ *      the flag 0x8000 and the value 64 stands beside it. The speed loses an eighth for each
+ *      frame, and the slot is freed after the last picture.
+ * Entry: the task slot of the running effect in the second list (D_00BE44A4).
+ * Exit: nothing. */
+/* @implements 0x00443E68 ff7 func_00443E68 */
 void func_00443E68(void)
 {
     S_00443E68_m4 *local_4i;
@@ -443,7 +449,7 @@ void func_00443E68(void)
     D_007CE06C = func_00688945(18, D_009E1948);
     D_007CE074 = local_4i->f02;
     if (local_4i->f16) {
-        D_007CE074 |= 0x8000;
+        *(u16 *)&D_007CE074 |= 0x8000;
         D_007CE076 = 64;
     }
     D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CE068, D_00BD27D8 + 112, 12, D_00BEC990);

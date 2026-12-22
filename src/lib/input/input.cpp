@@ -1,15 +1,21 @@
 #include "game.h"
 
-/* @draft 0x0041EE10 ff7 func_0041EE10 */
+/* WHAT IT DOES: Starts DirectInput and sets up its two devices.
+ * HOW: Makes the DirectInput object for the program. Each of the two set-up routines that
+ * succeeds is followed by its acquire routine, and the last call's result is kept.
+ * Entry: the game object, which holds the program instance.
+ * Exit: returns 1, or 0 if DirectInput could not be made. */
+/* @implements 0x0041EE10 ff7 func_0041EE10 */
 int func_0041EE10(S_0040AA70_m8 *arg0)
 {
-    if (func_006646C9(DirectInputCreateA(), (char *)arg0->f58, 768)) {
+    if (func_006646C9(DirectInputCreateA((int)arg0->f58, 0x300, (int)&D_0099F584, 0), "C:\\lib\\src\\input\\input.cpp", 15)) {
         if (func_0041F30C(arg0)) {
             func_0041F460();
         }
         if (func_0041EEF9(arg0)) {
             func_0041F03E();
         }
+        D_0099F570 = func_0041F90E();
         return 1;
     }
     return 0;
@@ -79,7 +85,12 @@ void func_0041F080(void)
     D_0099F304 = 0;
 }
 
-/* @draft 0x0041F0A9 ff7 func_0041F0A9 */
+/* WHAT IT DOES: Reads the state of one input device, 16 bytes.
+ * HOW: Asks the device for its state. If the device was lost, it is acquired again and asked
+ * once more.
+ * Entry: nothing.
+ * Exit: returns the state buffer, or 0 if there is no device or it could not be read. */
+/* @implements 0x0041F0A9 ff7 func_0041F0A9 */
 P_00999C8C *func_0041F0A9(void)
 {
     int local_4i;
@@ -89,8 +100,11 @@ P_00999C8C *func_0041F0A9(void)
         if (!local_4i) {
             return (P_00999C8C *)D_0099F2F4;
         }
-        if (local_4i == -0x7ff8ffe2 && (D_0099F304 = 0, func_0041F03E() && func_006646C9(((Com9_2 *)D_0099F2A0)->m9(16, (int)D_0099F2F4), "C:\\lib\\src\\input\\input.cpp", 114))) {
-            return (P_00999C8C *)D_0099F2F4;
+        if (local_4i == -0x7ff8ffe2) {
+            D_0099F304 = 0;
+            if (func_0041F03E() && func_006646C9(((Com9_2 *)D_0099F2A0)->m9(16, (int)D_0099F2F4), "C:\\lib\\src\\input\\input.cpp", 114)) {
+                return (P_00999C8C *)D_0099F2F4;
+            }
         }
     }
     return 0;
@@ -231,7 +245,12 @@ void func_0041F4A5(void)
     D_0099F294 = 0;
 }
 
-/* @draft 0x0041F4CE ff7 func_0041F4CE */
+/* WHAT IT DOES: Reads the state of all 256 keys.
+ * HOW: Asks the keyboard for its state. If the device was lost, it is acquired again and asked
+ * once more.
+ * Entry: nothing.
+ * Exit: returns the state buffer, or 0 if there is no device or it could not be read. */
+/* @implements 0x0041F4CE ff7 func_0041F4CE */
 u8 *func_0041F4CE(void)
 {
     int local_4i;
@@ -241,8 +260,11 @@ u8 *func_0041F4CE(void)
         if (!local_4i) {
             return (u8 *)D_0099F194;
         }
-        if (local_4i == -0x7ff8ffe2 && (D_0099F294 = 0, func_0041F460() && func_006646C9(((Com9_2 *)D_0099F140)->m9(256, (int)D_0099F194), "C:\\lib\\src\\input\\input.cpp", 297))) {
-            return (u8 *)D_0099F194;
+        if (local_4i == -0x7ff8ffe2) {
+            D_0099F294 = 0;
+            if (func_0041F460() && func_006646C9(((Com9_2 *)D_0099F140)->m9(256, (int)D_0099F194), "C:\\lib\\src\\input\\input.cpp", 297)) {
+                return (u8 *)D_0099F194;
+            }
         }
     }
     return 0;

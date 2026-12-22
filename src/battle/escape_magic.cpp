@@ -186,7 +186,18 @@ void func_005D5920(void)
     }
 }
 
-/* @draft 0x005D5F9A ff7 func_005D5F9A */
+/* A point on the screen, copied whole. */
+struct ScreenPoint {
+    s16 x;
+    s16 y;
+};
+
+/* WHAT IT DOES: Breaks the picture of the battle into tiles that fly apart.
+ * HOW: The screen is a grid of 40 by 21 tiles. For 30 frames the corners of the grid move in a wave. Then
+ *      each tile becomes an object of its own that turns, falls and slows down. After 65 frames the task
+ *      ends and the two textures are released.
+ * Entry: nothing. Exit: nothing; the grid, the tiles and the task are changed. */
+/* @implements 0x005D5F9A ff7 func_005D5F9A */
 void func_005D5F9A(void)
 {
     int local_3Cn;
@@ -224,10 +235,10 @@ void func_005D5F9A(void)
         }
         local_10n = 0;
         for (local_28 = 0; local_28 < 840; local_28++) {
-            *(int *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 8) = *(int *)D_00C13B10[local_28].f50;
-            *(int *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 16) = *(int *)D_00C13B10[local_28].f54;
-            *(int *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 24) = *(int *)D_00C13B10[local_28].f58;
-            *(int *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 32) = *(int *)D_00C13B10[local_28].f5C;
+            *(ScreenPoint *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 8) = *(ScreenPoint *)D_00C13B10[local_28].f50;
+            *(ScreenPoint *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 16) = *(ScreenPoint *)D_00C13B10[local_28].f54;
+            *(ScreenPoint *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 24) = *(ScreenPoint *)D_00C13B10[local_28].f58;
+            *(ScreenPoint *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 32) = *(ScreenPoint *)D_00C13B10[local_28].f5C;
             func_006669F7(0.0f, 1.0f);
             if (local_10n < 20) {
                 func_00666D6A(11, 4, func_00429924(D_008F50E8));

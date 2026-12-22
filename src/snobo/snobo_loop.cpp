@@ -1,4 +1,108 @@
+/* @flags /Od /Ob1 /Oi /GX */
 #include "game.h"
+
+/* The single precision forms, as the C library header gives them. The brackets round the whole
+ * result are the header's too: they make the compiler keep the result in single precision. */
+inline float sinf(float x) { return ((float)sin((double)x)); }
+inline float cosf(float x) { return ((float)cos((double)x)); }
+inline float atan2f(float y, float x) { return ((float)atan2((double)y, (double)x)); }
+inline float sqrtf(float x) { return ((float)sqrt((double)x)); }
+
+/* The parts of the snowboard game that are made at its start and thrown away at its end. */
+struct C_00729520 {
+    char _00[288];
+
+    C_00729520();
+    ~C_00729520();
+};
+
+struct C_00727CF0 {
+    int f00;
+    int f04;
+    int f08;
+    int f0C;
+    int f10;
+    char _14[8];
+
+    C_00727CF0()
+    {
+        f00 = 0;
+        f04 = 0;
+        f08 = 0;
+        f0C = 0;
+        f10 = 0;
+    }
+    ~C_00727CF0();
+};
+
+struct C_00726AAF {
+    int f00;
+    char _04[100];
+
+    C_00726AAF(int model) { f00 = model; }
+    ~C_00726AAF();
+};
+
+struct C_00722D0C {
+    char _00[64];
+
+    C_00722D0C();
+    ~C_00722D0C();
+};
+
+/* A race time as the save file holds it: four bytes, also compared as one number. */
+union RaceTime {
+    u32 all;
+    struct {
+        u32 b0 : 8;
+        u32 b1 : 8;
+        u32 b2 : 8;
+        u32 b3 : 8;
+    } part;
+};
+
+/* The race times inside the game's context: the best one of each course and the five of its list. */
+struct RaceTimes {
+    char _00[20];
+    RaceTime best[3];
+    u8 f20[4];
+    RaceTime list[3][5];
+};
+
+/* The saved part: the best time of each course and one byte for each. */
+struct SavedTimes {
+    u8 best[3][4];
+    u8 f0C[3];
+};
+
+/* One corner, and one piece of the course: its corners and the three corners of each face. */
+struct Corner {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 w;
+};
+
+struct CoursePiece {
+    char _00[8];
+    Corner corner[42];
+    char _158[252];
+    u8 face[72][4];
+};
+
+struct Vec3 {
+    float x;
+    float y;
+    float z;
+};
+
+extern u8 D_00DB2143;
+
+/* A colour with red and blue changed over, as the screen wants it. */
+inline u32 SwapColour(u32 c)
+{
+    return (c & 0xff0000) >> 16 | 0xff000000 | c & 0xff00 | (c & 0xff) << 16;
+}
 
 /* @draft 0x00719020 ff7 func_00719020 */
 void func_00719020(S_0040AA70_m8 *arg0)
@@ -62,24 +166,97 @@ void func_00719120(void)
     }
 }
 
-/* @todo 0x007192AF ff7 func_007192AF: segment register */
+/* WHAT IT DOES: Starts the snowboard game.
+ * HOW: Opens the archive snowboard-us.lgp, loads for_ev.tmd when D_00DC9C44 is 1 and for_gs.tmd otherwise,
+ *      makes the rider and the other parts of the game, and names the first function of the main loop. If a
+ *      constructor throws, the memory it was to fill is freed by code the compiler adds.
+ * Entry: arg0 = the game
+ * Exit: returns 1, or 0 when a file or a part is missing */
+/* @draft 0x007192AF ff7 func_007192AF */
+int func_007192AF(int arg0)
+{
+    func_0068E7FC((s8 *)func_00407802(), (u8 *)D_00DC98D0);
+    if (!func_00674C31("snowboard-us.lgp", 10)) {
+        return 0;
+    }
+    func_00719120();
+    D_00917950->f274 = (int)new C_00729520;
+    if (!func_00719091((S_0040AA70_m8 *)arg0)) {
+        return 0;
+    }
+    D_00917950->f00 = (int)new C_00727CF0;
+    if (D_00DC9C44 == 1) {
+        if (!((Object *)D_00917950->f00)->func_00727C60((S_00428FFC_mC *)"for_ev.tmd", 0)) {
+            return 0;
+        }
+        D_00917950->f08 = 0;
+    } else {
+        if (!((Object *)D_00917950->f00)->func_00727C60((S_00428FFC_mC *)"for_gs.tmd", 0)) {
+            return 0;
+        }
+        switch (D_00DB2143) {
+        case 2:
+            D_00917950->f08 = 1;
+            break;
+        case 8:
+            D_00917950->f08 = 2;
+            break;
+        default:
+            D_00917950->f08 = 0;
+        }
+    }
+    D_00DC98CC = 1;
+    D_00917950->f04 = (S_00720E1D_m8 *)new C_00726AAF(D_00917950->f00);
+    ((Object *)D_00917950->f04)->func_0072669B(D_00917950->f08);
+    D_00DC92BC = (int)new C_00722D0C;
+    if (!D_00DC92BC) {
+        return 0;
+    }
+    if (!((Object *)D_00DC92BC)->func_00722D1A()) {
+        return 0;
+    }
+    func_0065E735(24, 240, 640, 240, 0, 0);
+    func_0071B538();
+    if (D_00DC9C44 == 1) {
+        D_00917950->f278->f00 = 186;
+        D_00917950->f278->f04 = 64;
+        func_00736F40(D_00917950->f278->f00, D_00917950->f278->f04, 0, 0, 0, 0, 0, 0, 0);
+        D_00917950->f278->f00 = 184;
+        D_00917950->f278->f04 = 127;
+        func_00736F40(D_00917950->f278->f00, D_00917950->f278->f04, 0, 0, 0, 0, 0, 0, 0);
+        D_00917950->f278->f00 = 188;
+        D_00917950->f278->f04 = 0;
+        func_00736F40(D_00917950->f278->f00, D_00917950->f278->f04, 0, 0, 0, 0, 0, 0, 0);
+        D_00917950->f278->f00 = 16;
+        D_00917950->f278->f04 = 65;
+        func_00736F40(D_00917950->f278->f00, D_00917950->f278->f04, 0, 0, 0, 0, 0, 0, 0);
+        D_00917950->f278->f00 = 192;
+        D_00917950->f278->f04 = 127;
+        func_00736F40(D_00917950->f278->f00, D_00917950->f278->f04, 0, 0, 0, 0, 0, 0, 0);
+    }
+    if (!D_00DC9C44) {
+        func_0071B5BC();
+        D_00DC9294 = 1;
+        D_00DC92D4 = (int)func_00719BF0;
+    } else {
+        func_0071C1D5(0, 0, 16);
+        func_0072066D();
+        D_00DC9294 = 1;
+        D_00917950->fF0 = 0;
+        D_00917950->fF2 = 0;
+        D_00DC9230 = 0;
+        D_00DC92D4 = (int)func_00719C39;
+    }
+    return 1;
+}
 
-/* @draft 0x007197AA ff7 func_007197AA */
+/* WHAT IT DOES: Ends the snowboard game.
+ * HOW: Runs the closing functions, frees the parts of the game and the models and closes the archive.
+ * Entry: nothing
+ * Exit: nothing */
+/* @implements 0x007197AA ff7 func_007197AA */
 void func_007197AA(void)
 {
-    int local_30k;
-    S_00720E1D_m8 *local_2Ck;
-    int local_28i;
-    int local_24g;
-    int local_20d;
-    int local_1Ch;
-    S_00720E1D_m8 *local_18c;
-    S_00720E1D_m8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
-
     if (!D_00DC9C44) {
         func_0071B6FC();
         func_0071BB31();
@@ -93,50 +270,10 @@ void func_007197AA(void)
     }
     func_0071B585();
     func_0065E7F7();
-    local_8h = D_00DC92BC;
-    local_4i = local_8h;
-    if (local_4i) {
-        ((Object *)local_4i)->func_0072308C();
-        if (1 & 1) {
-            func_0065E70A(local_4i);
-        }
-        local_24g = local_4i;
-    } else {
-        local_24g = 0;
-    }
-    local_10a = D_00917950->f00;
-    local_Cj = local_10a;
-    if (local_Cj) {
-        ((Object *)local_Cj)->func_00727CF0();
-        if (1 & 1) {
-            func_0065E70A(local_Cj);
-        }
-        local_28i = local_Cj;
-    } else {
-        local_28i = 0;
-    }
-    local_18c = D_00917950->f04;
-    local_14p = local_18c;
-    if (local_14p) {
-        ((Object *)local_14p)->func_00726AAF();
-        if (1 & 1) {
-            func_0065E70A((int)local_14p);
-        }
-        local_2Ck = local_14p;
-    } else {
-        local_2Ck = 0;
-    }
-    local_20d = D_00917950->f274;
-    local_1Ch = local_20d;
-    if (local_1Ch) {
-        ((Object *)local_1Ch)->func_00729611();
-        if (1 & 1) {
-            func_0065E70A(local_1Ch);
-        }
-        local_30k = local_1Ch;
-    } else {
-        local_30k = 0;
-    }
+    delete (C_00722D0C *)D_00DC92BC;
+    delete (C_00727CF0 *)D_00917950->f00;
+    delete (C_00726AAF *)D_00917950->f04;
+    delete (C_00729520 *)D_00917950->f274;
     func_0067563D(10);
     func_0068E7FC((s8 *)D_00DC98D0, 0);
 }
@@ -485,7 +622,12 @@ void func_0071A708(S_0071A708_8 *arg0)
     D_00917950->f8C = arg0->f28 + local_4i->f08;
 }
 
-/* @draft 0x0071A855 ff7 func_0071A855 */
+/* WHAT IT DOES: Runs one step of the race with no key pressed.
+ * HOW: Nothing more happens before the last piece. There, past face 60, states 1, 17 and 18 turn into state
+ *      3, and when D_00DC92B4 is set the main loop goes on to func_0071A924.
+ * Entry: nothing
+ * Exit: nothing */
+/* @implements 0x0071A855 ff7 func_0071A855 */
 void func_0071A855(void)
 {
     D_00917950->f144 = 0;
@@ -495,7 +637,7 @@ void func_0071A855(void)
         return;
     }
     if (D_00917950->fEE >= 60) {
-        switch (D_00917950->f154) {
+        switch ((s8)D_00917950->f154) {
         case 1:
         case 17:
         case 18:
@@ -544,7 +686,12 @@ void func_0071AA0B(void)
     }
 }
 
-/* @draft 0x0071AA69 ff7 func_0071AA69 */
+/* WHAT IT DOES: Moves and draws everything on the slope for one step.
+ * HOW: Moves the rider, finds the piece and the face he is on and the height of the ground there, then
+ *      draws the slope, the actors and the rider.
+ * Entry: arg0 = 1 to move the rider; arg1 = 1 to draw the slope
+ * Exit: f160 of the game holds the height of the ground */
+/* @implements 0x0071AA69 ff7 func_0071AA69 */
 void func_0071AA69(int arg0, int arg1)
 {
     int local_28k;
@@ -570,7 +717,7 @@ void func_0071AA69(int arg0, int arg1)
     func_0071ECA8((int)func_00660AC0(0));
     local_4i = (S_0071AA69_m4 *)(D_00917950->fEA > 0 ? (int)D_00917950->f23C + D_00917950->f13C->f08[D_00917950->fEA - 1] * 884 + 344 : (int)local_8g + 8);
     for (local_24i = 0; local_24i < 3; local_24i++) {
-        local_28k = *(u8 *)((char *)local_8g + D_00917950->fEE * 4 + local_24i + 596);
+        local_28k = ((CoursePiece *)local_8g)->face[D_00917950->fEE][local_24i];
         *(Block8 *)((char *)local_20g + local_24i * 8) = ((Block8 *)local_8g)[local_28k + 1];
         if (local_28k < 7) {
             *(s16 *)((char *)local_20g + local_24i * 8 + 2) = local_4i[local_28k].f02 - local_4i->f02;
@@ -827,27 +974,32 @@ void func_0071B585(void)
     }
 }
 
-/* @draft 0x0071B5BC ff7 func_0071B5BC */
+/* WHAT IT DOES: Reads the best times out of the save data.
+ * HOW: Each of the three courses has a time of four bytes and one byte more at D_00DB2134. The time also
+ *      becomes the first of the list of five; the other four are cleared.
+ * Entry: nothing
+ * Exit: the times in the game are set */
+/* @implements 0x0071B5BC ff7 func_0071B5BC */
 void func_0071B5BC(void)
 {
     int local_10i;
     int local_Cd;
-    int local_8e;
-    S_0071B5BC_m4 *local_4i;
+    RaceTime local_8e;
+    SavedTimes *local_4i;
 
-    local_4i = (S_0071B5BC_m4 *)D_00DB2134;
+    local_4i = (SavedTimes *)D_00DB2134;
     for (local_Cd = 0; local_Cd < 3; local_Cd++) {
-        local_8e = local_8e & ~0xff | *(u8 *)((char *)local_4i + local_Cd * 4) & 0xff;
-        local_8e = local_8e & ~0xff00 | (*(u8 *)((char *)local_4i + local_Cd * 4 + 1) & 0xff) * 256;
-        local_8e = local_8e & ~0xff0000 | (*(u8 *)((char *)local_4i + local_Cd * 4 + 2) & 0xff) << 16;
-        local_8e = local_8e & 0xffffff | (*(u8 *)((char *)local_4i + local_Cd * 4 + 3) & 0xff) << 24;
-        *(int *)((char *)D_00917950 + local_Cd * 4 + 20) = local_8e;
-        *(u8 *)((char *)D_00917950 + local_Cd + 32) = *(u8 *)((char *)local_4i + local_Cd + 12);
+        local_8e.part.b0 = local_4i->best[local_Cd][0];
+        local_8e.part.b1 = local_4i->best[local_Cd][1];
+        local_8e.part.b2 = local_4i->best[local_Cd][2];
+        local_8e.part.b3 = local_4i->best[local_Cd][3];
+        ((RaceTimes *)D_00917950)->best[local_Cd] = local_8e;
+        ((RaceTimes *)D_00917950)->f20[local_Cd] = local_4i->f0C[local_Cd];
     }
     for (local_Cd = 0; local_Cd < 3; local_Cd++) {
-        *(int *)((char *)D_00917950 + local_Cd * 20 + 36) = *(int *)((char *)D_00917950 + local_Cd * 4 + 20);
+        ((RaceTimes *)D_00917950)->list[local_Cd][0] = ((RaceTimes *)D_00917950)->best[local_Cd];
         for (local_10i = 1; local_10i < 5; local_10i++) {
-            *(int *)((char *)D_00917950 + local_Cd * 20 + local_10i * 4 + 36) = 0;
+            ((RaceTimes *)D_00917950)->list[local_Cd][local_10i].all = 0;
         }
     }
 }
@@ -884,20 +1036,25 @@ void func_0071B7A3(void)
     }
 }
 
-/* @draft 0x0071B825 ff7 func_0071B825 */
+/* WHAT IT DOES: Puts the time of this race into the list of its course.
+ * HOW: Finds the first entry that is empty or slower, moves the ones after it down and writes the time
+ *      there. A new first entry is also the best time.
+ * Entry: nothing
+ * Exit: returns the place in the list, 5 when the time is not in it */
+/* @implements 0x0071B825 ff7 func_0071B825 */
 int func_0071B825(void)
 {
     int local_14i;
     int local_10d;
-    int *local_Cf;
-    u32 local_8f;
-    u32 local_4i;
+    RaceTime *local_Cf;
+    RaceTime local_8f;
+    RaceTime local_4i;
 
-    local_Cf = (int *)((int)D_00917950 + (D_00917950->f7E - 1) * 20 + 36);
-    local_4i = D_00917950->f10;
+    local_Cf = ((RaceTimes *)D_00917950)->list[D_00917950->f7E - 1];
+    local_4i = *(RaceTime *)&D_00917950->f10;
     for (local_14i = 0; local_14i < 5; local_14i++) {
         local_8f = local_Cf[local_14i];
-        if (!local_8f || local_4i < local_8f) {
+        if (!local_8f.all || local_4i.all < local_8f.all) {
             break;
         }
     }
@@ -907,7 +1064,7 @@ int func_0071B825(void)
         }
         local_Cf[local_14i] = local_4i;
         if (!local_14i) {
-            *(int *)((char *)D_00917950 + D_00917950->f7E * 4 + 16) = local_4i;
+            ((RaceTimes *)D_00917950)->best[D_00917950->f7E - 1] = local_4i;
         }
     }
     return local_14i;
@@ -1235,7 +1392,12 @@ void func_0071C69D(void)
     }
 }
 
-/* @draft 0x0071C720 ff7 func_0071C720 */
+/* WHAT IT DOES: Draws the pieces of the slope from the rider on.
+ * HOW: Starts arg0 pieces behind him and draws up to arg1. A piece of kind 3 parts the way in two: the
+ *      first way is drawn to its end and then the second.
+ * Entry: arg0 = how many pieces behind the rider; arg1 = how many to draw
+ * Exit: nothing */
+/* @implements 0x0071C720 ff7 func_0071C720 */
 void func_0071C720(s16 arg0, s16 arg1)
 {
     s16 local_10i;
@@ -1307,11 +1469,21 @@ void func_0071C720(s16 arg0, s16 arg1)
             func_0071D1CC(local_4i);
             func_0071D425(local_4i);
         }
-        if (local_4i->f28 && (local_4i->f26 = local_4i->f28, local_4i->f28 = 0, local_4i->f38 = (S_0071C720_m4_38 *)((int)D_00917950->f258 + local_4i->f26 * 32), local_4i->f24 = 0, local_4i->f40 = local_4i->f38->f1C, local_4i->f2E = local_4i->f30, func_0071CB4C(local_4i), !func_0071CCDC(local_4i, (int)local_4i + 0x47c, (int *)((int)local_4i + 0x5c8)))) {
-            func_0071D1CC(local_4i);
-            func_0071D425(local_4i);
-            continue;
+        if (local_4i->f28) {
+            local_4i->f26 = local_4i->f28;
+            local_4i->f28 = 0;
+            local_4i->f38 = (S_0071C720_m4_38 *)((int)D_00917950->f258 + local_4i->f26 * 32);
+            local_4i->f24 = 0;
+            local_4i->f40 = local_4i->f38->f1C;
+            local_4i->f2E = local_4i->f30;
+            func_0071CB4C(local_4i);
+            if (!func_0071CCDC(local_4i, (int)local_4i + 0x47c, (int *)((int)local_4i + 0x5c8))) {
+                func_0071D1CC(local_4i);
+                func_0071D425(local_4i);
+                continue;
+            }
         }
+        break;
     }
     ((Object *)D_00917950->f274)->func_0072B352();
     func_0071D49D(local_4i);
@@ -1320,7 +1492,12 @@ L_0071CB2C:
     func_0072B586(local_4i);
 }
 
-/* @draft 0x0071CB4C ff7 func_0071CB4C */
+/* WHAT IT DOES: Sets the matrix for one piece of the slope.
+ * HOW: The turn comes from the angle of the piece (4096 steps to a turn), the place from the piece less f18
+ *      to f20.
+ * Entry: arg0 = the work area
+ * Exit: the matrix is handed to the drawer and f3C points at the shape of the piece */
+/* @implements 0x0071CB4C ff7 func_0071CB4C */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0071CB4C(S_0071C720_m4 *arg0)
 {
@@ -1331,8 +1508,8 @@ void func_0071CB4C(S_0071C720_m4 *arg0)
 
     local_4i = -((float)arg0->f38->f18[arg0->f24] * 0.0015339808f);
     local_10i = (S_0071CB4C_m10 *)((int)arg0 + 108);
-    local_Cd = (float)sin(local_4i);
-    local_8e = (float)cos(local_4i);
+    local_Cd = sinf(local_4i);
+    local_8e = cosf(local_4i);
     local_10i->f00 = *(int *)&local_8e;
     local_10i->f04 = 0;
     local_10i->f08 = *(int *)&local_Cd;
@@ -1468,11 +1645,14 @@ void func_0071CFDE(S_0071C720_m4 *arg0)
     *(int *)((char *)arg0 + local_4i * 4 + 0x5b0) = *(int *)((char *)arg0 + local_8g * 4 + 0x4ec);
 }
 
-/* @draft 0x0071D1CC ff7 func_0071D1CC */
+/* WHAT IT DOES: Draws the faces of one piece of the slope.
+ * HOW: With f00 at 0 it draws all 72 faces with the colour of each corner; otherwise it draws the 6 by 6
+ *      squares in two flat colours in turn.
+ * Entry: arg0 = the work area, with the corners already worked out
+ * Exit: nothing */
+/* @implements 0x0071D1CC ff7 func_0071D1CC */
 void func_0071D1CC(S_0071C720_m4 *arg0)
 {
-    int local_84h;
-    int local_80j;
     int local_7Cj;
     int local_78g;
     int local_74h;
@@ -1502,8 +1682,7 @@ void func_0071D1CC(S_0071C720_m4 *arg0)
             local_48m = local_58b >> 16 & 0xff;
             for (local_54o = 0; local_54o < 3; local_54o++) {
                 *(Block16 *)((char *)local_40l + local_54o * 16) = *(Block16 *)((char *)arg0 + *(int *)((char *)&local_4Cc + local_54o * 4) * 16 + 236);
-                local_80j = *(int *)((char *)arg0 + *(int *)((char *)&local_4Cc + local_54o * 4) * 4 + 0x4ec);
-                local_Cl[local_54o] = (u32)(local_80j & 0xff0000) >> 16 | ~0xffffff | local_80j & 0xff00 | (local_80j & 0xff) << 16;
+                local_Cl[local_54o] = SwapColour(*(int *)((char *)arg0 + *(int *)((char *)&local_4Cc + local_54o * 4) * 4 + 0x4ec));
             }
             ((Object *)D_00917950->f274)->func_0072AA4D((S_007297BB_8 *)(int)local_40l, (int *)(int)local_Cl);
         }
@@ -1521,8 +1700,7 @@ void func_0071D1CC(S_0071C720_m4 *arg0)
             local_6Ci = local_78g + 1;
             local_68 = local_78g + 7;
             local_64d = local_78g + 8;
-            local_84h = *(int *)((char *)&local_60d + (local_78g & 1) * 4);
-            local_7Cj = (u32)(local_84h & 0xff0000) >> 16 | ~0xffffff | local_84h & 0xff00 | (local_84h & 0xff) << 16;
+            local_7Cj = SwapColour(*(int *)((char *)&local_60d + (local_78g & 1) * 4));
             ((Object *)D_00917950->f274)->func_0072AEEA((S_0072AEEA_8 *)((int)arg0 + local_70e * 16 + 236), (S_0072AEEA_C *)((int)arg0 + local_6Ci * 16 + 236), (S_0072AEEA_10 *)((int)arg0 + local_68 * 16 + 236), (S_0072AEEA_14 *)((int)arg0 + local_64d * 16 + 236), local_7Cj);
         }
     }
@@ -1544,7 +1722,12 @@ void func_0071D425(S_0071C720_m4 *arg0)
     }
 }
 
-/* @draft 0x0071D49D ff7 func_0071D49D */
+/* WHAT IT DOES: Puts the things that stand on the slope into the list of things to draw.
+ * HOW: For each piece kept in D_00DC92D8 a word names up to four things, one in each byte. When the word is
+ *      0, thing 231 or 175 is put at each of six corners.
+ * Entry: arg0 = the work area
+ * Exit: entries are added to D_00DC9CF0 */
+/* @implements 0x0071D49D ff7 func_0071D49D */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0071D49D(S_0071C720_m4 *arg0)
 {
@@ -1595,7 +1778,7 @@ void func_0071D49D(S_0071C720_m4 *arg0)
             local_1Cc = arg0->fA0;
             local_18a = arg0->fA4;
             for (local_24b = 0; local_24b < 6; local_24b++) {
-                local_40h = (S_0071D49D_m40 *)(local_4i->f08 + D_00917A90[local_24b] * 8 + 8);
+                local_40h = (S_0071D49D_m40 *)&((CoursePiece *)local_4i->f08)->corner[D_00917A90[local_24b]];
                 local_30d = (float)local_40h->f00;
                 local_2Ch = (float)local_40h->f02;
                 local_28e = (float)local_40h->f04;
@@ -1651,7 +1834,13 @@ void func_0071D7FB(S_00660BA1_C *arg0, S_00660BA1_C *arg1)
     func_00660BA1((P_00A21A58 *)(int)local_20e, arg1);
 }
 
-/* @draft 0x0071D855 ff7 func_0071D855 */
+/* WHAT IT DOES: Moves the rider from one point to another and finds the face he ends on.
+ * HOW: Finds the row and the column of the piece from its corners. D_00917AA0 gives a number for them and
+ *      D_00917AE0 the function for that number. When its answer is not 0 the old place becomes the new one and
+ *      func_0071E4AC takes over, at most three times.
+ * Entry: arg0 = the old place; arg1 = the new place
+ * Exit: when he stayed on the slope, fF6 and fFA of the game hold his place inside the piece */
+/* @implements 0x0071D855 ff7 func_0071D855 */
 void func_0071D855(S_0071D855_8 *arg0, S_0071D855_C *arg1)
 {
     S_0071D855_m14 *local_14i;
@@ -1683,7 +1872,7 @@ void func_0071D855(S_0071D855_8 *arg0, S_0071D855_C *arg1)
             break;
         }
     }
-    local_8f = *(u8 *)((char *)D_00917AA0 + local_10d * 4 + local_Cf + local_4i->f3C->f00 * 16);
+    local_8f = ((u8 *)D_00917AA0)[local_10d * 4 + local_Cf + local_4i->f3C->f00 * 16];
     local_4i->f06 = ((int (*)(int))D_00917AE0[local_8f])((int)local_4i);
     if (local_4i->f06 && (++local_4i->f08) < 4) {
         *(Block16 *)arg0 = *(Block16 *)arg1;
@@ -1707,7 +1896,12 @@ void func_0071DA30(S_0071D855_m4 *arg0, s16 arg1)
     func_0065EB5B((S_0065EB5B_8 *)((int)arg0 + 20), (S_0065EB5B_C *)((int)arg0 + 50), (int)arg0 + 50);
 }
 
-/* @draft 0x0071DADE ff7 func_0071DADE */
+/* WHAT IT DOES: Finds the face of a piece that a point is on.
+ * HOW: Goes over the 72 faces from the last to the first. A face with a corner further away than f3E is
+ *      left out; then the point must be on the same side of all three edges.
+ * Entry: arg0 = the point; arg1 = the piece; arg2 = the work area
+ * Exit: returns the number of the face, or -1; f60 of the work area holds its corners */
+/* @implements 0x0071DADE ff7 func_0071DADE */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_0071DADE(S_0071DADE_8 *arg0, S_0071DADE_C *arg1, S_0071D855_m4 *arg2)
 {
@@ -1820,6 +2014,7 @@ int func_0071DADE(S_0071DADE_8 *arg0, S_0071DADE_C *arg1, S_0071D855_m4 *arg2)
         if (arg2->f0C < 0) {
             continue;
         }
+        break;
     }
     return local_1C;
 }
@@ -2001,7 +2196,12 @@ void func_0071E4AC(S_0071D855_m4 *arg0, int arg1, int arg2)
     }
 }
 
-/* @draft 0x0071E560 ff7 func_0071E560 */
+/* WHAT IT DOES: Turns the speed away from the edge of the slope.
+ * HOW: The turn is twice the angle between the edge and the way he goes. With f06 at 1 the angle of the
+ *      edge comes from a corner of the piece, with 2 to 4 from fF0 of the game.
+ * Entry: arg0 = the work area; f06 says which edge
+ * Exit: the speed at f178 of the game is turned; the code sets no return value */
+/* @implements 0x0071E560 ff7 func_0071E560 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_0071E560(S_0071D855_m4 *arg0)
 {
@@ -2022,7 +2222,7 @@ int func_0071E560(S_0071D855_m4 *arg0)
     local_4i = func_00662033((int)D_00917950->f178, (int)D_00917950->f180) & 0xfff;
     switch (arg0->f06) {
     case 1:
-        local_8h = *(s16 *)((char *)arg0->f3C + (D_00917950->fEE / 6) * 8 + 78) + arg0->f10->f18[arg0->f02] + 0x800;
+        local_8h = ((CoursePiece *)arg0->f3C)->corner[D_00917950->fEE / 6 + 8].w + arg0->f10->f18[arg0->f02] + 0x800;
         break;
     case 2:
     case 3:
@@ -2032,8 +2232,8 @@ int func_0071E560(S_0071D855_m4 *arg0)
     local_8h = (0x800 - (local_4i - (local_8h & 0x7ff))) * 2 & 0xfff;
     local_18e = (float)local_8h * 0.0015339808f;
     local_64j = (S_0071E560_m64 *)(int)local_58c;
-    local_60h = (float)sin(local_18e);
-    local_5Ch = (float)cos(local_18e);
+    local_60h = sinf(local_18e);
+    local_5Ch = cosf(local_18e);
     local_64j->f00 = *(int *)&local_5Ch;
     local_64j->f04 = 0;
     local_64j->f08 = *(int *)&local_60h;
@@ -2072,24 +2272,17 @@ int func_0071E78E(S_0071E78E_8 *arg0, S_0071E78E_C *arg1, S_0071E78E_10 *arg2, S
     return local_8 + arg1->f02;
 }
 
-/* @draft 0x0071E8B6 ff7 func_0071E8B6 */
+/* WHAT IT DOES: Works out the two angles of a slope.
+ * HOW: The arc tangent of z over y and of x over y.
+ * Entry: arg0 = the upright of the face; arg1 = where the angles go
+ * Exit: arg1 holds the angle about x, 0, and the angle about z */
+/* @implements 0x0071E8B6 ff7 func_0071E8B6 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0071E8B6(S_0071E8B6_8 *arg0, S_0071E8B6_C *arg1)
 {
-    float local_18;
-    float local_14g;
-    float local_10e;
-    float local_Cg;
-    float local_8g;
-    float local_4i;
-
-    *(int *)&local_8g = arg0->f04;
-    local_4i = -arg0->f08;
-    arg1->f00 = local_14g = atan2(local_4i, local_8g);
+    arg1->f00 = atan2f(-arg0->f08, *(float *)&arg0->f04);
     arg1->f04 = 0;
-    *(int *)&local_10e = arg0->f04;
-    *(int *)&local_Cg = arg0->f00;
-    arg1->f08 = local_18 = atan2(local_Cg, local_10e);
+    arg1->f08 = atan2f(*(float *)&arg0->f00, *(float *)&arg0->f04);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
@@ -2181,39 +2374,27 @@ void func_0071EC16(S_0071EC16_8 *arg0, int arg1, S_0071EC16_10 *arg2)
     local_50h->f38 = arg2->f08 - local_44m;
 }
 
-/* @draft 0x0071ECA8 ff7 func_0071ECA8 */
+/* WHAT IT DOES: Sets the matrix at f2FC of the program from the vector that func_0071996E gives.
+ * HOW: Turns the vector into two angles and makes a matrix of them.
+ * Entry: arg0 = not used
+ * Exit: the matrix is set, with the place 0, 96, 0 */
+/* @implements 0x0071ECA8 ff7 func_0071ECA8 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0071ECA8(int arg0)
 {
-    float local_7Cl;
-    float local_78i;
-    float local_74g;
-    float local_70h;
-    float local_6Ch;
-    float local_68f;
-    float local_64c;
     int local_60d[16];
     S_0067B8F1_C *local_20b;
-    float local_1Cf;
-    float local_18p;
-    int local_14a;
+    Vec3 local_1Cf;
     float local_10n;
-    float local_Cj;
-    int local_8h;
-    float local_4i;
+    Vec3 local_Cj;
 
     local_20b = func_00675C8B()->f2FC;
-    func_0071996E((S_0071996E_8 *)(int)&local_Cj);
-    local_64c = local_Cj * local_Cj + local_4i * local_4i;
-    local_10n = local_74g = sqrt(local_64c);
-    *(int *)&local_68f = local_8h;
-    local_1Cf = local_78i = atan2(local_68f, local_10n);
-    local_70h = local_4i;
-    local_6Ch = local_Cj;
-    local_7Cl = atan2(local_6Ch, local_70h);
-    local_18p = -local_7Cl;
-    local_14a = 0;
-    func_0065F457((S_0065F457_8 *)(int)&local_1Cf, (S_0065F457_C *)(int)local_60d);
+    func_0071996E((S_0071996E_8 *)&local_Cj);
+    local_10n = sqrtf(local_Cj.x * local_Cj.x + local_Cj.z * local_Cj.z);
+    local_1Cf.x = atan2f(local_Cj.y, local_10n);
+    local_1Cf.y = -atan2f(local_Cj.x, local_Cj.z);
+    local_1Cf.z = 0.0f;
+    func_0065F457((S_0065F457_8 *)&local_1Cf, (S_0065F457_C *)(int)local_60d);
     func_0067B8F1((S_0067B8F1_8 *)(int)local_60d, local_20b);
     local_20b->f30 = 0.0f;
     local_20b->f34 = 96.0f;
@@ -2278,7 +2459,12 @@ void func_0071EED2(P_00A21A58 *arg0)
     func_0071EACF((int)arg0);
 }
 
-/* @draft 0x0071EF63 ff7 func_0071EF63 */
+/* WHAT IT DOES: Moves the rider without drawing the slope.
+ * HOW: Moves him, finds the piece and the face he is on, and works out the height of the ground and its
+ *      angles.
+ * Entry: nothing
+ * Exit: the places and angles of the rider are set */
+/* @implements 0x0071EF63 ff7 func_0071EF63 */
 void func_0071EF63(void)
 {
     int local_Cb;
@@ -2294,7 +2480,7 @@ void func_0071EF63(void)
     func_0071F20D(0);
     D_00DC9998 = (P_00DC9998 *)(D_00917950->fEA > 0 ? (int)D_00917950->f23C + D_00917950->f13C->f08[D_00917950->fEA - 1] * 884 + 344 : (int)local_4i + 8);
     for (local_8 = 0; local_8 < 3; local_8++) {
-        local_Cb = *(u8 *)((char *)local_4i + D_00917950->fEE * 4 + local_8 + 596);
+        local_Cb = ((CoursePiece *)local_4i)->face[D_00917950->fEE][local_8];
         *(Block8 *)((char *)D_00DC9298 + local_8 * 8) = ((Block8 *)local_4i)[local_Cb + 1];
         if (local_Cb < 7) {
             D_00DC929A[local_8].f00 = D_00DC9998[local_Cb].f02 - D_00DC9998->f02;
@@ -2686,6 +2872,10 @@ int func_00720293(void)
     return local_8a;
 }
 
-/* @todo 0x007AB500 ff7 func_007AB500: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_007192AF when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB500 ff7 by func_007192AF */
 
-/* @todo 0x007AB50B ff7 func_007AB50B: no ebp frame */
+/* WHAT IT DOES: Frees the memory of a new in func_007192AF when the constructor throws.
+ * HOW: The compiler makes it from that new; it has no source of its own. */
+/* @made 0x007AB50B ff7 by func_007192AF */

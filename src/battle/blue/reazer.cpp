@@ -173,7 +173,13 @@ void func_0056C37E(void)
     }
 }
 
-/* @draft 0x0056C798 ff7 func_0056C798 */
+/* WHAT IT DOES: Flies one laser of the reazer effect and draws its trail.
+ * HOW: The same state machine as the missile of matra, with a ring of 24 places. When a beam
+ *      arrives it may pass the target once more, by a random number, up to four times. Every
+ *      third beam that ends plays the sound.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0056C798 ff7 func_0056C798 */
 void func_0056C798(void)
 {
     int local_94h[8];
@@ -328,8 +334,7 @@ void func_0056C798(void)
     if (local_68h) {
         local_4Cg = local_24n->f70;
         local_58f = local_24n->f74;
-        *(int *)((char *)local_24n + local_4Cg * 8 + 120) = *(int *)local_34p;
-        *(int *)((char *)local_24n + local_4Cg * 8 + 124) = *(int *)&local_30a;
+        ((Block8 *)local_24n)[local_4Cg + 15] = *(Block8 *)local_34p;
         *(s16 *)((char *)local_24n + local_4Cg * 8 + 126) = 1;
         local_4Cg++;
         if (local_4Cg >= 24) {

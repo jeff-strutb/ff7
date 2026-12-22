@@ -1,10 +1,201 @@
 #include "game.h"
 
-/* @todo 0x006A39A0 ff7 func_006A39A0: push of an unset register */
+/* WHAT IT DOES: Draws a line that is less than half as steep as it is long, from both ends to the
+ *      middle.
+ * HOW: Hand-written assembly in the original. Every turn sets two pixels at each end. The error
+ *      chooses one of three patterns for the two steps: none to the side, the second one, or the
+ *      first one. Up to three pixels are left over and drawn at the end.
+ * Entry: the start error, bytes to the side, bytes along the line, the colour, the addresses of
+ *      the first and of the last pixel. Two increments, a limit, the number of double steps and
+ *      the number of pixels left over stand in globals.
+ * Exit: nothing; the pixels are written. */
+/* @draft 0x006A39A0 ff7 func_006A39A0 */
+void func_006A39A0(int error, int sideStep, int step, int color, int first, int last)
+{
+    int count;
 
-/* @todo 0x006A3AA1 ff7 func_006A3AA1: push of an unset register */
+    count = D_00DA4360;
+    *(u16 *)first = (u16)color;
+    *(u16 *)last = (u16)color;
+    while (count) {
+        if (error < 0) {
+            first += step;
+            *(u16 *)first = (u16)color;
+            first += step;
+            *(u16 *)first = (u16)color;
+            last -= step;
+            *(u16 *)last = (u16)color;
+            last -= step;
+            *(u16 *)last = (u16)color;
+            error += D_00DA4350;
+        } else if (error < D_00DA4358) {
+            first += step;
+            *(u16 *)first = (u16)color;
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            last -= step;
+            *(u16 *)last = (u16)color;
+            last -= step + sideStep;
+            *(u16 *)last = (u16)color;
+            error += D_00DA4354;
+        } else {
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            first += step;
+            *(u16 *)first = (u16)color;
+            last -= step + sideStep;
+            *(u16 *)last = (u16)color;
+            last -= step;
+            *(u16 *)last = (u16)color;
+            error += D_00DA4354;
+        }
+        count--;
+    }
+    count = D_00DA435C;
+    if (count) {
+        if (error < 0) {
+            first += step;
+            *(u16 *)first = (u16)color;
+            if (count > 1) {
+                first += step;
+                *(u16 *)first = (u16)color;
+                if (count > 2) {
+                    last -= step;
+                    *(u16 *)last = (u16)color;
+                }
+            }
+        } else if (error < D_00DA4358) {
+            first += step;
+            *(u16 *)first = (u16)color;
+            if (count > 1) {
+                first += step + sideStep;
+                *(u16 *)first = (u16)color;
+                if (count > 2) {
+                    last -= step;
+                    *(u16 *)last = (u16)color;
+                }
+            }
+        } else {
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            if (count > 1) {
+                first += step;
+                *(u16 *)first = (u16)color;
+                if (count > 2) {
+                    last -= step + sideStep;
+                    *(u16 *)last = (u16)color;
+                }
+            }
+        }
+    }
+}
 
-/* @todo 0x006A3BB8 ff7 func_006A3BB8: dec ecx */
+/* WHAT IT DOES: Draws a line that is at least half as steep as it is long, from both ends to the
+ *      middle.
+ * HOW: Hand-written assembly in the original. Every turn sets two pixels at each end. The error
+ *      chooses one of three patterns for the two steps: both to the side, the second one, or the
+ *      first one. Up to three pixels are left over and drawn at the end.
+ * Entry: the start error, bytes to the side, bytes along the line, the colour, the addresses of
+ *      the first and of the last pixel. Two increments, a limit, the number of double steps and
+ *      the number of pixels left over stand in globals.
+ * Exit: nothing; the pixels are written. */
+/* @draft 0x006A3AA1 ff7 func_006A3AA1 */
+void func_006A3AA1(int error, int sideStep, int step, int color, int first, int last)
+{
+    int count;
+
+    count = D_00DA4360;
+    *(u16 *)first = (u16)color;
+    *(u16 *)last = (u16)color;
+    while (count) {
+        if (error > 0) {
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            last -= step + sideStep;
+            *(u16 *)last = (u16)color;
+            last -= step + sideStep;
+            *(u16 *)last = (u16)color;
+            error += D_00DA4350;
+        } else if (error < D_00DA4358) {
+            first += step;
+            *(u16 *)first = (u16)color;
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            last -= step;
+            *(u16 *)last = (u16)color;
+            last -= step + sideStep;
+            *(u16 *)last = (u16)color;
+            error += D_00DA4354;
+        } else {
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            first += step;
+            *(u16 *)first = (u16)color;
+            last -= step + sideStep;
+            *(u16 *)last = (u16)color;
+            last -= step;
+            *(u16 *)last = (u16)color;
+            error += D_00DA4354;
+        }
+        count--;
+    }
+    count = D_00DA435C;
+    if (count) {
+        if (error > 0) {
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            if (count > 1) {
+                first += step + sideStep;
+                *(u16 *)first = (u16)color;
+                if (count > 2) {
+                    last -= step + sideStep;
+                    *(u16 *)last = (u16)color;
+                }
+            }
+        } else if (error < D_00DA4358) {
+            first += step;
+            *(u16 *)first = (u16)color;
+            if (count > 1) {
+                first += step + sideStep;
+                *(u16 *)first = (u16)color;
+                if (count > 2) {
+                    last -= step;
+                    *(u16 *)last = (u16)color;
+                }
+            }
+        } else {
+            first += step + sideStep;
+            *(u16 *)first = (u16)color;
+            if (count > 1) {
+                first += step;
+                *(u16 *)first = (u16)color;
+                if (count > 2) {
+                    last -= step;
+                    if (error > D_00DA4358) {
+                        last -= sideStep;
+                    }
+                    *(u16 *)last = (u16)color;
+                }
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Sets a row or a column of 16 bit pixels.
+ * HOW: Hand-written assembly in the original. At least one pixel is set.
+ * Entry: number of pixels, bytes from one to the next, the colour, the address of the first.
+ * Exit: nothing; the pixels are written. */
+/* @draft 0x006A3BB8 ff7 func_006A3BB8 */
+void func_006A3BB8(int count, int step, int color, int address)
+{
+    do {
+        *(u16 *)address = (u16)color;
+        address += step;
+        count--;
+    } while (count > 0);
+}
 
 /* @draft 0x006A3BD7 ff7 func_006A3BD7 */
 void func_006A3BD7(int arg0, int arg1, int arg2, int arg3, int arg4, S_0040AA70_m8 *arg5)

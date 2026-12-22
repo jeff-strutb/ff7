@@ -119,7 +119,8 @@ Each was compiled and compared before it was used.
 - **A function that returns a `double` expression with no `fst dword` before its end** returns `double`.
 - **A `double` copied with two `mov` pairs** is `a = b` between doubles, or a conditional value of type `double`.
 - **`mov r,[p+i*8]; mov q,[p+i*8+4]`, then both stored** is one assignment of an 8 byte record.
-- **`rep movsd` with `esi` loaded first** is `memcpy` as an intrinsic. With `edi` first it is a record assignment.
+- **`rep movsd` with `edi` loaded first** is `memcpy` as an intrinsic. With `esi` first it is a record assignment.
+  When the source needs one more load than the target both load `esi` first, and the order proves nothing.
 - **`repe cmpsb` with a constant count** is the intrinsic `strcmp` against a literal (count = length + 1).
   A loop with `add [ebp-N],2` in it is the intrinsic `strcmp` between two strings that are not literals.
 - **`or ax,0xffff`** is `return -1` from a function that returns `s16`.
@@ -134,3 +135,56 @@ Each was compiled and compared before it was used.
 - **`return;` in an empty arm** jumps to the end; an empty `{}` with an `else` jumps to the end of the `else`.
 - **`ja` in the tests of a `switch`**: the value is unsigned.
 - **`Matrix m = {...}`** stores nine words one by one, then clears twelve bytes from a zeroed register.
+
+## Registers with no code
+
+Values take `eax`, `ecx`, `edx` in turn. Where the original skips one or two of them with nothing between, the
+source had a test that left no code: `if (0) { }` takes one register, two of them take two. What the test asked cannot
+be read back, so the source says `if (0) { }` with the comment `left out by the compiler`, never a condition that was
+made up, and HOW says so. Code after a `return` also takes its registers and leaves nothing.
+
+Where only the registers differ from some point on, look there for the gap before turning any statement round.
+
+## More shapes, by subject
+
+Addresses in brackets are functions that show it.
+
+**Copies and stores**
+- A record of 4 or 8 bytes loads the value first, then the target. An `int`, `float` or pointer loads the target first.
+  (5D5F9A, 66641C, 692E04)
+- `a = b = x` on indexed `short` or byte elements reads `b` back, with its index terms the other way round. (4AA87D, 61B12C)
+- `a[i][j] |= x` works out the address again for the store. `|= 0x8000` is `or ah,0x80` on a `u16`, `or ax,0x8000` on an `s16`.
+- `s16 v[4] = {a, b, c}`: the member left out is cleared through a zeroed register; a zero that is written is stored as
+  an immediate. A long tail left out is one `rep stosd`. (46F19D, 77571D)
+- `float = (double)float` is `fld; fstp`, not two moves. (6797BB)
+- A `double` read through a pointer and pushed loads the pointer once; two `int` arguments load it twice. (774122)
+
+**Addresses and sums**
+- `base + const + i * n` puts the base first in the `lea`, `i * n + const + base` puts it second. (4503E6)
+- `rec[i].sub[j].name[k]` and `p->v[i][j]` keep the member's offset in the last operand; the same written with casts folds
+  it into the `lea`. (63D022, 5D7E86, 7907CE)
+- `D[ch + off]` on a pointer adds the indexes first; `D + off + ch` does not. (6EB662)
+- Constants in a long sum fold only when they are neighbours once the products are moved. (6F82EA)
+- `G * x / n` loads the global into a register, `x * G / n` multiplies from memory. (73F38B, 4B92A5)
+- `leaf + (a * b + c * d)` works out both products and adds the leaf from memory. (680787)
+
+**Conditions**
+- `c ? K1 : K2` with `int` constants is `neg; sbb; and; add`. With `float` constants each arm goes to a temporary. (6B6F4D)
+- `x > n ? 1 : 0` is `setg`. The form with jumps is an `if` and `else` into a named local. (676FEA)
+- `if (0 && x)` drops the test of `x`; `if (0) { if (x) ... }` keeps it. (79DBE3, 697580)
+- A `switch` on a byte keeps it in a byte slot. With cases that only `break` nothing else is left of it. (406770, 739574)
+- Cases 0 to 3 give a jump table and 1 to 3 give compares, so an empty `case 0` shows. (6D12AE)
+- `return -1` from a byte function is `or al,0xff`, which looks like `x | 0xff`. (609303)
+
+**Floating point**
+- `(float)a / ((float)b)` is `fild; fild; fdivp`; without the extra brackets it is `fidiv`. (66009C)
+- `call __CIsin; fst T; fstp x` is the library's inline `sinf`, under `/Ob1 /Oi`. (721722)
+- An unused compare `fld; fcomp` stays only when one side is `volatile`. (5E84C0)
+
+**Blocks, inline functions and C++**
+- Each `{ }` has its own run of slots after the function's locals, in order; blocks side by side do not share. (77571D)
+- An inline function called with a constant condition tests it at run time and keeps its result in a temporary. (50473A)
+- `new T[n]` keeps the count in a temporary. `delete p` makes two temporaries with a destructor, one without. (72669B, 6505A5)
+- A function with `fs:[0]` in it has a `new` of a class with a constructor, or a local with a destructor, under `/GX`. The
+  11 byte functions at the end of `.text` are the clean-up of those `new`. They are tagged `@made`.
+- If `eax` is not loaded with `this` at the end, it is a plain method and not a constructor. (72669B)

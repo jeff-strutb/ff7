@@ -1,5 +1,10 @@
 #include "game.h"
 
+/* A place in a list of vertices, copied as a record. */
+struct ListPlace {
+    int address;
+};
+
 /* @draft 0x0066CAD0 ff7 func_0066CAD0 */
 void func_0066CAD0(S_0066CAD0_8 *arg0, int arg1, S_0040AA70_m8 *arg2)
 {
@@ -587,7 +592,15 @@ void func_0066DACD(int arg0, S_00428FFC_mC *arg1)
     }
 }
 
-/* @draft 0x0066DC3B ff7 func_0066DC3B */
+/* WHAT IT DOES: makes room for arg0 primitives in a drawing list that shares its index table.
+ * HOW: When the frame of the list is not the present one the list starts anew. When fewer than
+ *      arg0 places are left, a block for at least 32 is taken from the pools and put in front of
+ *      the chain in f8C. Its indices are the common table in f58 up to 512 primitives and are
+ *      written by func_0066DA38 above that. The write positions for vertices, indices and palette
+ *      numbers are then handed out and moved on by the sizes for one primitive.
+ * Entry: arg0 the number of primitives. arg1 the list, it may be 0.
+ * Exit: 1 with f70, f74 and f78 of the list at the places to write to, 0 when there is no list. */
+/* @implements 0x0066DC3B ff7 func_0066DC3B */
 int func_0066DC3B(int arg0, S_00428FFC_mC *arg1)
 {
     S_00428FFC_mC *local_24k;
@@ -640,11 +653,11 @@ int func_0066DC3B(int arg0, S_00428FFC_mC *arg1)
             } else {
                 local_8h->f20 = arg1->f58;
             }
-            local_8h->f10 = local_8h->f14;
-            *(int *)((char *)local_8h + 28) = (int)local_8h->f20;
+            *(ListPlace *)((char *)local_8h + 16) = *(ListPlace *)((char *)local_8h + 20);
+            *(ListPlace *)((char *)local_8h + 28) = *(ListPlace *)((char *)local_8h + 32);
             local_8h->f24 = local_8h->f28;
-            arg1->f80 = (S_00428FFC_mC *)*(int *)((char *)local_8h + 16);
-            arg1->f84 = (S_00428FFC_mC *)*(int *)((char *)local_8h + 28);
+            *(ListPlace *)((char *)arg1 + 128) = *(ListPlace *)((char *)local_8h + 16);
+            *(ListPlace *)((char *)arg1 + 132) = *(ListPlace *)((char *)local_8h + 28);
             arg1->f88 = (S_00428FFC_mC *)*(int *)((char *)local_8h + 36);
             arg1->f50 = (int *)local_10;
         }
@@ -652,8 +665,8 @@ int func_0066DC3B(int arg0, S_00428FFC_mC *arg1)
         *(int *)((char *)local_8h + 8) += arg0;
         *(int *)((char *)arg1 + 76) += arg0;
         *(int *)((char *)arg1 + 80) -= arg0;
-        arg1->f70 = arg1->f80;
-        arg1->f74 = arg1->f84;
+        *(ListPlace *)((char *)arg1 + 112) = *(ListPlace *)((char *)arg1 + 128);
+        *(ListPlace *)((char *)arg1 + 116) = *(ListPlace *)((char *)arg1 + 132);
         arg1->f78 = (u8 *)arg1->f88;
         if (arg0 > 1) {
             *(int *)((char *)arg1 + 128) += (int)arg1->f40 * arg0;
@@ -740,7 +753,13 @@ void func_0066E0D3(int *arg0, S_0042F358_m48 *arg1, S_00428FFC_mC *arg2)
     }
 }
 
-/* @draft 0x0066E115 ff7 func_0066E115 */
+/* WHAT IT DOES: makes room for arg0 elements in a drawing list without palette numbers.
+ * HOW: It is func_0066DC3B with the sizes in f5C to f68 and the index table in f6C, and without
+ *      palette numbers in the block. Above 512 the indices are written by func_0066DA87, two for
+ *      each element.
+ * Entry: arg0 the number of elements. arg1 the list, it may be 0.
+ * Exit: 1 with f70 and f74 of the list at the places to write to, 0 when there is no list. */
+/* @implements 0x0066E115 ff7 func_0066E115 */
 int func_0066E115(int arg0, S_00428FFC_mC *arg1)
 {
     S_00428FFC_mC *local_24k;
@@ -790,18 +809,18 @@ int func_0066E115(int arg0, S_00428FFC_mC *arg1)
             } else {
                 local_8h->f20 = arg1->f6C;
             }
-            local_8h->f10 = local_8h->f14;
-            *(int *)((char *)local_8h + 28) = (int)local_8h->f20;
-            arg1->f80 = (S_00428FFC_mC *)*(int *)((char *)local_8h + 16);
-            arg1->f84 = (S_00428FFC_mC *)*(int *)((char *)local_8h + 28);
+            *(ListPlace *)((char *)local_8h + 16) = *(ListPlace *)((char *)local_8h + 20);
+            *(ListPlace *)((char *)local_8h + 28) = *(ListPlace *)((char *)local_8h + 32);
+            *(ListPlace *)((char *)arg1 + 128) = *(ListPlace *)((char *)local_8h + 16);
+            *(ListPlace *)((char *)arg1 + 132) = *(ListPlace *)((char *)local_8h + 28);
             arg1->f50 = (int *)local_10;
         }
         local_8h = arg1->f8C;
         *(int *)((char *)local_8h + 8) += arg0;
         *(int *)((char *)arg1 + 76) += arg0;
         *(int *)((char *)arg1 + 80) -= arg0;
-        arg1->f70 = arg1->f80;
-        arg1->f74 = arg1->f84;
+        *(ListPlace *)((char *)arg1 + 112) = *(ListPlace *)((char *)arg1 + 128);
+        *(ListPlace *)((char *)arg1 + 116) = *(ListPlace *)((char *)arg1 + 132);
         arg1->f78 = (u8 *)arg1->f88;
         if (arg0 > 1) {
             *(int *)((char *)arg1 + 128) += (int)arg1->f64 * arg0;

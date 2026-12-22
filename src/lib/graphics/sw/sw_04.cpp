@@ -178,7 +178,12 @@ void func_006A6655(S_006B23CE_14 *arg0, S_006A6655_C *arg1, S_006A6655_10 *arg2)
     func_006A647E((S_006A647E_8 *)arg1);
 }
 
-/* @draft 0x006A672F ff7 func_006A672F */
+/* WHAT IT DOES: works out the color of a flat triangle.
+ * HOW: The bytes of each color are added over the three corners and the table in f148 turns the
+ *      sum into one byte. func_006859E1 packs the result for the screen.
+ * Entry: arg0 is not used. arg1 the renderer record. arg2 the triangle with its three corners.
+ * Exit: f14 of the renderer record is the color. */
+/* @implements 0x006A672F ff7 func_006A672F */
 void func_006A672F(int arg0, S_006A672F_C *arg1, S_006A672F_10 *arg2)
 {
     S_006A672F_m10 *local_10i;
@@ -189,14 +194,22 @@ void func_006A672F(int arg0, S_006A672F_C *arg1, S_006A672F_10 *arg2)
     local_Cd = arg2->f00;
     local_10i = arg2->f04;
     local_8e = arg2->f08;
-    local_4i[2] = *(u8 *)((char *)arg1->f148 + local_Cd->f56 + local_10i->f56 + local_8e->f56);
-    local_4i[1] = *(u8 *)((char *)arg1->f148 + local_Cd->f55 + local_10i->f55 + local_8e->f55);
-    local_4i[0] = *(u8 *)((char *)arg1->f148 + local_Cd->f54 + local_10i->f54 + local_8e->f54);
+    local_4i[2] = ((u8 *)arg1->f148)[local_Cd->f56 + local_10i->f56 + local_8e->f56];
+    local_4i[1] = ((u8 *)arg1->f148)[local_Cd->f55 + local_10i->f55 + local_8e->f55];
+    local_4i[0] = ((u8 *)arg1->f148)[local_Cd->f54 + local_10i->f54 + local_8e->f54];
     local_4i[3] = 255;
     arg1->f14 = func_006859E1(*(int *)local_4i, func_00675C8B());
 }
 
-/* @draft 0x006A67F0 ff7 func_006A67F0 */
+/* WHAT IT DOES: works out the color and the depth steps of a flat triangle.
+ * HOW: func_006B23CE prepares the differences of the corners. The color is made as in
+ *      func_006A672F. The depth differences of the second and the third corner to the first then
+ *      give the steps in f20 and f40, and func_006B1DE4 stores the first of them as a fixed point
+ *      number at +92 of the renderer record.
+ * Entry: arg0 the record of the steps. arg1 the renderer record. arg2 the triangle with its three
+ *      corners.
+ * Exit: f14 of the renderer record is the color, f20 and f40 of the step record the depth steps. */
+/* @implements 0x006A67F0 ff7 func_006A67F0 */
 void func_006A67F0(S_006B23CE_14 *arg0, S_006A67F0_C *arg1, S_006A67F0_10 *arg2)
 {
     S_006A6F01_m14 *local_18;
@@ -210,9 +223,9 @@ void func_006A67F0(S_006B23CE_14 *arg0, S_006A67F0_C *arg1, S_006A67F0_10 *arg2)
     local_18 = arg2->f04;
     local_Cg = arg2->f08;
     func_006B23CE((S_006B23CE_8 *)local_10e, local_18, local_Cg, arg0);
-    local_4i[2] = *(u8 *)((char *)arg1->f148 + local_10e->f56 + local_18->f56 + local_Cg->f56);
-    local_4i[1] = *(u8 *)((char *)arg1->f148 + local_10e->f55 + local_18->f55 + local_Cg->f55);
-    local_4i[0] = *(u8 *)((char *)arg1->f148 + local_10e->f54 + local_18->f54 + local_Cg->f54);
+    local_4i[2] = ((u8 *)arg1->f148)[local_10e->f56 + local_18->f56 + local_Cg->f56];
+    local_4i[1] = ((u8 *)arg1->f148)[local_10e->f55 + local_18->f55 + local_Cg->f55];
+    local_4i[0] = ((u8 *)arg1->f148)[local_10e->f54 + local_18->f54 + local_Cg->f54];
     local_4i[3] = 255;
     arg1->f14 = func_006859E1(*(int *)local_4i, func_00675C8B());
     local_8g = local_18->f08 - local_10e->f08;

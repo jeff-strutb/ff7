@@ -336,7 +336,12 @@ void func_005C1975(void)
     }
 }
 
-/* @draft 0x005C1AF1 ff7 func_005C1AF1 */
+/* WHAT IT DOES: Runs the camera of an effect for one frame.
+ * HOW: At the end marker the task stops itself and starts the one that follows. On the first frame it keeps
+ *      the camera position. Then it moves the camera and chooses how the view is set. Each empty if (0) is
+ *      a test the compiler left out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: nothing. Exit: nothing; the camera state is changed. */
+/* @implements 0x005C1AF1 ff7 func_005C1AF1 */
 void func_005C1AF1(void)
 {
     if (D_00BEE498 == 255) {
@@ -359,6 +364,9 @@ void func_005C1AF1(void)
     func_005C1D0A();
     if (D_00BE3560 && !D_00BECDC8[D_00BE3A68].f02) {
         D_00BECDC8[D_00BE3A68].f02 = 1;
+        if (0) {
+            /* left out by the compiler */
+        }
     } else if (D_00BEE498 == 255) {
         func_0042976D(0, 0, 3);
     } else {
@@ -506,7 +514,12 @@ void func_005C1FE0(s16 arg0, s16 arg1)
     }
 }
 
-/* @draft 0x005C203E ff7 func_005C203E */
+/* WHAT IT DOES: Chooses where the camera starts from for an action.
+ * HOW: The setting for camera movement, battle 78 and the number of the camera decide between the camera of
+ *      the battle, the entry of the camera table in use, and entry 3 of that table. Seven camera numbers do
+ *      not take the camera of the battle even when the movement is turned off.
+ * Entry: the camera number, or -1 or -2 for a fixed choice. Exit: nothing; the camera state is changed. */
+/* @implements 0x005C203E ff7 func_005C203E */
 void func_005C203E(s16 arg0)
 {
     if (D_00999E00 == 78) {
@@ -516,10 +529,10 @@ void func_005C203E(s16 arg0)
     if (D_00BE44B4 == 100) {
         if ((D_00DB23FA & 0x300) == 256) {
             func_005C222D();
-        } else {
-            D_00BEC98C = 1;
-            func_005C22C0(D_00BF7628);
+            return;
         }
+        D_00BEC98C = 1;
+        func_005C22C0(D_00BF7628);
     } else if (!D_0091065C && !D_00BEC99C) {
         func_005C2219();
     } else {

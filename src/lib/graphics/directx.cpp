@@ -106,7 +106,15 @@ void func_00675D18(S_0040AA70_m8 *arg0)
     }
 }
 
-/* @draft 0x00675D2C ff7 func_00675D2C */
+/* WHAT IT DOES: is the window procedure of the game.
+ * HOW: The window is noted in f5C of the graphics record, then the message is sorted. Keyboard,
+ *      mouse, activation (28) and message 537 go to the callbacks in fA08, fA04, fA28 and fA2C
+ *      when they are set. Moving and sizing store the new place and size, painting only validates
+ *      the window, and closing posts the end of the program. Ctrl+Q sets fA54, after asking the
+ *      callback in fA5C when there is one. What is not known goes to DefWindowProcA.
+ * Entry: arg0 the window, arg1 the message, arg2 and arg3 its two parameters.
+ * Exit: what DefWindowProcA answers for a message that is not handled here, 0 otherwise. */
+/* @implements 0x00675D2C ff7 func_00675D2C */
 int __stdcall func_00675D2C(int arg0, int arg1, int arg2, int arg3)
 {
     int local_4Ck;
@@ -181,6 +189,8 @@ int __stdcall func_00675D2C(int arg0, int arg1, int arg2, int arg3)
             switch (arg2) {
             case 1:
                 local_4i->f20 = 1;
+            case 0:
+                ;
             }
             break;
         case 16:
@@ -369,7 +379,13 @@ S_0040AA70_m8 *func_00676571(void)
     return func_006763FE((S_00675B36_8 *)(int)local_8i);
 }
 
-/* @draft 0x00676593 ff7 func_00676593 */
+/* WHAT IT DOES: closes a counting period once the time in f30 has passed.
+ * HOW: The clock is read, the difference to the reading kept at +80 is turned into a number, and
+ *      when it reaches f30 the counter at +64 moves to +72, starts again at 0 and the reading is
+ *      taken anew. The time over the limit is worked out and not used.
+ * Entry: arg0 the graphics record.
+ * Exit: the counters at +64 and +72 and the reading at +80 are renewed when the time has passed. */
+/* @implements 0x00676593 ff7 func_00676593 */
 void func_00676593(S_0067675A_8 *arg0)
 {
     int local_20i[2];
@@ -382,9 +398,8 @@ void func_00676593(S_0067675A_8 *arg0)
     local_8i = func_0065FEFD((S_0065FEFD_8 *)(int)local_10a);
     if (local_8i >= arg0->f30) {
         local_18e = local_8i - arg0->f30;
-        *(Block8 *)((char *)arg0 + 72) = *(Block8 *)((char *)arg0 + 64);
-        arg0->f40 = 0;
-        arg0->f44 = 0;
+        *(double *)((char *)arg0 + 72) = *(double *)((char *)arg0 + 64);
+        *(double *)((char *)arg0 + 64) = 0.0;
         func_0065FE40((int)arg0 + 80);
     }
 }
@@ -697,12 +712,23 @@ int *func_00676FBB(int arg0)
     return local_8a;
 }
 
-/* @draft 0x00676FEA ff7 func_00676FEA */
+/* WHAT IT DOES: gives the surface that is drawn into.
+ * HOW: The surfaces stand in a row from +124. With more than one of them the second is taken, the
+ *      first back surface, otherwise the first.
+ * Entry: arg0 the graphics record; f960 is the number of surfaces.
+ * Exit: the surface. */
+/* @implements 0x00676FEA ff7 func_00676FEA */
 int *func_00676FEA(S_0040AA70_m8 *arg0)
 {
+    int local_8a;
     int *local_4i;
 
-    local_4i = (int *)*(int *)((char *)arg0 + (arg0->f960 > 1) * 4 + 124);
+    if (arg0->f960 > 1) {
+        local_8a = 1;
+    } else {
+        local_8a = 0;
+    }
+    local_4i = (int *)*(int *)((char *)arg0 + local_8a * 4 + 124);
     return local_4i;
 }
 
@@ -862,7 +888,13 @@ int func_00677335(int arg0, int arg1)
     return local_4i;
 }
 
-/* @draft 0x006773F2 ff7 func_006773F2 */
+/* WHAT IT DOES: picks the depth for a Z buffer from the depths a device supports.
+ * HOW: The depths of D_00903210 are tried in their order, 16, 32, 8 and 24, and func_00677335
+ *      tells whether the mask has the bit of the depth. The 0 at the end of the table stops the
+ *      search.
+ * Entry: arg0 the mask of the supported depths.
+ * Exit: the first depth that fits, or 0 when none does. */
+/* @implements 0x006773F2 ff7 func_006773F2 */
 int func_006773F2(int arg0)
 {
     int local_8a;
@@ -872,9 +904,9 @@ int func_006773F2(int arg0)
     do {
         local_4i = D_00903210[local_8a];
         if (func_00677335(local_4i, arg0)) {
-        } else {
-            local_8a++;
+            break;
         }
+        local_8a++;
     } while (local_4i > 0);
     return local_4i;
 }
@@ -974,7 +1006,22 @@ int func_006774B1(S_00428FFC_mC *arg0)
     return local_4i;
 }
 
-/* @draft 0x00677761 ff7 func_00677761 */
+/* WHAT IT DOES: sets up DirectDraw and Direct3D for the renderer described by arg0: the driver
+ *      table, the surfaces, the Z buffer, the texture formats, the viewports and the state blocks.
+ *      The steps are written to the log.
+ * HOW: fA60 picks the driver table (0 and 1 are built in, 2 is made by the function in fA88) and
+ *      fA74 says which parts follow. Bit 0: the devices are listed and created, the caps of the
+ *      hardware and of the emulation are copied into the record, the display mode is set when f964
+ *      asks for the full screen, and the front surface with f960 - 1 back surfaces is created. In
+ *      a window the back surfaces are made one by one with a clipper. Bit 1: a Direct3D device is
+ *      chosen from the list in f2BC, a Z buffer is made when f97C and f98C ask for it, the texture
+ *      formats are listed and the two viewports are set up. At the end the surface is locked and
+ *      unlocked once as a test, the color tables of fA44 are filled and the screen is cleared.
+ * Entry: arg0 the graphics record with the window, the size, the depth and the options filled in;
+ *      it may be 0.
+ * Exit: what func_006774B1 answers, which makes the rest of the state; 0 when an earlier step
+ *      failed that cannot be passed over. f64 says whether the devices were set up. */
+/* @implements 0x00677761 ff7 func_00677761 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_00677761(S_0040AA70_m8 *arg0)
 {
@@ -1072,30 +1119,36 @@ int func_00677761(S_0040AA70_m8 *arg0)
         }
         if (arg0->fA74 & 1) {
             local_D0e = 0;
-            if (func_006646C9(DirectDrawEnumerateA(), (char *)(int)func_00676A34, (int)func_00675C95(arg0)) && !arg0->f968) {
+            if (func_006646C9(DirectDrawEnumerateA((int)func_00676A34, (int)func_00675C95(arg0)), "C:\\lib\\src\\graphics\\directx.cpp", 0x5ec) && !arg0->f968) {
                 if (arg0->f68 && *(int *)((char *)arg0->f68 + 8) > 0) {
+                    local_D0e = *(int *)(*(int *)((char *)arg0->f68 + 12) + 4);
                 } else {
+                    arg0->f968 = 1;
                 }
             }
-            if (!arg0->f968 && (arg0->f964 && func_006646C9(DirectDrawCreate(), 0, (int)arg0 + 584))) {
+            if (!arg0->f968 && (arg0->f964 && func_006646C9(DirectDrawCreate(0, (int)arg0 + 584, 0), "C:\\lib\\src\\graphics\\directx.cpp", 0x605))) {
+                local_D8c = arg0->f248;
                 func_0067747C((S_0067747C_8 *)((int)arg0 + 592));
-                if (func_006646C9(((int (__stdcall *)(int, int, int, int, int, int, int))*(int *)((char *)*(local_D8c = arg0->f248) + 48))((int)local_D8c, (int)arg0 + 592, (int)"C:\\lib\\src\\graphics\\directx.cpp", 0x60d, 0, (int)"C:\\lib\\src\\graphics\\directx.cpp", 0x605), "C:\\lib\\src\\graphics\\directx.cpp", 0x5ec)) {
+                if (func_006646C9(((Com12_1 *)local_D8c)->m12((int)arg0 + 592), "C:\\lib\\src\\graphics\\directx.cpp", 0x60d)) {
                     arg0->f24C = 1;
                 }
                 if (func_006646C9(((Com20_2 *)local_D8c)->m20(arg0->f5C, 8), "C:\\lib\\src\\graphics\\directx.cpp", 0x612)) {
                     func_006646C9(((Com21_3 *)local_D8c)->m21((int)arg0->f954, (int)arg0->f958, arg0->f95C), "C:\\lib\\src\\graphics\\directx.cpp", 0x614);
                 }
             }
-            if (func_006646C9(DirectDrawCreate(), (char *)local_D0e, (int)arg0 + 116)) {
+            if (func_006646C9(DirectDrawCreate(local_D0e, (int)arg0 + 116, 0), "C:\\lib\\src\\graphics\\directx.cpp", 0x61d)) {
+                local_DCf = arg0->f74;
                 if (arg0->f964) {
                     func_0067747C((S_0067747C_8 *)((int)arg0 + 476));
-                    if (func_006646C9(((int (__stdcall *)(int, int, int, int, int, int, int))*(int *)((char *)*(local_DCf = arg0->f74) + 48))((int)local_DCf, (int)arg0 + 476, (int)"C:\\lib\\src\\graphics\\directx.cpp", 0x62a, 0, (int)"C:\\lib\\src\\graphics\\directx.cpp", 0x61d), "C:\\lib\\src\\graphics\\directx.cpp", 0x5ec)) {
+                    if (func_006646C9(((Com12_1 *)local_DCf)->m12((int)arg0 + 476), "C:\\lib\\src\\graphics\\directx.cpp", 0x62a)) {
                         arg0->f1D8 = 1;
                     }
                 }
                 memset((char *)(int)&local_3B8h, 0, 364);
                 memset((char *)(int)local_248n, 0, 364);
-                if (func_006646C9(((Com11_7 *)arg0->f74)->m11((int)&local_3B8h, (int)local_248n, (int)"C:\\lib\\src\\graphics\\directx.cpp", 0x637, 0, (int)"C:\\lib\\src\\graphics\\directx.cpp", 0x61d), "C:\\lib\\src\\graphics\\directx.cpp", 0x5ec)) {
+                local_3B8h = 364;
+                local_248n[0] = 364;
+                if (func_006646C9(((Com11_2 *)arg0->f74)->m11((int)&local_3B8h, (int)local_248n), "C:\\lib\\src\\graphics\\directx.cpp", 0x637)) {
                     *(Block364 *)((char *)arg0 + 0x4bc) = *(Block364 *)&local_3B8h;
                     *(Block364 *)((char *)arg0 + 0x628) = *(Block364 *)local_248n;
                     if (arg0->f948) {
@@ -1106,7 +1159,7 @@ int func_00677761(S_0040AA70_m8 *arg0)
                     }
                 }
                 local_24Ca = 0;
-                if (func_006646C9(((int (__stdcall *)(int, int, int))*(int *)*(local_DCf = arg0->f74))((int)local_DCf, (int)D_007ADF80, (int)arg0 + 120), "C:\\lib\\src\\graphics\\directx.cpp", 0x648)) {
+                if (func_006646C9(((Com0_2 *)local_DCf)->m0((int)D_007ADF80, (int)arg0 + 120), "C:\\lib\\src\\graphics\\directx.cpp", 0x648)) {
                     local_24Ca = arg0->f78;
                     func_006648F0("DIRECT DRAW 2 \n");
                 }
@@ -1120,6 +1173,12 @@ int func_00677761(S_0040AA70_m8 *arg0)
                 func_006646C9(((Com8_4 *)local_DCf)->m8(0, 0, (int)func_00675C95(arg0), (int)func_00676B39), "C:\\lib\\src\\graphics\\directx.cpp", 0x664);
                 if (func_006646C9(((Com0_2 *)local_DCf)->m0((int)D_007AE180, (int)arg0 + 704), "C:\\lib\\src\\graphics\\directx.cpp", 0x670)) {
                     func_006646C9(((Com4_2 *)arg0->f2C0)->m4((int)func_00676D48, (int)func_00675C95(arg0)), "C:\\lib\\src\\graphics\\directx.cpp", 0x672);
+                }
+                if (0) {
+                    /* left out by the compiler */
+                }
+                if (0) {
+                    /* left out by the compiler */
                 }
                 if (arg0->f964) {
                     if (arg0->f70 <= 0) {

@@ -1,12 +1,26 @@
 #include "game.h"
 
+/* A packed color, copied as one record. */
+struct ColorWord {
+    int word;
+};
+
 /* @draft 0x00664950 ff7 func_00664950 */
 int func_00664950(S_00664950_8 *arg0, S_00664950_C *arg1, S_00664950_10 *arg2)
 {
     return (arg0->f00 - arg1->f00) * (arg2->f04 - arg1->f04) <= (arg0->f04 - arg1->f04) * (arg2->f00 - arg1->f00);
 }
 
-/* @draft 0x006649A4 ff7 func_006649A4 */
+/* WHAT IT DOES: draws the vertices of a drawing order with the indices of a prepared record.
+ * HOW: A texture whose surface reports itself lost is restored through func_00687155 first. The
+ *      texture is bound only when it is not the one bound last, which D_00D7FAF8 remembers. The
+ *      vertices at +112 are then drawn as an indexed triangle list. A draw answered with
+ *      0x8876021C is counted by func_006A00DC and tried again; any other error is reported through
+ *      func_006646C9 and ends the loop.
+ * Entry: arg0 the drawing order: f14 its texture or 0, f10 the palette number, f0C the record with
+ *      the number of vertices, the indices and the flags.
+ * Exit: the triangles are drawn and D_00D7FAF8 names the bound texture. */
+/* @implements 0x006649A4 ff7 func_006649A4 */
 void func_006649A4(S_00664DB5_8 *arg0)
 {
     int local_1Ck;
@@ -26,6 +40,9 @@ void func_006649A4(S_00664DB5_8 *arg0)
             local_14d = ((Com24_0 *)*(int *)((char *)local_10c + 8))->m24();
             if (local_14d == -0x7789fe3e) {
                 *(int *)((char *)local_8g + 20) = (int)func_00687155(local_10c);
+                /* What to do when the texture is still missing has been left empty. */
+                if (!*(int *)((char *)local_8g + 20)) {
+                }
             }
             func_00689A29(arg0->f10, local_8g);
         }
@@ -50,7 +67,16 @@ void func_006649A4(S_00664DB5_8 *arg0)
     } while (local_1Ck);
 }
 
-/* @draft 0x00664AD8 ff7 func_00664AD8 */
+/* WHAT IT DOES: draws the vertex buffer of an object at a place of its own.
+ * HOW: A texture whose surface reports itself lost is restored through func_00687155 first. The
+ *      texture is bound only when it is not the one in D_00D7FAF8. The world matrix is set from
+ *      f5C, or from the matrix at +28 when f5C is 0. Flag 4 of the draw follows f04 of the object:
+ *      it is set when f04 is 0. A draw answered with 0x8876021C is counted by func_006A00DC and
+ *      tried again; any other error is reported through func_006646C9 and ends the loop.
+ * Entry: arg0 the drawing order: f08 the object, f0C the vertex buffer, f14 the texture, f60 the
+ *      record that allows the matrix.
+ * Exit: the buffer is drawn when there is one. */
+/* @implements 0x00664AD8 ff7 func_00664AD8 */
 void func_00664AD8(S_00664DB5_8 *arg0)
 {
     int local_28k;
@@ -81,6 +107,9 @@ void func_00664AD8(S_00664DB5_8 *arg0)
             local_24i = ((Com24_0 *)*(int *)((char *)local_20f + 8))->m24();
             if (local_24i == -0x7789fe3e) {
                 *(int *)((char *)local_10a + 20) = (int)func_00687155(local_20f);
+                /* What to do when the texture is still missing has been left empty. */
+                if (!*(int *)((char *)local_10a + 20)) {
+                }
             }
             func_00689A29(arg0->f10, local_10a);
         }
@@ -114,7 +143,14 @@ void func_00664AD8(S_00664DB5_8 *arg0)
     }
 }
 
-/* @draft 0x00664C9F ff7 func_00664C9F */
+/* WHAT IT DOES: draws one triangle of a drawing order without indices.
+ * HOW: A texture whose surface reports itself lost is restored through func_00687155 first. The
+ *      texture is bound only when it is not the one bound last, which D_00D7FAF8 remembers. The
+ *      three vertices stand at +112. A draw answered with 0x8876021C is counted by func_006A00DC
+ *      and tried again; any other error is reported through func_006646C9 and ends the loop.
+ * Entry: arg0 the drawing order: f14 its texture or 0, f10 the palette number.
+ * Exit: the triangle is drawn and D_00D7FAF8 names the bound texture. */
+/* @implements 0x00664C9F ff7 func_00664C9F */
 void func_00664C9F(S_00664DB5_8 *arg0)
 {
     int local_18;
@@ -133,6 +169,9 @@ void func_00664C9F(S_00664DB5_8 *arg0)
             local_14g = ((Com24_0 *)*(int *)((char *)local_10e + 8))->m24();
             if (local_14g == -0x7789fe3e) {
                 *(int *)((char *)local_8g + 20) = (int)func_00687155(local_10e);
+                /* What to do when the texture is still missing has been left empty. */
+                if (!*(int *)((char *)local_8g + 20)) {
+                }
             }
             func_00689A29(arg0->f10, local_8g);
         }
@@ -156,7 +195,16 @@ void func_00664C9F(S_00664DB5_8 *arg0)
     } while (local_18);
 }
 
-/* @draft 0x00664DB5 ff7 func_00664DB5 */
+/* WHAT IT DOES: draws a run of indexed vertices that lies in the buffers of a drawing list.
+ * HOW: A texture whose surface reports itself lost is restored through func_00687155 first. The
+ *      texture of the list is bound only when it is not the one in D_00D7FAF8. The vertices, their
+ *      number and the indices come from f68, f6C and the list in f64. A draw answered with
+ *      0x8876021C is counted by func_006A00DC and tried again; any other error is reported through
+ *      func_006646C9 and ends the loop.
+ * Entry: arg0 the drawing order: f64 the list, f68 the first vertex, f6C the first index, f10 the
+ *      palette number.
+ * Exit: the triangles are drawn and D_00D7FAF8 names the bound texture. */
+/* @implements 0x00664DB5 ff7 func_00664DB5 */
 void func_00664DB5(S_00664DB5_8 *arg0)
 {
     int local_1Ck;
@@ -177,6 +225,9 @@ void func_00664DB5(S_00664DB5_8 *arg0)
             local_18f = ((Com24_0 *)*(int *)((char *)local_14d + 8))->m24();
             if (local_18f == -0x7789fe3e) {
                 *(int *)((char *)local_8g + 20) = (int)func_00687155(local_14d);
+                /* What to do when the texture is still missing has been left empty. */
+                if (!*(int *)((char *)local_8g + 20)) {
+                }
             }
             func_00689A29(arg0->f10, local_8g);
         }
@@ -326,7 +377,36 @@ void func_00665191(S_0040AA70_m8 *arg0)
     }
 }
 
-/* @todo 0x006651BE ff7 func_006651BE: fistp dword ptr [ebp - 8] */
+/* WHAT IT DOES: Looks up the entry of a depth table that belongs to a depth.
+ * HOW: The rounding is hand-written assembly in the original. The depth is turned round (1 minus
+ *      it), its product with the row factor gives the row, less 1, and that with the column factor
+ *      the column.
+ * Entry: the depth as a float, the record that takes the entry, the table.
+ * Exit: 1 when the row lies in the table; otherwise 0, and nothing is stored. */
+/* @draft 0x006651BE ff7 func_006651BE */
+int func_006651BE(int depthBits, int entry, int table)
+{
+    int found;
+    float depth;
+    float scaledRow;
+    float scaledColumn;
+    int row;
+    int column;
+
+    found = 0;
+    depth = 1.0f - *(float *)&depthBits;
+    scaledRow = depth * *(float *)(table + 20);
+    row = func_006B2510(scaledRow);
+    row -= 1;
+    if (row >= 0 && row < *(int *)(table + 16)) {
+        scaledColumn = depth * *(float *)(table + 12);
+        column = func_006B2510(scaledColumn);
+        *(float *)(entry + 4) = scaledColumn;
+        func_006A0B01(*(S_006A0B01_8 **)(table + 36), column, row, entry);
+        found = 1;
+    }
+    return found;
+}
 
 /* @draft 0x00665253 ff7 func_00665253 */
 void func_00665253(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4, S_00428FFC_mC *arg5, S_0040AA70_m8 *arg6)
@@ -698,7 +778,15 @@ void func_0066585A(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2
     }
 }
 
-/* @draft 0x0066641C ff7 func_0066641C */
+/* WHAT IT DOES: puts the faces of an object into the list that is sorted by depth.
+ * HOW: For every group of faces a run of 240-byte records is taken from the pool. func_006651BE
+ *      puts each record in the list by the depth of the first corner of the face; when the depth
+ *      is in range, the record gets the kind (2 for the types up to 5, 3 above), the palette
+ *      number of the face when f48 is 2, the object, the corners and the indices of the group.
+ * Entry: arg0 the object: f8C its list of groups, f38 the number of 32-byte corners in a face.
+ *      arg1 the graphics record.
+ * Exit: the records are filled. Nothing happens when f8C or f90 is 0. */
+/* @implements 0x0066641C ff7 func_0066641C */
 void func_0066641C(S_0066641C_8 *arg0, S_0040AA70_m8 *arg1)
 {
     int local_20k;
@@ -719,6 +807,9 @@ void func_0066641C(S_0066641C_8 *arg0, S_0040AA70_m8 *arg1)
             local_14e = 3;
         }
         local_18g = 0;
+        if (0) {
+            /* left out by the compiler */
+        }
         do {
             local_10c = func_00665083(local_8g->f08, local_Ch);
             if (local_10c) {
@@ -734,7 +825,7 @@ void func_0066641C(S_0066641C_8 *arg0, S_0040AA70_m8 *arg1)
                         }
                         local_10c->f64 = arg0;
                         local_10c->f68 = local_1Cl;
-                        local_10c->f6C = local_8g->f20;
+                        *(ColorWord *)&local_10c->f6C = *(ColorWord *)&local_8g->f20;
                     }
                     *(int *)&local_1Cl += arg0->f38 * 32;
                     local_4i++;

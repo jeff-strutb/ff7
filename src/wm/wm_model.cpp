@@ -239,7 +239,12 @@ void func_00750ED8(S_007575DD_m4 *arg0, int arg1)
     }
 }
 
-/* @draft 0x00751AA3 ff7 func_00751AA3 */
+/* WHAT IT DOES: Starts one effect picture near a place on the world map.
+ * HOW: Takes a record from the free list to the used list, turns two offsets by the given angles, and fills
+ *      in the place, the movement, the kind and the colour.
+ * Entry: the angle for the place, the angle for the movement, the kind, and a value kept in the record.
+ * Exit: nothing; nothing happens when no record is free. */
+/* @implements 0x00751AA3 ff7 func_00751AA3 */
 void func_00751AA3(s16 arg0, s16 arg1, s16 arg2, u8 arg3)
 {
     int local_44j;
@@ -289,7 +294,7 @@ void func_00751AA3(s16 arg0, s16 arg1, s16 arg2, u8 arg3)
         local_4i->f10 = 0;
         for (local_8h = 0; local_8h < 2; local_8h++) {
             local_4i->f20 = (D_0095ED68[local_4i->f1C].f01 & 0x1c) - 8 ? 128 : 0;
-            local_4i->f50 = (int)((D_0095ED68[local_4i->f1C].f01 & 0x1c) - 8 ? D_00808080 : 0) + (-0x80000000);
+            local_4i->f50 = (D_0095ED68[local_4i->f1C].f01 & 0x1c) - 8 ? 0x80808080 : 0x80000000;
             local_4i->f4C = D_00E1D9EC;
         }
     }
@@ -504,7 +509,14 @@ void func_007522AD(void)
     }
 }
 
-/* @draft 0x00752433 ff7 func_00752433 */
+/* WHAT IT DOES: Draws a picture at a place on the world map.
+ * HOW: Makes the four corners from the size in the picture's entry, brings them into view space and
+ *      projects them. Goes on only when all four are in front of the camera and the depth, the
+ *      smallest of the four, is in range. Then writes four finished vertices to the picture's list.
+ * Entry: the draw record, the picture's entry, the place, and whether the second side of the picture
+ *        runs along z (not 0) or along y (0).
+ * Exit: nothing; the draw record is changed. */
+/* @implements 0x00752433 ff7 func_00752433 */
 void func_00752433(S_00752433_8 *arg0, S_00752433_C *arg1, P_009E5084 *arg2, s16 arg3)
 {
     S_00752433_m1D4 *local_1D4e;
@@ -526,7 +538,7 @@ void func_00752433(S_00752433_8 *arg0, S_00752433_C *arg1, P_009E5084 *arg2, s16
     float local_194k;
     int local_190k[8];
     int local_170k[2];
-    int local_168h;
+    float local_168h;
     float local_164h;
     int local_160i[2];
     float local_158h;
@@ -675,8 +687,8 @@ void func_00752433(S_00752433_8 *arg0, S_00752433_C *arg1, P_009E5084 *arg2, s16
                 func_0066C8B0((int)local_104f, (int)&local_C4k, (int)&local_B8k);
                 if (local_ACk > 0.0f) {
                     func_0066C9BD((int)local_88l, (int)&local_C4k, (int)local_170k);
-                    local_19Cn = (int)((local_134g < local_148j ? *(int *)&local_134g : *(int *)&local_148j) < local_158h ? local_134g < local_148j ? *(int *)&local_134g : *(int *)&local_148j : *(int *)&local_158h);
-                    local_19Cn = (local_19Cn < ((int (*)(int))func_00755240)(local_168h) ? local_19Cn : ((int (*)(int))func_00755240)(local_168h)) >> 4;
+                    local_19Cn = (int)((local_134g < local_148j ? local_134g : local_148j) < local_158h ? (local_134g < local_148j ? local_134g : local_148j) : local_158h);
+                    local_19Cn = (local_19Cn < func_00755240(local_168h) ? local_19Cn : func_00755240(local_168h)) >> 4;
                     if (local_19Cn >= 0 && (local_19Cn < 0x1000 && (func_0066DC3B(1, arg0->f28) && func_00742B29()))) {
                         local_1A8c = (float)arg0->f0C * arg0->f28->f24;
                         local_1B8f = (float)arg0->f0D * arg0->f28->f28;
@@ -924,7 +936,13 @@ void func_00753632(S_00753632_8 *arg0, S_00753632_C *arg1)
     }
 }
 
-/* @draft 0x007536F4 ff7 func_007536F4 */
+/* WHAT IT DOES: Draws a flat picture on the ground of the world map.
+ * HOW: Makes the four corners from half width and half length, turns them by the angle and by three more
+ *      that come from the draw record and the view, and projects them. Draws only when all four are in
+ *      front of the camera and the depth, the smallest of the four, is in range.
+ * Entry: half width, half length, height, angle, the draw record, and an offset for the screen y.
+ * Exit: nothing; the draw record's screen places are changed. */
+/* @implements 0x007536F4 ff7 func_007536F4 */
 void func_007536F4(s16 arg0, s16 arg1, s16 arg2, s16 arg3, S_007536F4_18 *arg4, s16 arg5)
 {
     S_007536F4_m1E0 *local_1E0e;
@@ -945,7 +963,7 @@ void func_007536F4(s16 arg0, s16 arg1, s16 arg2, s16 arg3, S_007536F4_18 *arg4, 
     float local_1A0e;
     int local_19Ck[8];
     int local_17Ck[2];
-    int local_174h;
+    float local_174h;
     float local_170h;
     int local_16Cm[2];
     float local_164i;
@@ -1037,13 +1055,13 @@ void func_007536F4(s16 arg0, s16 arg1, s16 arg2, s16 arg3, S_007536F4_18 *arg4, 
     func_0066C9BD((int)local_A0, (int)&local_50m, (int)local_13Cj);
     func_0066C9BD((int)local_A0, (int)&local_BCn, (int)local_16Cm);
     func_0066C9BD((int)local_A0, (int)&local_DCo, (int)local_17Ck);
-    local_1B0 = (int)((local_128g < local_134g ? *(int *)&local_128g : *(int *)&local_134g) < local_164i ? local_128g < local_134g ? *(int *)&local_128g : *(int *)&local_134g : *(int *)&local_164i);
+    local_1B0 = (int)((local_128g < local_134g ? local_128g : local_134g) < local_164i ? (local_128g < local_134g ? local_128g : local_134g) : local_164i);
     arg4->f0A += arg5;
     arg4->f12 += arg5;
     arg4->f1A += arg5;
     arg4->f22 += arg5;
-    local_1B0 = (local_1B0 < ((int (*)(int))func_00755240)(local_174h) ? local_1B0 : ((int (*)(int))func_00755240)(local_174h)) >> 4;
-    if (local_1B0 >= 0 && (local_1B0 < 0x1000 && (((int (*)(int))func_00755240)(*(int *)&local_10m) > 0 && (((int (*)(int))func_00755240)(*(int *)&local_38n) > 0 && (((int (*)(int))func_00755240)(*(int *)&local_A4i) > 0 && (((int (*)(int))func_00755240)(*(int *)&local_C4k) > 0 && (func_0066DC3B(1, arg4->f28) && func_00742B29()))))))) {
+    local_1B0 = (local_1B0 < func_00755240(local_174h) ? local_1B0 : func_00755240(local_174h)) >> 4;
+    if (local_1B0 >= 0 && (local_1B0 < 0x1000 && (func_00755240(local_10m) > 0 && (func_00755240(local_38n) > 0 && (func_00755240(local_A4i) > 0 && (func_00755240(local_C4k) > 0 && (func_0066DC3B(1, arg4->f28) && func_00742B29()))))))) {
         local_1B4c = (float)arg4->f0C * arg4->f28->f24;
         local_1C4f = (float)arg4->f0D * arg4->f28->f28;
         local_1B8c = (float)arg4->f14 * arg4->f28->f24;
@@ -1108,7 +1126,12 @@ void func_007536F4(s16 arg0, s16 arg1, s16 arg2, s16 arg3, S_007536F4_18 *arg4, 
     }
 }
 
-/* @draft 0x0075405A ff7 func_0075405A */
+/* WHAT IT DOES: Draws the flat picture on the ground below a model on the world map.
+ * HOW: The higher the model is above the ground, the darker the colour and the smaller the picture. The
+ *      model's kind gives the ratio of width to length.
+ * Entry: the model.
+ * Exit: nothing. */
+/* @implements 0x0075405A ff7 func_0075405A */
 void func_0075405A(S_007575DD_m4 *arg0)
 {
     S_007536F4_18 *local_10i;
@@ -1145,7 +1168,7 @@ void func_0075405A(S_007575DD_m4 *arg0)
         local_Cd = local_4i;
         local_8e = local_4i;
     }
-    func_007536F4(local_Cd, local_8e, arg0->f48, arg0->f3C + arg0->f3E + 0x800 + func_007434D9() * 4, local_10i, 0);
+    func_007536F4(local_Cd, local_8e, arg0->f48, arg0->f3C + 0x800 + arg0->f3E + func_007434D9() * 4, local_10i, 0);
 }
 
 /* @draft 0x007541D4 ff7 func_007541D4 */
@@ -1185,7 +1208,14 @@ int func_0075424A(int arg0)
     return 0;
 }
 
-/* @draft 0x0075426A ff7 func_0075426A */
+/* WHAT IT DOES: Prepares a model of the world map for drawing.
+ * HOW: Builds its matrix from the place, the turn and the view, and sets the fields of the draw
+ *      record. Its f01 becomes 14 on some kinds of ground and for kind 29. Some kinds also get
+ *      an alpha that depends on depth. Each empty if (0) is a test the compiler left out: no
+ *      code of it is left, only a gap in the order the registers are used.
+ * Entry: the draw record, the model or 0, two values for the draw record, and the place.
+ * Exit: nothing. */
+/* @implements 0x0075426A ff7 func_0075426A */
 void func_0075426A(S_0075426A_8 *arg0, S_007575DD_m4 *arg1, s16 arg2, s16 arg3, S_007436CE_C *arg4)
 {
     int local_290k;
@@ -1216,7 +1246,7 @@ void func_0075426A(S_0075426A_8 *arg0, S_007575DD_m4 *arg1, s16 arg2, s16 arg3, 
     int local_4i;
 
     local_4i = (int)&D_00E1E7C8;
-    local_13Ch = arg1 ? arg1->f50 : 255;
+    local_13Ch = arg1 ? arg1->f50 : -1;
     func_007436CE(arg0, arg4, (S_00660E0B_8 *)(int)local_B8h, local_13Ch == func_007578E5());
     local_240i = arg1 ? arg1->f4A & 0x1f : 0;
     local_8i = func_00675C8B();
@@ -1253,6 +1283,9 @@ void func_0075426A(S_0075426A_8 *arg0, S_007575DD_m4 *arg1, s16 arg2, s16 arg3, 
     }
     if (arg1) {
         arg1->f5E = arg0->f01;
+    }
+    if (0) {
+        /* left out by the compiler */
     }
     if (local_13Ch == 18 || (local_13Ch == 17 || (local_13Ch == 26 || (local_13Ch == 27 || (local_13Ch == 28 || local_13Ch == 30))))) {
         local_248h = 255 - (*(int *)((char *)local_A0 + 2) / 4 - 0xfa0 >> 3);

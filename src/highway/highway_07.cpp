@@ -189,32 +189,25 @@ void Object::func_0065989A(s16 arg0)
     ((s16 *)this)[25260] = arg0;
 }
 
-/* @draft 0x006598CE ff7 Object::func_006598CE */
+/* WHAT IT DOES: Puts a new object on the road at a place and with the angles given.
+ * HOW: Takes a free slot of 120 bytes, copies the model into it, sets its kind, then its place and angles.
+ * Entry: this = the list of objects; arg0 = the kind; arg1 = the model; arg2 to arg4 = x, y, z; arg5 to
+ *      arg7 = the angles
+ * Exit: returns the slot */
+/* @implements 0x006598CE ff7 Object::func_006598CE */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 S_006592CD_8 *Object::func_006598CE(s16 arg0, S_006592CD_8 *arg1, int arg2, int arg3, int arg4, s16 arg5, s16 arg6, s16 arg7)
 {
-    s16 local_20k[2];
-    s16 local_1Cl[2];
+    s16 local_20k[4] = {arg5, arg6, arg7};
     S_006592CD_8 *local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
+    int local_14e[4] = {arg2, arg3, arg4};
     s16 local_4i;
 
-    local_20k[0] = arg5;
-    local_20k[1] = arg6;
-    local_1Cl[0] = arg7;
-    memset((char *)(int)(char *)((char *)local_1Cl + 2), 0, 2);
-    local_14e = arg2;
-    local_10c = arg3;
-    local_Ch = arg4;
-    memset((char *)(int)&local_8g, 0, 4);
     local_4i = this->func_0065985C();
     local_18g = (S_006592CD_8 *)((int)this + local_4i * 120 + 0x9d8);
     ((Object *)local_18g)->func_006592CD(arg1);
     ((Object *)local_18g)->func_00659361(arg0, local_4i);
-    ((Object *)local_18g)->func_0065928D((S_0065928D_8 *)(int)&local_14e, (P_009E5084 *)(int)local_20k);
+    ((Object *)local_18g)->func_0065928D((S_0065928D_8 *)(int)local_14e, (P_009E5084 *)(int)local_20k);
     return local_18g;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

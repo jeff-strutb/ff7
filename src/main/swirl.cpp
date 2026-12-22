@@ -1,5 +1,47 @@
 #include "game.h"
 
+/* The work memory of the swirl: a grid of 10 by 8 textured quads and its 11 by 9 corners. */
+#pragma pack(push, 1)
+struct PrimTag {
+    u32 addr : 24;
+    u32 len : 8;
+};
+struct SwirlQuad {
+    PrimTag tag;
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 code;
+    struct {
+        s16 x;
+        s16 y;
+        u8 u;
+        u8 v;
+        u16 extra;
+    } corner[4];
+};
+struct SwirlPoint {
+    s16 x;
+    s16 y;
+    s16 z;
+    s16 pad;
+};
+struct SwirlScreen {
+    s16 x;
+    s16 y;
+};
+struct SwirlWork {
+    int f00;
+    SwirlQuad quad[10][8];
+    int fC84;
+    SwirlPoint point[11][9];
+    SwirlScreen screen[11][9];
+};
+#pragma pack(pop)
+
+/* Sets or clears one bit of the code byte of a primitive. The value is the code byte, read back. */
+#define SET_CODE_BIT(p, bit, on) ((on) ? ((p)->code = (p)->code | (bit)) : ((p)->code = (p)->code & ~(bit)))
+
 /* @draft 0x00401500 ff7 func_00401500 */
 void func_00401500(int arg0)
 {
@@ -85,12 +127,19 @@ void func_0040164E(S_0040AA70_m8 *arg0)
     func_006648F0("Exitting FRAME_INITIALIZE SWIRL\n");
 }
 
-/* @draft 0x00401810 ff7 func_00401810 */
+/* WHAT IT DOES: Sets up the swirl that opens a battle: a grid of 10 by 8 textured quads over the
+ * screen.
+ * HOW: The corners stand D_00991B8C apart round the middle of the screen. The quads get their
+ *      length, code, colour and texture places: the picture is cut into two halves of 5
+ *      columns. The macro for the code bits tests a constant at run time, and the comma keeps
+ *      the compiler from working it out.
+ * Entry: the screen size and scale in D_009909E0 to D_00991B8C.
+ * Exit: D_009909B8 is the work memory, filled. */
+/* @implements 0x00401810 ff7 func_00401810 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00401810(void)
 {
-    u8 local_10i[4];
-    S_00401810_mC *local_Cd;
+    SwirlWork *local_Cd;
     int local_8e;
     int local_4i;
 
@@ -106,71 +155,59 @@ void func_00401810(void)
     D_009909B8->f1154 = 128;
     for (local_8e = 0; local_8e < 9; local_8e++) {
         for (local_4i = 0; local_4i < 11; local_4i++) {
-            *(s16 *)((char *)D_009909B8 + local_4i * 72 + local_8e * 8 + 0xc88) = local_4i * D_00991B8C - D_009909F0;
-            *(s16 *)((char *)D_009909B8 + local_4i * 72 + local_8e * 8 + 0xc8a) = local_8e * D_00991B8C - D_009909EC;
-            *(s16 *)((char *)D_009909B8 + local_4i * 72 + local_8e * 8 + 0xc8c) = 0;
+            ((SwirlWork *)D_009909B8)->point[local_4i][local_8e].x = local_4i * D_00991B8C - D_009909F0;
+            ((SwirlWork *)D_009909B8)->point[local_4i][local_8e].y = local_8e * D_00991B8C - D_009909EC;
+            ((SwirlWork *)D_009909B8)->point[local_4i][local_8e].z = 0;
         }
     }
-    local_Cd = D_009909B8;
+    local_Cd = (SwirlWork *)D_009909B8;
     for (local_8e = 0; local_8e < 8; local_8e++) {
         for (local_4i = 0; local_4i < 10; local_4i++) {
-            *(int *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 4) = *(int *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 4) & 0xffffff | 0x9000000;
-            *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) = 44;
-            if (1) {
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) = *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) | 2;
-                local_10i[3] = *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11);
-            } else {
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) = *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) & ~0x2;
-                local_10i[3] = *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11);
-            }
-            if (0) {
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) = *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) | 1;
-                local_10i[2] = *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11);
-            } else {
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) = *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11) & ~0x1;
-                local_10i[2] = *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 11);
-            }
-            *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 8) = 128;
-            *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 9) = 128;
-            *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 10) = 128;
+            local_Cd->quad[local_4i][local_8e].tag.len = 9;
+            local_Cd->quad[local_4i][local_8e].code = 44;
+            SET_CODE_BIT(&local_Cd->quad[local_4i][local_8e], 2, (0, 1));
+            SET_CODE_BIT(&local_Cd->quad[local_4i][local_8e], 1, (0, 0));
+            local_Cd->quad[local_4i][local_8e].r = 128;
+            local_Cd->quad[local_4i][local_8e].g = 128;
+            local_Cd->quad[local_4i][local_8e].b = 128;
             if (local_4i < 5) {
                 if (local_4i != 5) {
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 16) = local_4i * D_00991B80;
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 17) = local_8e * D_00991B80;
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 24) = local_4i * D_00991B80 + D_00991B80 + (-1);
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 25) = local_8e * D_00991B80;
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 32) = local_4i * D_00991B80;
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 33) = local_8e * D_00991B80 + D_00991B80 + (-1);
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 40) = local_4i * D_00991B80 + D_00991B80 + (-1);
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 41) = local_8e * D_00991B80 + D_00991B80 + (-1);
+                    local_Cd->quad[local_4i][local_8e].corner[0].u = local_4i * D_00991B80;
+                    local_Cd->quad[local_4i][local_8e].corner[0].v = local_8e * D_00991B80;
+                    local_Cd->quad[local_4i][local_8e].corner[1].u = local_4i * D_00991B80 + D_00991B80 + (-1);
+                    local_Cd->quad[local_4i][local_8e].corner[1].v = local_8e * D_00991B80;
+                    local_Cd->quad[local_4i][local_8e].corner[2].u = local_4i * D_00991B80;
+                    local_Cd->quad[local_4i][local_8e].corner[2].v = local_8e * D_00991B80 + D_00991B80 + (-1);
+                    local_Cd->quad[local_4i][local_8e].corner[3].u = local_4i * D_00991B80 + D_00991B80 + (-1);
+                    local_Cd->quad[local_4i][local_8e].corner[3].v = local_8e * D_00991B80 + D_00991B80 + (-1);
                 } else {
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 16) = local_4i * D_00991B80;
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 17) = local_8e * D_00991B80;
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 24) = local_4i * D_00991B80 + D_00991B80 + (-2);
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 25) = local_8e * D_00991B80;
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 32) = local_4i * D_00991B80;
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 33) = local_8e * D_00991B80 + D_00991B80 + (-1);
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 40) = local_4i * D_00991B80 + D_00991B80 + (-2);
-                    *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 41) = local_8e * D_00991B80 + D_00991B80 + (-1);
+                    local_Cd->quad[local_4i][local_8e].corner[0].u = local_4i * D_00991B80;
+                    local_Cd->quad[local_4i][local_8e].corner[0].v = local_8e * D_00991B80;
+                    local_Cd->quad[local_4i][local_8e].corner[1].u = local_4i * D_00991B80 + D_00991B80 + (-2);
+                    local_Cd->quad[local_4i][local_8e].corner[1].v = local_8e * D_00991B80;
+                    local_Cd->quad[local_4i][local_8e].corner[2].u = local_4i * D_00991B80;
+                    local_Cd->quad[local_4i][local_8e].corner[2].v = local_8e * D_00991B80 + D_00991B80 + (-1);
+                    local_Cd->quad[local_4i][local_8e].corner[3].u = local_4i * D_00991B80 + D_00991B80 + (-2);
+                    local_Cd->quad[local_4i][local_8e].corner[3].v = local_8e * D_00991B80 + D_00991B80 + (-1);
                 }
             } else if (local_4i != 5) {
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 16) = (local_4i - 5) * D_00991B80;
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 17) = local_8e * D_00991B80;
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 24) = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 25) = local_8e * D_00991B80;
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 32) = (local_4i - 5) * D_00991B80;
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 33) = local_8e * D_00991B80 + D_00991B80 + (-1);
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 40) = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 41) = local_8e * D_00991B80 + D_00991B80 + (-1);
+                local_Cd->quad[local_4i][local_8e].corner[0].u = (local_4i - 5) * D_00991B80;
+                local_Cd->quad[local_4i][local_8e].corner[0].v = local_8e * D_00991B80;
+                local_Cd->quad[local_4i][local_8e].corner[1].u = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
+                local_Cd->quad[local_4i][local_8e].corner[1].v = local_8e * D_00991B80;
+                local_Cd->quad[local_4i][local_8e].corner[2].u = (local_4i - 5) * D_00991B80;
+                local_Cd->quad[local_4i][local_8e].corner[2].v = local_8e * D_00991B80 + D_00991B80 + (-1);
+                local_Cd->quad[local_4i][local_8e].corner[3].u = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
+                local_Cd->quad[local_4i][local_8e].corner[3].v = local_8e * D_00991B80 + D_00991B80 + (-1);
             } else {
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 16) = (local_4i - 5) * D_00991B80 + 1;
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 17) = local_8e * D_00991B80;
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 24) = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 25) = local_8e * D_00991B80;
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 32) = (local_4i - 5) * D_00991B80 + 1;
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 33) = local_8e * D_00991B80 + D_00991B80 + (-1);
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 40) = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
-                *(u8 *)((char *)local_Cd + local_4i * 320 + local_8e * 40 + 41) = local_8e * D_00991B80 + D_00991B80 + (-1);
+                local_Cd->quad[local_4i][local_8e].corner[0].u = (local_4i - 5) * D_00991B80 + 1;
+                local_Cd->quad[local_4i][local_8e].corner[0].v = local_8e * D_00991B80;
+                local_Cd->quad[local_4i][local_8e].corner[1].u = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
+                local_Cd->quad[local_4i][local_8e].corner[1].v = local_8e * D_00991B80;
+                local_Cd->quad[local_4i][local_8e].corner[2].u = (local_4i - 5) * D_00991B80 + 1;
+                local_Cd->quad[local_4i][local_8e].corner[2].v = local_8e * D_00991B80 + D_00991B80 + (-1);
+                local_Cd->quad[local_4i][local_8e].corner[3].u = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
+                local_Cd->quad[local_4i][local_8e].corner[3].v = local_8e * D_00991B80 + D_00991B80 + (-1);
             }
         }
     }
@@ -325,7 +362,14 @@ void func_004023F8(S_0040AA70_m8 *arg0)
     }
 }
 
-/* @draft 0x004026D4 ff7 func_004026D4 */
+/* WHAT IT DOES: Turns, grows and fades the swirl by one step and draws it.
+ * HOW: The step is only made when asked for: the counter goes up, the turn and the growth get
+ *      faster, and from step 47 the brightness falls. After step 78 the next set of handlers
+ *      takes over. The corners are turned, projected and copied into the quads, and each half
+ *      of the picture is drawn with its own texture.
+ * Entry: the application record, whether to make a step.
+ * Exit: nothing; D_009909E8 is 1 at the end. */
+/* @implements 0x004026D4 ff7 func_004026D4 */
 void func_004026D4(S_0040AA70_m8 *arg0, int arg1)
 {
     int local_8Ck;
@@ -343,12 +387,12 @@ void func_004026D4(S_0040AA70_m8 *arg0, int arg1)
     int local_1Cc;
     int local_18a;
     u8 local_14n[4];
-    S_004026D4_m10 *local_10o;
+    SwirlWork *local_10o;
     int local_Ck;
     int local_8i;
     int local_4i;
 
-    local_10o = (S_004026D4_m10 *)D_009909B8;
+    local_10o = (SwirlWork *)D_009909B8;
     if (arg1) {
         D_009909B8->f114C++;
     }
@@ -358,13 +402,13 @@ void func_004026D4(S_0040AA70_m8 *arg0, int arg1)
         } else {
             D_009909B8->f1154 = 0;
         }
-        local_14n[3] = *(u8 *)((char *)local_10o + 11);
+        local_14n[3] = local_10o->quad[0][0].code;
         local_14n[0] = D_009909B8->f1154;
         local_14n[1] = D_009909B8->f1154;
         local_14n[2] = D_009909B8->f1154;
         for (local_Ck = 0; local_Ck < 8; local_Ck++) {
             for (local_8i = 0; local_8i < 10; local_8i++) {
-                *(int *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 8) = *(int *)local_14n;
+                *(int *)&local_10o->quad[local_8i][local_Ck].r = *(int *)local_14n;
             }
         }
         if (D_009909B8->f114C > 78) {
@@ -389,12 +433,12 @@ void func_004026D4(S_0040AA70_m8 *arg0, int arg1)
     for (local_Ck = 0; local_Ck < 9; local_Ck++) {
         for (local_8i = 0; local_8i < 11; local_8i++) {
             func_00660F25((S_00663133_8 *)D_009909C0, (S_00660F25_C *)(int)local_88i);
-            local_48g = (float)*(s16 *)((char *)D_009909B8 + local_8i * 72 + local_Ck * 8 + 0xc88);
-            local_44h = (float)*(s16 *)((char *)D_009909B8 + local_8i * 72 + local_Ck * 8 + 0xc8a);
-            local_40f = (float)*(s16 *)((char *)D_009909B8 + local_8i * 72 + local_Ck * 8 + 0xc8c);
+            local_48g = (float)((SwirlWork *)D_009909B8)->point[local_8i][local_Ck].x;
+            local_44h = (float)((SwirlWork *)D_009909B8)->point[local_8i][local_Ck].y;
+            local_40f = (float)((SwirlWork *)D_009909B8)->point[local_8i][local_Ck].z;
             func_0066C9EE((int)local_88i, (int)&local_48g, (int)&local_3C);
-            *(s16 *)((char *)D_009909B8 + local_8i * 36 + local_Ck * 4 + 0xfa0) = (s16)(int)local_3C + D_009909F0 + D_00991B88;
-            *(s16 *)((char *)D_009909B8 + local_8i * 36 + local_Ck * 4 + 0xfa2) = (s16)(int)local_38f + D_009909EC + D_00991B84;
+            ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck].x = (s16)(int)local_3C + D_009909F0 + D_00991B88;
+            ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck].y = (s16)(int)local_38f + D_009909EC + D_00991B84;
         }
     }
     local_8Ck = 0x100000;
@@ -402,25 +446,25 @@ void func_004026D4(S_0040AA70_m8 *arg0, int arg1)
     func_0066BF0E(local_8Ck, func_0041A0C1(D_007B01AC));
     for (local_Ck = 0; local_Ck < 8; local_Ck++) {
         for (local_8i = 0; local_8i < 10; local_8i++) {
-            *(s16 *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 12) = *(s16 *)((char *)D_009909B8 + local_8i * 36 + local_Ck * 4 + 0xfa0);
-            *(s16 *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 14) = *(s16 *)((char *)D_009909B8 + local_8i * 36 + local_Ck * 4 + 0xfa2);
-            *(s16 *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 20) = *(s16 *)((char *)D_009909B8 + (local_8i + 1) * 36 + local_Ck * 4 + 0xfa0);
-            *(s16 *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 22) = *(s16 *)((char *)D_009909B8 + (local_8i + 1) * 36 + local_Ck * 4 + 0xfa2);
-            *(s16 *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 28) = *(s16 *)((char *)D_009909B8 + local_8i * 36 + local_Ck * 4 + 0xfa4);
-            *(s16 *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 30) = *(s16 *)((char *)D_009909B8 + local_8i * 36 + local_Ck * 4 + 0xfa6);
-            *(s16 *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 36) = *(s16 *)((char *)D_009909B8 + (local_8i + 1) * 36 + local_Ck * 4 + 0xfa4);
-            *(s16 *)((char *)local_10o + local_8i * 320 + local_Ck * 40 + 38) = *(s16 *)((char *)D_009909B8 + (local_8i + 1) * 36 + local_Ck * 4 + 0xfa6);
+            local_10o->quad[local_8i][local_Ck].corner[0].x = ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck].x;
+            local_10o->quad[local_8i][local_Ck].corner[0].y = ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck].y;
+            local_10o->quad[local_8i][local_Ck].corner[1].x = ((SwirlWork *)D_009909B8)->screen[local_8i + 1][local_Ck].x;
+            local_10o->quad[local_8i][local_Ck].corner[1].y = ((SwirlWork *)D_009909B8)->screen[local_8i + 1][local_Ck].y;
+            local_10o->quad[local_8i][local_Ck].corner[2].x = ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck + 1].x;
+            local_10o->quad[local_8i][local_Ck].corner[2].y = ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck + 1].y;
+            local_10o->quad[local_8i][local_Ck].corner[3].x = ((SwirlWork *)D_009909B8)->screen[local_8i + 1][local_Ck + 1].x;
+            local_10o->quad[local_8i][local_Ck].corner[3].y = ((SwirlWork *)D_009909B8)->screen[local_8i + 1][local_Ck + 1].y;
             if (func_0066BE2F()) {
                 if (arg1) {
                     if (local_8i < 5) {
-                        func_00402D92((S_00402D92_8 *)(local_8i * 320 + 4 + (int)local_10o + local_Ck * 40), func_0041A0C1(D_007B01A8));
+                        func_00402D92((S_00402D92_8 *)&local_10o->quad[local_8i][local_Ck], func_0041A0C1(D_007B01A8));
                     } else {
-                        func_00402D92((S_00402D92_8 *)(local_8i * 320 + 4 + (int)local_10o + local_Ck * 40), func_0041A0C1(D_007B01AC));
+                        func_00402D92((S_00402D92_8 *)&local_10o->quad[local_8i][local_Ck], func_0041A0C1(D_007B01AC));
                     }
                 } else if (local_8i < 5) {
-                    func_00402D92((S_00402D92_8 *)(local_8i * 320 + 4 + (int)local_10o + local_Ck * 40), func_0041A0C1(D_007B01B0));
+                    func_00402D92((S_00402D92_8 *)&local_10o->quad[local_8i][local_Ck], func_0041A0C1(D_007B01B0));
                 } else {
-                    func_00402D92((S_00402D92_8 *)(local_8i * 320 + 4 + (int)local_10o + local_Ck * 40), func_0041A0C1(D_007B01B4));
+                    func_00402D92((S_00402D92_8 *)&local_10o->quad[local_8i][local_Ck], func_0041A0C1(D_007B01B4));
                 }
             }
         }

@@ -471,7 +471,16 @@ void func_00495349(void)
     }
 }
 
-/* @draft 0x00495480 ff7 func_00495480 */
+/* WHAT IT DOES: Bends a mesh from one shape to another and starts dust on it, then draws it by
+ * another function that turns it.
+ * HOW: For 30 frames each point is mixed from its start and its end place, three dust tasks
+ *      start at random points, and each of the ten units takes the height of its point. From
+ *      frame 30 the mesh fades, and frame 30 starts a task for each unit. The slot is freed at
+ *      50. Each empty if (0) is a test the compiler left out: no code of it is left, only a gap
+ *      in the order the registers are used.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x00495480 ff7 func_00495480 */
 void func_00495480(void)
 {
     int unused_98p;
@@ -548,6 +557,9 @@ void func_00495480(void)
         }
         for (local_4Cf = 0; local_4Cf < 10; local_4Cf++) {
             local_14n = (S_00495480_m14 *)(D_00AA0F80[local_4Cf] * 4 * 2 + local_10o);
+            if (0) {
+                /* left out by the compiler */
+            }
             D_00BD2828[local_4Cf].f168 = local_14n->f02;
         }
     } else {

@@ -247,10 +247,14 @@ void func_0063B30A(void)
     D_00CF117C[D_00CF1188] = 1;
 }
 
-/* @draft 0x0063B482 ff7 func_0063B482 */
+/* WHAT IT DOES: Moves the field's colour fade on by one step.
+ * HOW: Each of the three colours goes from its start to its goal by the step count. In one mode a rectangle over the
+ *      screen gets the first colour as its transparency, in the other D_008FCA60 gets the inverse colour.
+ * Entry: nothing. Exit: nothing; D_00CB2486 to D_00CB2494 hold the state of the fade. */
+/* @implements 0x0063B482 ff7 func_0063B482 */
 void func_0063B482(void)
 {
-    u8 local_4i[8];
+    u8 local_4i[4];
 
     D_00CB2470 = 0;
     D_00CB2486++;

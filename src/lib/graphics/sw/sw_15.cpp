@@ -1,5 +1,48 @@
 #include "game.h"
 
+#pragma pack(push, 1)
+/* What the line routines work on: the span record with other fields behind the colours. */
+struct LineState {
+    int _00;
+    int pitch;              /* bytes from one row to the next */
+    int target;             /* address of the colour buffer */
+    int y;
+    char _10[4];
+    int color;
+    char _18[4];
+    int x;
+    char _20[28];
+    int zPitch;
+    int zTarget;            /* address of the depth buffer */
+    char _44[20];
+    u32 z;                  /* depth at the current pixel */
+    char _5C[4];
+    u32 zStep;
+    int zRow;
+    char _68[36];
+    SpanFixed red;
+    SpanFixed redStep;
+    SpanFixed green;
+    SpanFixed greenStep;
+    SpanFixed blue;
+    SpanFixed blueStep;
+    char _BC[48];
+    int count;              /* pixels left */
+    int step;               /* bytes to the next pixel */
+    int sideStep;           /* bytes to go besides when the error runs over */
+    u32 errorStep;
+    int zPixelStep;
+    int zSideStep;
+    char _104[32];
+    int *redTable;
+    int *greenTable;
+    int *blueTable;
+    char _130[12];
+    int *blendIn;           /* a colour in the form that can be added */
+    int *blendOut;          /* the sum of two such forms as a colour */
+};
+#pragma pack(pop)
+
 /* @draft 0x006B44C0 ff7 func_006B44C0 */
 void func_006B44C0(void)
 {
@@ -26,23 +69,161 @@ void func_006B44C5(S_00680F57_m8 *arg0, S_006B44C5_C *arg1)
     }
 }
 
-/* @todo 0x006B454F ff7 func_006B454F: imul edx */
+/* WHAT IT DOES: Draws a line of one colour behind the depth test.
+ * HOW: Hand-written assembly in the original. Steps from pixel to pixel; when the 32 bit error
+ *      runs over, one more step goes to the side. A pixel is drawn where its depth is not above
+ *      the stored one, which then takes the new depth.
+ * Entry: the line record. Reached through a table of line routines.
+ * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
+/* @draft 0x006B454F ff7 func_006B454F */
+void func_006B454F(LineState *s)
+{
+    int pixel;
+    int depth;
+    u32 error;
+
+    pixel = s->target + s->y * s->pitch + s->x * 2;
+    s->zRow = s->zTarget + s->y * s->zPitch;
+    depth = s->zRow + s->x * 4;
+    error = 0;
+    do {
+        if (s->z <= *(u32 *)depth) {
+            *(u16 *)pixel = (u16)s->color;
+            *(u32 *)depth = s->z;
+        }
+        pixel += s->step;
+        depth += s->zPixelStep;
+        error += s->errorStep;
+        if (error < s->errorStep) {
+            pixel += s->sideStep;
+            depth += s->zSideStep;
+        }
+        s->z += s->zStep;
+        s->count--;
+    } while (s->count > 0);
+}
 
 /* @draft 0x006B45CB ff7 func_006B45CB */
 void func_006B45CB(void)
 {
 }
 
-/* @todo 0x006B45D0 ff7 func_006B45D0: imul edx */
+/* WHAT IT DOES: Blends a line of one colour behind the depth test.
+ * HOW: Hand-written assembly in the original. Steps from pixel to pixel; when the 32 bit error
+ *      runs over, one more step goes to the side. A pixel is drawn where its depth is not above
+ *      the stored one. The sum of the two blend entries is an index to a second table, which gives
+ *      the colour. The depth buffer keeps its values.
+ * Entry: the line record. Reached through a table of line routines.
+ * Exit: nothing; the colour buffer and the record are changed. */
+/* @draft 0x006B45D0 ff7 func_006B45D0 */
+void func_006B45D0(LineState *s)
+{
+    int pixel;
+    int depth;
+    u32 error;
 
-/* @todo 0x006B4668 ff7 func_006B4668: imul edx */
+    pixel = s->target + s->y * s->pitch + s->x * 2;
+    s->zRow = s->zTarget + s->y * s->zPitch;
+    depth = s->zRow + s->x * 4;
+    error = 0;
+    do {
+        if (s->z <= *(u32 *)depth) {
+            *(u16 *)pixel = (u16)s->blendOut[s->blendIn[*(u16 *)pixel] + s->blendIn[s->color]];
+        }
+        pixel += s->step;
+        depth += s->zPixelStep;
+        error += s->errorStep;
+        if (error < s->errorStep) {
+            pixel += s->sideStep;
+            depth += s->zSideStep;
+        }
+        s->z += s->zStep;
+        s->count--;
+    } while (s->count > 0);
+}
+
+/* WHAT IT DOES: Draws a line with a colour that runs from end to end behind the depth test.
+ * HOW: Hand-written assembly in the original. Steps from pixel to pixel; when the 32 bit error
+ *      runs over, one more step goes to the side. A pixel is drawn where its depth is not above
+ *      the stored one, which then takes the new depth.
+ * Entry: the line record. Reached through a table of line routines.
+ * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
+/* @draft 0x006B4668 ff7 func_006B4668 */
+void func_006B4668(LineState *s)
+{
+    int pixel;
+    int depth;
+    u32 error;
+    int color;
+
+    pixel = s->target + s->y * s->pitch + s->x * 2;
+    s->zRow = s->zTarget + s->y * s->zPitch;
+    depth = s->zRow + s->x * 4;
+    error = 0;
+    do {
+        if (s->z <= *(u32 *)depth) {
+            color = s->redTable[s->red.whole] | s->greenTable[s->green.whole] | s->blueTable[s->blue.whole];
+            *(u16 *)pixel = (u16)color;
+            *(u32 *)depth = s->z;
+        }
+        pixel += s->step;
+        depth += s->zPixelStep;
+        error += s->errorStep;
+        if (error < s->errorStep) {
+            pixel += s->sideStep;
+            depth += s->zSideStep;
+        }
+        s->red.all += s->redStep.all;
+        s->green.all += s->greenStep.all;
+        s->blue.all += s->blueStep.all;
+        s->z += s->zStep;
+        s->count--;
+    } while (s->count > 0);
+}
 
 /* @draft 0x006B4784 ff7 func_006B4784 */
 void func_006B4784(void)
 {
 }
 
-/* @todo 0x006B4789 ff7 func_006B4789: imul edx */
+/* WHAT IT DOES: Blends a line with a colour that runs from end to end behind the depth test.
+ * HOW: Hand-written assembly in the original. Steps from pixel to pixel; when the 32 bit error
+ *      runs over, one more step goes to the side. A pixel is drawn where its depth is not above
+ *      the stored one. The sum of the two blend entries is an index to a second table, which gives
+ *      the colour. The depth buffer keeps its values.
+ * Entry: the line record. Reached through a table of line routines.
+ * Exit: nothing; the colour buffer and the record are changed. */
+/* @draft 0x006B4789 ff7 func_006B4789 */
+void func_006B4789(LineState *s)
+{
+    int pixel;
+    int depth;
+    u32 error;
+    int color;
+
+    pixel = s->target + s->y * s->pitch + s->x * 2;
+    s->zRow = s->zTarget + s->y * s->zPitch;
+    depth = s->zRow + s->x * 4;
+    error = 0;
+    do {
+        if (s->z <= *(u32 *)depth) {
+            color = s->redTable[s->red.whole] | s->greenTable[s->green.whole] | s->blueTable[s->blue.whole];
+            *(u16 *)pixel = (u16)s->blendOut[s->blendIn[*(u16 *)pixel] + s->blendIn[color]];
+        }
+        pixel += s->step;
+        depth += s->zPixelStep;
+        error += s->errorStep;
+        if (error < s->errorStep) {
+            pixel += s->sideStep;
+            depth += s->zSideStep;
+        }
+        s->red.all += s->redStep.all;
+        s->green.all += s->greenStep.all;
+        s->blue.all += s->blueStep.all;
+        s->z += s->zStep;
+        s->count--;
+    } while (s->count > 0);
+}
 
 /* @draft 0x006B48BF ff7 func_006B48BF */
 void func_006B48BF(S_006B48BF_8 *arg0, S_006B48BF_C *arg1, S_006B48BF_10 *arg2, S_006B48BF_14 *arg3)

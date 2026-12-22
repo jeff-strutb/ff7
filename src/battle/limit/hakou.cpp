@@ -243,7 +243,13 @@ void func_0046EE16(void)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0046F19D ff7 func_0046F19D */
+/* WHAT IT DOES: Draws the wave of the effect twice, once on each side of its path.
+ * HOW: The side vector is the direction of the flight, scaled down. The model is turned by an
+ *      eighth of a circle one way, moved to one side and drawn, then the same the other way.
+ *      The frame number goes up by 2 and the slot is freed at 10.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0046F19D ff7 func_0046F19D */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0046F19D(void)
 {
@@ -252,22 +258,12 @@ void func_0046F19D(void)
     S_00663133_8 *local_24f;
     S_005D2B8F_C *local_20g;
     S_0046F19D_m1C *local_1Ch;
-    s16 local_18b[2];
-    s16 local_14p[2];
-    s16 local_10a[2];
-    s16 local_Cj[2];
     S_0046F19D_m8 *local_8h;
     P_00A97BB4 *local_4i;
 
     local_8h = (S_0046F19D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10a[0] = 0;
-    local_10a[1] = 0;
-    local_Cj[0] = 512;
-    memset((char *)(int)(char *)((char *)local_Cj + 2), 0, 2);
-    local_18b[0] = 0;
-    local_18b[1] = 0;
-    local_14p[0] = 0xfe00;
-    memset((char *)(int)(char *)((char *)local_14p + 2), 0, 2);
+    s16 local_10a[4] = {0, 0, 512};
+    s16 local_18b[4] = {0, 0, -512};
     D_007E3E30 = func_00688985(2, D_00A45C14);
     D_007E3E34 = func_00688945(2, D_00A45C14);
     local_20g = (S_005D2B8F_C *)func_00660AC0(0);

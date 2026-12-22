@@ -189,7 +189,12 @@ void func_0041B8D5(int arg0)
     }
 }
 
-/* @draft 0x0041BA23 ff7 func_0041BA23 */
+/* WHAT IT DOES: Runs and draws one frame of the battle.
+ * HOW: Checks the frame rate against its limits, clears the screen and draws the scene. When the rate is
+ *      outside the limits and a flag asks for it, the scene is drawn a second time. With the debug flag set
+ *      it writes the scene number, the frame rate and its limits on the screen.
+ * Entry: the graphics state. Exit: nothing. */
+/* @implements 0x0041BA23 ff7 func_0041BA23 */
 void func_0041BA23(S_0040AA70_m8 *arg0)
 {
     int local_100o;
@@ -305,14 +310,14 @@ void func_0041BA23(S_0040AA70_m8 *arg0)
         SetTextColor(local_100o, 0xffff);
         sprintf((int)local_FC, (int)"Scene: %d", D_0099C3EC);
         TextOutA(local_100o, 100, 110, (int)local_FC, lstrlenA((int)local_FC));
-        sprintf((int)local_FC, (int)"FPS: %.2f", *(int *)((char *)arg0 + 72), *(int *)((char *)arg0 + 76));
+        sprintf((int)local_FC, (int)"FPS: %.2f", arg0->f48);
         TextOutA(local_100o, 0, 110, (int)local_FC, lstrlenA((int)local_FC));
         if (D_007B6AF8) {
             sprintf((int)local_FC, (int)"LOCKED");
             TextOutA(local_100o, 0, 130, (int)local_FC, lstrlenA((int)local_FC));
-            sprintf((int)local_FC, (int)"Min: %.2f", *(int *)&D_007B6B08, D_007B6B0C);
+            sprintf((int)local_FC, (int)"Min: %.2f", D_007B6B08);
             TextOutA(local_100o, 0, 150, (int)local_FC, lstrlenA((int)local_FC));
-            sprintf((int)local_FC, (int)"Max: %.2f", *(int *)&D_007B6B10, D_007B6B14);
+            sprintf((int)local_FC, (int)"Max: %.2f", D_007B6B10);
             TextOutA(local_100o, 0, 170, (int)local_FC, lstrlenA((int)local_FC));
         }
         if (local_4i) {

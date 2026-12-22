@@ -1,5 +1,15 @@
 #include "game.h"
 
+/* A colour with its code byte. The effects copy it as one record. */
+#pragma pack(push, 1)
+struct ColorCode {
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 code;
+};
+#pragma pack(pop)
+
 /* @draft 0x0049AFB0 ff7 func_0049AFB0 */
 void func_0049AFB0(void)
 {
@@ -1468,7 +1478,13 @@ void func_0049EE57(void)
     }
 }
 
-/* @draft 0x0049F07E ff7 func_0049F07E */
+/* WHAT IT DOES: Draws a ribbon wound round an axis, with the depth of each corner.
+ * HOW: As in brizag: three points turned about the axis again and again, two quads for each
+ *      turn, colours that go up and down along the ribbon. Here the depth of each corner is
+ *      read back after the projection and handed to the drawing function.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0049F07E ff7 func_0049F07E */
 void func_0049F07E(void)
 {
     S_005BA91C_m1C *local_5Cl;
@@ -1534,8 +1550,8 @@ void func_0049F07E(void)
         func_0066BDE1((S_0066BCF7_8 *)((int)local_8i + 124), (S_0066BCF7_8 *)((int)local_8i + 128), (S_0066BCF7_8 *)((int)local_8i + 132), local_4i, (P_00A76A28 *)((int)local_8i + 124), (P_00A76A28 *)((int)local_8i + 128), (P_00A76A28 *)((int)local_8i + 132));
         func_0066BCF7((S_0066BCF7_8 *)((int)local_8i + 136), local_4i, (P_00A76A28 *)((int)local_8i + 136));
     }
-    local_8i->f8C = local_8i->f7C;
-    local_8i->f90 = local_8i->f84;
+    *(ColorCode *)&local_8i->f8C = *(ColorCode *)&local_8i->f7C;
+    *(ColorCode *)&local_8i->f90 = *(ColorCode *)&local_8i->f84;
     local_18n = local_24p->f0A;
     local_20a = local_18n / 2;
     func_006631C7((S_00660E0B_8 *)((int)local_8i + 16));

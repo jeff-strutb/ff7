@@ -69,7 +69,163 @@ void func_00415084(int arg0, int arg1)
     }
 }
 
-/* @todo 0x00415331 ff7 func_00415331: add dword ptr [ebp - 0x108], 2 */
+/* WHAT IT DOES: Tells whether a movie is one of 24 that are listed by name.
+ * HOW: Builds the full path of each listed movie from the movie directory and compares it with
+ * the one given, until one is the same.
+ * Entry: the path of the movie.
+ * Exit: the flag that the frame update looks at is 1 if the movie is in the list, else 0. */
+/* @implements 0x00415331 ff7 func_00415331 */
+#pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
+void func_00415331(int arg0)
+{
+    char path[256];
+
+    D_009924C8 = 0;
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "junon.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "biskdead.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "boogdown.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "boogstar.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "boogup.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "fallpl.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "jairofly.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "mkup.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "northmk.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "opening.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "plrexp.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "smk.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "white2.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "lastmap.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "lastflor.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "last4_4.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "last4_3.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "last4_2.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "zmind03.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "zmind02.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "zmind01.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "parashot.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "meteosky.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+        return;
+    }
+    strcpy(path, (char *)D_00991D4C);
+    strcat(path, "greatpit.avi");
+    if (!strcmp((char *)arg0, path)) {
+        D_009924C8 = 1;
+    }
+}
+#pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* @draft 0x00416A95 ff7 func_00416A95 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
@@ -535,7 +691,15 @@ int func_00417C87(void)
     return 1;
 }
 
-/* @draft 0x00417D17 ff7 func_00417D17 */
+/* WHAT IT DOES: Draws the current frame of the movie on the back buffer and asks for the next
+ * one.
+ * HOW: Waits for the frame, reads the size of the picture and copies it in one of three ways,
+ *      by the drawing mode. The next frame is asked for with other flags if the movie is one of
+ *      the listed ones and the game is running slowly. Each empty if (0) is a test the compiler
+ *      left out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: one value that is not used.
+ * Exit: returns 1, or 0 on an error. */
+/* @implements 0x00417D17 ff7 func_00417D17 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_00417D17(int arg0)
 {
@@ -554,7 +718,7 @@ int func_00417D17(int arg0)
     int local_1Cc;
     int local_18a;
     int local_14n;
-    int *local_10o;
+    int local_10o;
     int local_Ck;
     S_0040AA70_m8 *local_8i;
     int local_4i;
@@ -610,14 +774,17 @@ int func_00417D17(int arg0)
             local_Ck = ((Com14_4 *)D_009926B0)->m14((int)local_98h, 1, 0, 0);
         }
         local_10o = 0;
-        if ((int)local_10o < 10) {
+        if (local_10o < 10) {
+            if (0) {
+                /* left out by the compiler */
+            }
             if (local_8i->f48 < 15.0 && (func_004186D3() > 50 && D_009924C8)) {
                 local_Ck = ((Com6_4 *)D_00992558)->m6(3, 0, 0, 0);
             } else {
                 local_Ck = ((Com6_4 *)D_00992558)->m6(0, 0, 0, 0);
             }
             if (local_Ck < 0) {
-                func_00414FE0("AMBlt: Failed to update movie sample (0x%8.8X): %d\n", local_Ck, (int)local_10o);
+                func_00414FE0("AMBlt: Failed to update movie sample (0x%8.8X): %d\n", local_Ck, local_10o);
                 return 0;
             }
         }
@@ -626,7 +793,14 @@ int func_00417D17(int arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0041800E ff7 func_0041800E */
+/* WHAT IT DOES: Draws the current frame of the movie on a surface and asks for the next one.
+ * HOW: Waits for the frame. It is copied straight to the surface, or cut into two textures and
+ *      drawn as two strips. The next frame is asked for with other flags if the movie is one of
+ *      the listed ones and the game is running slowly. Each empty if (0) is a test the compiler
+ *      left out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: the surface.
+ * Exit: returns 1, or 0 on an error. */
+/* @implements 0x0041800E ff7 func_0041800E */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_0041800E(int *arg0)
 {
@@ -647,7 +821,7 @@ int func_0041800E(int *arg0)
     int local_20p;
     int local_1Cd;
     int local_18n;
-    int *local_14o;
+    int local_14o;
     int local_10o;
     S_0040AA70_m8 *local_Ck;
     int *local_8i;
@@ -786,14 +960,17 @@ int func_0041800E(int *arg0)
             local_10o = ((Com14_4 *)D_009926B0)->m14((int)local_104n, 1, 0, 0);
         }
         local_14o = 0;
-        if ((int)local_14o < 10) {
+        if (local_14o < 10) {
+            if (0) {
+                /* left out by the compiler */
+            }
             if (local_Ck->f48 < 15.0 && (func_004186D3() > 25 && D_009924C8)) {
                 local_10o = ((Com6_4 *)D_00992558)->m6(3, 0, 0, 0);
             } else {
                 local_10o = ((Com6_4 *)D_00992558)->m6(0, 0, 0, 0);
             }
             if (local_10o < 0) {
-                func_00414FE0("AMBlt: Failed to update movie sample (0x%8.8X): %d\n", local_10o, (int)local_14o);
+                func_00414FE0("AMBlt: Failed to update movie sample (0x%8.8X): %d\n", local_10o, local_14o);
                 return 0;
             }
         }

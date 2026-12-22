@@ -913,7 +913,15 @@ void __stdcall func_0073C72C(int arg0, int arg1, int arg2, int arg3, int arg4)
     }
 }
 
-/* @draft 0x0073C78F ff7 func_0073C78F */
+/* WHAT IT DOES: Sets up a stream of packed sound and fills its first buffers.
+ * HOW: Makes the converter and buffers for whole blocks of the packed format. A sound that
+ * loops, unless its kind is 1, is unpacked at once and its loop is repeated up to the end of
+ * the buffer. Any other sound gets a small buffer: three parts are read and converted now, and
+ * one more is made ready. Only the packed format is handled. The test of the new sound buffer
+ * looks at the record and not at the buffer, so it never fails.
+ * Entry: the stream, the open file.
+ * Exit: returns 1 if the stream can be played, else 0. */
+/* @implements 0x0073C78F ff7 func_0073C78F */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_0073C78F(S_0073C78F_8 *arg0, S_0067DC07_10 *arg1)
 {
@@ -960,12 +968,15 @@ int func_0073C78F(S_0073C78F_8 *arg0, S_0067DC07_10 *arg1)
                 arg0->f04->f0C = func_0067DE01(arg1);
                 arg0->f38 = func_0065F871(arg0->f3C, "C:\\lib\\src\\sound\\sound.cpp", 0x5d6);
                 if (!arg0->f38) {
+                    break;
                 } else {
                     arg0->f40 = func_0065F871(arg0->f0C, "C:\\lib\\src\\sound\\sound.cpp", 0x5d9);
                     if (!arg0->f40) {
+                        break;
                     } else {
                         arg0->f00 = func_00740700(arg0->f0C, (int)local_28c);
                         if (!arg0) {
+                            break;
                         } else {
                             local_10a = 1;
                             func_00740C98(arg0->f44, (S_00740C98_C *)((int)arg0 + 72), arg0->f38, arg0->f3C, arg0->f40, arg0->f0C);
@@ -1152,7 +1163,14 @@ int func_0073D084(void)
     return local_4i;
 }
 
-/* @draft 0x0073D1F1 ff7 func_0073D1F1 */
+/* WHAT IT DOES: Moves a stream of packed sound on by one part.
+ * HOW: Writes the part that is ready into the sound buffer. At the end of the data a looping
+ * sound goes back to its loop's start in the file and leaves out what lies before it; any
+ * other sound is closed. Then the next part is read and converted.
+ * Entry: the stream, the open file.
+ * Exit: returns the count of bytes written. The place in the sound buffer is moved on and goes
+ * round. For the plain format the count is never set. */
+/* @implements 0x0073D1F1 ff7 func_0073D1F1 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int func_0073D1F1(S_0073D1F1_8 *arg0, S_0067DC07_10 *arg1)
 {
@@ -1201,20 +1219,19 @@ int func_0073D1F1(S_0073D1F1_8 *arg0, S_0067DC07_10 *arg1)
                 arg0->f1C = 1;
                 break;
             }
-        } else {
-            local_Cf = arg0->f3C;
-            if (arg0->f20 < arg0->f3C) {
-                local_Cf = arg0->f20;
-                memset((char *)((int)arg0->f38 + local_Cf), 0, arg0->f3C - local_Cf);
-            }
-            arg0->fA8 = func_0067DE01(arg1);
-            local_10d = func_0067DC07(local_Cf, (int)arg0->f38, arg1);
-            arg0->f20 -= local_10d;
-            if (!arg0->f20) {
-                arg0->f9C = 1;
-            }
-            func_00740C36(arg0->f44, (int)arg0 + 72, 0);
         }
+        local_Cf = arg0->f3C;
+        if (arg0->f20 < arg0->f3C) {
+            local_Cf = arg0->f20;
+            memset((char *)((int)arg0->f38 + local_Cf), 0, arg0->f3C - local_Cf);
+        }
+        arg0->fA8 = func_0067DE01(arg1);
+        local_10d = func_0067DC07(local_Cf, (int)arg0->f38, arg1);
+        arg0->f20 -= local_10d;
+        if (!arg0->f20) {
+            arg0->f9C = 1;
+        }
+        func_00740C36(arg0->f44, (int)arg0 + 72, 0);
     }
     arg0->f28 += local_4i;
     if (arg0->f28 >= arg0->f0C) {
@@ -1357,7 +1374,14 @@ int func_0073D6A0(S_0073D6A0_8 *arg0)
     return 0;
 }
 
-/* @draft 0x0073DA7D ff7 func_0073DA7D */
+/* WHAT IT DOES: Plays a piece of music from a wave file.
+ * HOW: Leaves at once if sound is off, the number is not 1 to 98, or the piece is already
+ * playing. Pieces 1 and 2 are the same music, so one does not take the other's place. The
+ * running music is stopped, the file's path is put together and opened, the volume is set and
+ * the stream started.
+ * Entry: number of the piece, one value that is not used.
+ * Exit: the piece plays, or its stream is closed again. */
+/* @implements 0x0073DA7D ff7 func_0073DA7D */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0073DA7D(int arg0, int arg1)
 {
@@ -1389,7 +1413,7 @@ void func_0073DA7D(int arg0, int arg1)
         }
         if (&D_00DD7AC0) {
             strcpy(D_00DD77FC, (char *)&D_00DD7AC0);
-            strcat(D_00DD77FC, D_0095957C);
+            strcat(D_00DD77FC, "\\");
             strcat(D_00DD77FC, (char *)D_00DD7670[arg0]);
         } else {
             strcpy(D_00DD77FC, (char *)D_00DD7670[arg0]);
@@ -1995,7 +2019,12 @@ int func_0073EB10(S_0073D1F1_8 *arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073EF29 ff7 func_0073EF29 */
+/* WHAT IT DOES: Plays a sound effect with its own place, volume and pitch.
+ * HOW: Loads the effect if it is not in memory. The volume is scaled by the effects volume in
+ * percent. If the sound buffer was lost it is loaded again and started once more.
+ * Entry: number of the effect from 1, left to right place, volume, pitch.
+ * Exit: the effect plays. Nothing is done if sound is off or there is no such effect. */
+/* @implements 0x0073EF29 ff7 func_0073EF29 */
 void func_0073EF29(int arg0, u8 arg1, u8 arg2, u8 arg3)
 {
     int local_8a;
@@ -2018,7 +2047,7 @@ void func_0073EF29(int arg0, u8 arg1, u8 arg2, u8 arg3)
     if (D_00DD1710[local_8a]) {
         func_007408EA((int *)D_00DD1710[local_8a], 0);
         func_007409EA((int *)D_00DD1710[local_8a], D_00958F20[arg1] * D_00DD7B4C);
-        arg2 = arg2 * D_00DD7B44 / 100;
+        arg2 = D_00DD7B44 * arg2 / 100;
         func_00740A32((int *)D_00DD1710[local_8a], D_00958D20[arg2]);
         func_00740A77((int *)D_00DD1710[local_8a], func_0073E5BA(arg3, *(int *)((char *)D_00DD246C[local_8a].f18 + 4)));
         if (func_00740955((int *)D_00DD1710[local_8a], local_4i->f08) == -1) {
@@ -2116,7 +2145,11 @@ void func_0073F2FC(int arg0)
     }
 }
 
-/* @draft 0x0073F38B ff7 func_0073F38B */
+/* WHAT IT DOES: Sets the volume of a sound effect.
+ * HOW: The volume is held to 127 and scaled by the effects volume in percent.
+ * Entry: number of the effect from 1, volume.
+ * Exit: the volume is set if the effect is in memory. */
+/* @implements 0x0073F38B ff7 func_0073F38B */
 void func_0073F38B(int arg0, u8 arg1)
 {
     int local_4i;
@@ -2132,7 +2165,7 @@ void func_0073F38B(int arg0, u8 arg1)
         arg1 = 127;
     }
     if (D_00DD1710[local_4i]) {
-        arg1 = arg1 * D_00DD7B44 / 100;
+        arg1 = D_00DD7B44 * arg1 / 100;
         func_00740A32((int *)D_00DD1710[local_4i], D_00958D20[arg1]);
     }
 }

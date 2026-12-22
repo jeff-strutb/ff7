@@ -1205,7 +1205,19 @@ void func_004D8526(void)
     }
 }
 
-/* @draft 0x004D8769 ff7 func_004D8769 */
+/* The scratch record at D_00B2F75C: the centre of a ring and the points of the last two rings. */
+struct FunnelWork {
+    /* 0x000 */ s16 centre[4];
+    /* 0x008 */ s16 unk08[4];
+    /* 0x010 */ s16 ring[2][16][4];
+};
+
+/* WHAT IT DOES: Draws a tube of 15 bands of 16 quads around a line of centres.
+ * HOW: Two rings of points are kept in the scratch record. Each step works out the next ring from a list of
+ *      centres and radii, turned by a small angle, and draws the band between it and the one before. The
+ *      first seven bands have other textures than the rest.
+ * Entry: the angle, the brightness. Exit: nothing; the set of packets is swapped. */
+/* @implements 0x004D8769 ff7 func_004D8769 */
 void func_004D8769(int arg0, int arg1)
 {
     int local_18;
@@ -1227,9 +1239,9 @@ void func_004D8769(int arg0, int arg1)
     local_4i = D_00B36370[0].f10;
     local_18 = 0;
     for (local_8g = 0; local_8g < 16; local_8g++) {
-        *(s16 *)((char *)D_00B2F75C + local_18 * 128 + local_8g * 8 + 16) = D_00B2F75C->f00 + (local_4i * func_00661FF8((local_8g << 12) / 16 + arg0) >> 12);
-        *(s16 *)((char *)D_00B2F75C + local_18 * 128 + local_8g * 8 + 18) = D_00B2F75C->f02;
-        *(s16 *)((char *)D_00B2F75C + local_18 * 128 + local_8g * 8 + 20) = D_00B2F75C->f04 + (local_4i * func_00661FBD((local_8g << 12) / 16 + arg0) >> 12);
+        ((FunnelWork *)D_00B2F75C)->ring[local_18][local_8g][0] = D_00B2F75C->f00 + (local_4i * func_00661FF8((local_8g << 12) / 16 + arg0) >> 12);
+        ((FunnelWork *)D_00B2F75C)->ring[local_18][local_8g][1] = D_00B2F75C->f02;
+        ((FunnelWork *)D_00B2F75C)->ring[local_18][local_8g][2] = D_00B2F75C->f04 + (local_4i * func_00661FBD((local_8g << 12) / 16 + arg0) >> 12);
     }
     for (local_8g = 1; local_8g < 16; local_8g++) {
         *(Block8 *)D_00B2F75C = *(Block8 *)((char *)D_00B36370 + local_8g * 20);
@@ -1237,13 +1249,13 @@ void func_004D8769(int arg0, int arg1)
         local_18 ^= 1;
         arg0 -= 64;
         for (local_Cg = 0; local_Cg < 16; local_Cg++) {
-            *(s16 *)((char *)D_00B2F75C + local_18 * 128 + local_Cg * 8 + 16) = D_00B2F75C->f00 + (local_4i * func_00661FF8((local_Cg << 12) / 16 + arg0) >> 12);
-            *(s16 *)((char *)D_00B2F75C + local_18 * 128 + local_Cg * 8 + 18) = D_00B2F75C->f02;
-            *(s16 *)((char *)D_00B2F75C + local_18 * 128 + local_Cg * 8 + 20) = D_00B2F75C->f04 + (local_4i * func_00661FBD((local_Cg << 12) / 16 + arg0) >> 12);
+            ((FunnelWork *)D_00B2F75C)->ring[local_18][local_Cg][0] = D_00B2F75C->f00 + (local_4i * func_00661FF8((local_Cg << 12) / 16 + arg0) >> 12);
+            ((FunnelWork *)D_00B2F75C)->ring[local_18][local_Cg][1] = D_00B2F75C->f02;
+            ((FunnelWork *)D_00B2F75C)->ring[local_18][local_Cg][2] = D_00B2F75C->f04 + (local_4i * func_00661FBD((local_Cg << 12) / 16 + arg0) >> 12);
         }
         for (local_Cg = 0; local_Cg < 16; local_Cg++) {
             local_14g = (S_004D8769_m14 *)((int)D_00B2F768 + (local_8g - 1) * 0x500 + local_Cg * 80 + D_00B3650C * 40);
-            D_00B2F75C->f110 = func_0066767F((P_00A2AB88 *)((int)D_00B2F75C + local_18 * 128 + 16 + local_Cg * 8), (S_006672BF_C *)((int)D_00B2F75C + local_18 * 128 + 16 + (local_Cg + 1) % 16 * 8), (S_006672BF_10 *)((int)D_00B2F75C + (local_18 ^ 1) * 128 + 16 + local_Cg * 8), (S_006672BF_14 *)((int)D_00B2F75C + (local_18 ^ 1) * 128 + 16 + (local_Cg + 1) % 16 * 8), (int)D_00B2F75C + 276, (int *)((int)D_00B2F75C + 280));
+            D_00B2F75C->f110 = func_0066767F((P_00A2AB88 *)((FunnelWork *)D_00B2F75C)->ring[local_18][local_Cg], (S_006672BF_C *)((FunnelWork *)D_00B2F75C)->ring[local_18][(local_Cg + 1) % 16], (S_006672BF_10 *)((FunnelWork *)D_00B2F75C)->ring[local_18 ^ 1][local_Cg], (S_006672BF_14 *)((FunnelWork *)D_00B2F75C)->ring[local_18 ^ 1][(local_Cg + 1) % 16], (int)D_00B2F75C + 276, (int *)((int)D_00B2F75C + 280));
             if (!(D_00B2F75C->f118 & 0x60000)) {
                 local_14g->f04 = local_10e;
                 if (local_8g < 8) {

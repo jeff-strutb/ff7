@@ -2257,7 +2257,13 @@ S_0044246C_m50 *func_00488E12(S_00488E12_8 *arg0, int arg1, int arg2, int arg3, 
     return (S_0044246C_m50 *)local_44c;
 }
 
-/* @draft 0x00489C60 ff7 func_00489C60 */
+/* WHAT IT DOES: Draws model 18 of the effect.
+ * HOW: After 10 frames of waiting it opens in 5 and closes in 5, and is turned with the frame
+ *      number. Each empty if (0) is a test the compiler left out: no code of it is left, only a
+ *      gap in the order the registers are used.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x00489C60 ff7 func_00489C60 */
 void func_00489C60(void)
 {
     int local_Cb;
@@ -2270,6 +2276,12 @@ void func_00489C60(void)
         D_00A77318 = (P_009E5084 *)func_00660AC0(0);
     }
     D_007EC930 = func_00688905(18, D_00A97DAC);
+    if (0) {
+        /* left out by the compiler */
+    }
+    if (0) {
+        /* left out by the compiler */
+    }
     local_4i = local_8->f02;
     if (local_4i < 10) {
         if (!D_00DB2454) {
@@ -2344,7 +2356,13 @@ void func_00489EB5(void)
     }
 }
 
-/* @draft 0x00489FE4 ff7 func_00489FE4 */
+/* WHAT IT DOES: Draws a column of 32 rings of 16 quads that widens.
+ * HOW: The mesh is built in frame 0 (func_0048A2E8). The column widens to three times its size
+ *      over 89 frames. Each quad takes the colours of its ring and is drawn when it can be
+ *      projected. The slot is freed at frame 89.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x00489FE4 ff7 func_00489FE4 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00489FE4(void)
 {
@@ -2386,7 +2404,7 @@ void func_00489FE4(void)
     func_00666D6A(15, 1, (S_00428FFC_mC *)func_00688945(33, D_00A97DAC));
     for (local_18c = 0; local_18c < 32; local_18c++) {
         for (local_20d = 0; local_20d < 16; local_20d++) {
-            local_1Ch = (S_00489FE4_m1C *)(local_18c * 0x440 + 0x1080 + (int)D_00A97DD0 + local_20d * 68);
+            local_1Ch = (S_00489FE4_m1C *)((int)D_00A97DD0 + 0x1080 + local_18c * 0x440 + local_20d * 68);
             D_00A97C44->f30 = func_0066767F(local_1Ch->f00, local_1Ch->f04, local_1Ch->f08, local_1Ch->f0C, (int)D_00A97C44 + 52, (int *)((int)D_00A97C44 + 56));
             if (!(D_00A97C44->f38 & 0x60000)) {
                 *(int *)((char *)local_1Ch + local_28i * 52 + 32) = *(int *)((char *)D_00A97DD0 + local_18c * 4 + 0x9988);
@@ -2409,7 +2427,12 @@ void func_00489FE4(void)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0048A2E8 ff7 func_0048A2E8 */
+/* WHAT IT DOES: Builds the mesh of the column: 32 rings of 16 quads and 33 circles of 16 points.
+ * HOW: Each quad keeps pointers to its four points. The texture runs up to 255 over half the
+ *      circle and back again over the other half. The colours of all rings start at 0.
+ * Entry: nothing.
+ * Exit: D_00A97DD0 is the new mesh. */
+/* @implements 0x0048A2E8 ff7 func_0048A2E8 */
 void func_0048A2E8(void)
 {
     u16 local_28k;
@@ -2428,7 +2451,7 @@ void func_0048A2E8(void)
         local_4i = local_Ci * 4;
         local_8h = local_4i + 4 < 128 ? local_4i + 4 : 127;
         for (local_14c = 0; local_14c < 16; local_14c++) {
-            local_10a = (S_0048A2E8_m10 *)(local_Ci * 0x440 + 0x1080 + (int)D_00A97DD0 + local_14c * 68);
+            local_10a = (S_0048A2E8_m10 *)((int)D_00A97DD0 + 0x1080 + local_Ci * 0x440 + local_14c * 68);
             local_10a->f00 = (int)D_00A97DD0 + local_Ci * 128 + local_14c * 8;
             local_10a->f04 = (int)D_00A97DD0 + local_Ci * 128 + (local_14c + 1) % 16 * 8;
             local_10a->f08 = (int)D_00A97DD0 + (local_Ci + 1) * 128 + local_14c * 8;
@@ -2545,7 +2568,13 @@ void func_0048A8C2(void)
     }
 }
 
-/* @draft 0x0048A9D1 ff7 func_0048A9D1 */
+/* WHAT IT DOES: Draws model 19 of the effect twice, the second time a little smaller.
+ * HOW: The model grows to twice its size over 89 frames, then the slot is freed. The second
+ *      copy has 0xF00 of 0x1000 of its size. Each empty if (0) is a test the compiler left out:
+ *      no code of it is left, only a gap in the order the registers are used.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0048A9D1 ff7 func_0048A9D1 */
 void func_0048A9D1(void)
 {
     s16 local_2C[2];
@@ -2576,6 +2605,12 @@ void func_0048A9D1(void)
         D_00A97B88 = func_00660AC0(0);
     }
     D_007EC988 = func_00688905(19, D_00A97DAC);
+    if (0) {
+        /* left out by the compiler */
+    }
+    if (0) {
+        /* left out by the compiler */
+    }
     local_4i = local_8h->f02;
     if (local_4i < 89) {
         local_Ci = (local_4i << 12) / 89;

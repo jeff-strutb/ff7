@@ -263,7 +263,15 @@ int func_00685C80(u32 arg0, int arg1, S_00685C80_10 *arg2)
     return local_4i[0];
 }
 
-/* @draft 0x00685D6E ff7 func_00685D6E */
+/* WHAT IT DOES: chooses the texture format that suits an image.
+ * HOW: The list of formats of the device is walked with three callbacks: func_006862CC for formats
+ *      with a palette, func_00685F72 and func_0068613A for formats without. The bits 0, 1 and 2 of
+ *      the flags ask for one of them each. When none was asked for or found, all three are tried
+ *      in that order, and the near match of the second is kept as a way out.
+ * Entry: arg0 the texture record whose f00 holds the flags, or 0. arg1 the description of the
+ *      image. arg2 the graphics record; f2C8 is its list of formats.
+ * Exit: the format found, or 0. */
+/* @implements 0x00685D6E ff7 func_00685D6E */
 int func_00685D6E(S_00673C7E_8 *arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
 {
     int local_2Ck;
@@ -310,6 +318,9 @@ int func_00685D6E(S_00673C7E_8 *arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
                 local_2Ck = 1;
                 if (local_2Ck) {
                     func_006999F7((S_00428FFC_mC *)(int)func_006862CC, (int)&local_20c, local_18o);
+                }
+                if (0) {
+                    /* left out by the compiler */
                 }
                 if (local_2Ck && local_1Cd->f00) {
                     local_28f = local_1Cd->f0C;
@@ -383,7 +394,15 @@ int func_00685F72(S_00685F72_8 *arg0, int *arg1)
     return local_4i;
 }
 
-/* @draft 0x0068613A ff7 func_0068613A */
+/* WHAT IT DOES: is the callback that looks for the texture format of the depth of the screen.
+ * HOW: Only an image without a palette is looked at. A format with enough bits per pixel and the
+ *      depth of the screen is noted as a near match in f08. It is the answer when its number of
+ *      green bits lies between f14 and f18 of the image and its red, green and blue bits are those
+ *      of the screen. The log lines for it are switched off.
+ * Entry: arg0 the format. arg1 the search record.
+ * Exit: 0 to stop the listing, when the format was found or there is nothing to look with, 1 to go
+ *      on. The search record holds the count, the near match and the answer. */
+/* @implements 0x0068613A ff7 func_0068613A */
 int func_0068613A(S_0068613A_8 *arg0, int *arg1)
 {
     int local_D8p[50];
@@ -408,6 +427,9 @@ int func_0068613A(S_0068613A_8 *arg0, int *arg1)
                 func_006648F0((char *)(int)local_D8p);
             }
             if (local_10d->f04) {
+                if (0) {
+                    /* left out by the compiler */
+                }
             } else if (arg0->f28 >= local_10d->f24 && arg0->f28 == local_4i->f95C) {
                 local_Cf->f08 = arg0;
                 if (arg0->f34 >= local_10d->f14 && (arg0->f34 <= local_10d->f18 && (local_4i->f7CC == arg0->f30 && (local_4i->f7D0 == arg0->f34 && local_4i->f7D4 == arg0->f38)))) {
@@ -491,7 +513,16 @@ S_00428FFC_mC *func_00686451(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FF
     return local_4i;
 }
 
-/* @draft 0x006864C7 ff7 func_006864C7 */
+/* WHAT IT DOES: copies an image into a texture of another pixel format.
+ * HOW: Every pixel is first made a 32-bit color: through the palette for one byte, through the
+ *      masks of the source for two, three and four bytes. An alpha of 254 is replaced by fC4 when
+ *      that is not negative. A visible black pixel becomes 1,1,1 when fCC is 0, so that it stays
+ *      apart from the color that stands for transparent. func_0068587C then packs the color for
+ *      the target, which is written with its own pixel size and line length.
+ * Entry: arg0 the source image: f3C by f40 pixels, f68 bytes each, fD4 the pixels, fD0 the
+ *      palette. arg1 the description of the target. arg2 its first line.
+ * Exit: the target holds the image. */
+/* @implements 0x006864C7 ff7 func_006864C7 */
 void func_006864C7(S_006864C7_8 *arg0, S_00428FFC_mC *arg1, S_006864C7_m20 *arg2)
 {
     int local_34k;
@@ -538,6 +569,9 @@ void func_006864C7(S_006864C7_8 *arg0, S_00428FFC_mC *arg1, S_006864C7_m20 *arg2
                     local_24d = !arg0->fCC;
                     if ((*(int *)((char *)local_8i + 3) & 0xff) == 254 && arg0->fC4 >= 0) {
                         *(u8 *)((char *)local_8i + 3) = arg0->fC4;
+                    }
+                    if (0) {
+                        /* left out by the compiler */
                     }
                     if (local_24d && ((*(int *)((char *)local_8i + 2) & 0xff) < 1 && ((*(int *)((char *)local_8i + 1) & 0xff) < 1 && (local_8i[0] & 0xff) < 1))) {
                         *(u8 *)((char *)local_8i + 2) = 1;

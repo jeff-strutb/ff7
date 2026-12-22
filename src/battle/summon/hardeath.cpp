@@ -1140,7 +1140,13 @@ S_0044246C_m50 *func_004B9234(S_004B8EF9_m20 *arg0, int arg1)
     return (S_0044246C_m50 *)arg0->f0C;
 }
 
-/* @draft 0x004B92A5 ff7 func_004B92A5 */
+/* WHAT IT DOES: Draws a list of textured triangles that shrink towards one corner.
+ * HOW: Copies the corners of each triangle and gives the length of two sides. When the first side is longer
+ *      than the limit, both sides and their texture coordinates are cut down to it. Triangles that are
+ *      clipped or face away are left out.
+ * Entry: the drawing state, the vertices, the list, the length the sides are cut to. Exit: the end of the
+ *      list; the packet pointer in the state is advanced. */
+/* @implements 0x004B92A5 ff7 func_004B92A5 */
 int *func_004B92A5(S_004B92A5_8 *arg0, int arg1, int *arg2, int arg3)
 {
     int local_24k;
@@ -1177,13 +1183,13 @@ int *func_004B92A5(S_004B92A5_8 *arg0, int arg1, int *arg2, int arg3)
             arg0->f2C = arg0->f3C + (arg3 * arg0->f114 >> 12);
             arg0->f30 = arg0->f38 + (arg3 * arg0->f11C >> 12);
             arg0->f34 = arg0->f3C + (arg3 * arg0->f124 >> 12);
-            local_4i = (*(u8 *)((char *)arg0 + 300) - arg0->f130) * arg3 / local_18e;
+            local_4i = arg3 * (*(u8 *)((char *)arg0 + 300) - arg0->f130) / local_18e;
             *(u8 *)((char *)arg0 + 300) = arg0->f130 + local_4i;
-            local_4i = (*(u8 *)((char *)arg0 + 301) - arg0->f131) * arg3 / local_18e;
+            local_4i = arg3 * (*(u8 *)((char *)arg0 + 301) - arg0->f131) / local_18e;
             *(u8 *)((char *)arg0 + 301) = arg0->f131 + local_4i;
-            local_4i = (*(u8 *)((char *)arg0 + 302) - arg0->f130) * arg3 / local_1Cj;
+            local_4i = arg3 * (*(u8 *)((char *)arg0 + 302) - arg0->f130) / local_1Cj;
             *(u8 *)((char *)arg0 + 302) = arg0->f130 + local_4i;
-            local_4i = (*(u8 *)((char *)arg0 + 303) - arg0->f131) * arg3 / local_1Cj;
+            local_4i = arg3 * (*(u8 *)((char *)arg0 + 303) - arg0->f131) / local_1Cj;
             *(u8 *)((char *)arg0 + 303) = arg0->f131 + local_4i;
         }
         func_0066749B((P_00A9D7E0 *)((int)arg0 + 40), (P_00A488B4 *)((int)arg0 + 48), (P_00A488B4 *)((int)arg0 + 56));

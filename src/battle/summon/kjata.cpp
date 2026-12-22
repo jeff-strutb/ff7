@@ -554,7 +554,16 @@ void func_004FAA1C(void)
     }
 }
 
-/* @draft 0x004FB0DF ff7 func_004FB0DF */
+/* Four bytes that are copied whole. */
+struct TaskWord {
+    u8 bytes[4];
+};
+
+/* WHAT IT DOES: Starts a task that moves the shared colour to a new one.
+ * HOW: The task gets the present colour, the new one as one word, and a step so that it takes the given
+ *      number of frames.
+ * Entry: the colour, the number of frames. Exit: nothing. */
+/* @implements 0x004FB0DF ff7 func_004FB0DF */
 void func_004FB0DF(int *arg0, int arg1)
 {
     S_004FB0DF_m4 *local_4i;
@@ -563,7 +572,7 @@ void func_004FB0DF(int *arg0, int arg1)
     local_4i->f04 = D_00BF7578;
     local_4i->f05 = D_00BF7579;
     local_4i->f06 = D_00BF757A;
-    local_4i->f08 = *arg0;
+    *(TaskWord *)&local_4i->f08 = *(TaskWord *)arg0;
     local_4i->f0C = 0;
     local_4i->f0E = 0x1000 / arg1;
 }
@@ -2505,7 +2514,18 @@ void func_005003DC(void)
     }
 }
 
-/* @draft 0x005004EF ff7 func_005004EF */
+/* The round surface at D_008713E8: 33 rings of 16 points, then one record of 24 words for each quad
+ * between two rings. */
+struct WaveMesh {
+    /* 0x0000 */ s16 points[33][16][4];
+    /* 0x1080 */ int prims[32][16][24];
+};
+
+/* WHAT IT DOES: Draws a round surface whose waves die down.
+ * HOW: Waits 13 frames, building the mesh on the first. Then the waves get lower over 30 frames and stay
+ *      flat for 32 more. All 32 rings of 16 quads are drawn in one colour, from one of two sets of packets.
+ * Entry: nothing. Exit: nothing; the task is ended or its frame count goes up. */
+/* @implements 0x005004EF ff7 func_005004EF */
 void func_005004EF(void)
 {
     int local_20k;
@@ -2559,7 +2579,7 @@ void func_005004EF(void)
         func_00666D6A(11, 4, func_00429924(D_00870E78));
         for (local_14e = 0; local_14e < 32; local_14e++) {
             for (local_1Cl = 0; local_1Cl < 16; local_1Cl++) {
-                local_18g = (S_005004EF_m18 *)(local_14e * 0x600 + 0x1080 + (int)D_008713E8 + local_1Cl * 96);
+                local_18g = (S_005004EF_m18 *)(((WaveMesh *)D_008713E8)->prims[local_14e][local_1Cl]);
                 D_00B3C9B4->f00 = (int)func_0066767F(local_18g->f00, local_18g->f04, local_18g->f08, local_18g->f0C, (int)D_00B3C9B4 + 4, (int *)((int)D_00B3C9B4 + 8));
                 if (!(D_00B3C9B4->f08 & 0x60000)) {
                     local_18g[D_00B3C0AC].f14 = local_20k;
@@ -2631,7 +2651,12 @@ void func_005008A5(S_00663133_8 *arg0, S_005008A5_C *arg1)
     }
 }
 
-/* @draft 0x005009CE ff7 func_005009CE */
+/* WHAT IT DOES: Builds the mesh of the round surface: the quads of 32 rings and the points of 33.
+ * HOW: Each quad gets the addresses of its four points and texture coordinates from a circle that grows
+ *      with the ring. The coordinates are halved in low resolution. The points lie on circles in one plane,
+ *      moved back by 5000.
+ * Entry: nothing. Exit: nothing; the mesh is filled in. */
+/* @implements 0x005009CE ff7 func_005009CE */
 void func_005009CE(void)
 {
     int local_20k;
@@ -2647,7 +2672,7 @@ void func_005009CE(void)
         local_4i = local_Ch * 4;
         local_8g = local_4i + 4 < 128 ? local_4i + 4 : 127;
         for (local_14e = 0; local_14e < 16; local_14e++) {
-            local_10c = (S_005009CE_m10 *)(local_Ch * 0x600 + 0x1080 + (int)D_008713E8 + local_14e * 96);
+            local_10c = (S_005009CE_m10 *)(((WaveMesh *)D_008713E8)->prims[local_Ch][local_14e]);
             local_10c->f00 = (int)D_008713E8 + local_Ch * 128 + local_14e * 8;
             local_10c->f04 = (int)D_008713E8 + local_Ch * 128 + (local_14e + 1) % 16 * 8;
             local_10c->f08 = (int)D_008713E8 + (local_Ch + 1) * 128 + local_14e * 8;

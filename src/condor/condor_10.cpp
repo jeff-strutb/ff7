@@ -128,7 +128,12 @@ u16 func_00606CAC(S_00607093_8 *arg0)
     return local_4i;
 }
 
-/* @draft 0x00606DDB ff7 func_00606DDB */
+/* WHAT IT DOES: Starts an animation of a unit from its beginning.
+ * HOW: Clears the animation counters, takes the script number from the loaded data, 8 to a unit kind,
+ *      and runs the first step unless the number is 255.
+ * Entry: the unit.
+ * Exit: the result of the first step, or 0 when there is no script. */
+/* @implements 0x00606DDB ff7 func_00606DDB */
 u16 func_00606DDB(S_00607093_8 *arg0)
 {
     u16 *local_8a;
@@ -141,7 +146,7 @@ u16 func_00606DDB(S_00607093_8 *arg0)
     arg0->f2E = 0;
     arg0->f2F = 0;
     local_8a = (u16 *)((int)D_00C51DA0 + 6);
-    local_8a = (u16 *)((*local_8a & 0xffff) + arg0->f06 * 16 + (int)D_00C51DA0 + arg0->f2A * 2);
+    local_8a = (u16 *)((*local_8a & 0xffff) + arg0->f06 * 16 + arg0->f2A * 2 + (int)D_00C51DA0);
     local_4i = *local_8a;
     arg0->f30 = local_4i;
     if ((local_4i & 0xff) == 255) {

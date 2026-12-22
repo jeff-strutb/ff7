@@ -590,7 +590,12 @@ void func_0072CA94(S_0072CA94_8 *arg0)
     }
 }
 
-/* @draft 0x0072CB94 ff7 func_0072CB94 */
+/* WHAT IT DOES: Starts a set of three actors.
+ * HOW: On the first call it plays sound 3, makes two copies of the actor with f6A and f72 changed over and
+ *      calls the function of the actor kind in f3C. After that it only names the next function.
+ * Entry: arg0 = the actor
+ * Exit: f38 = the function to call from now on; it stops early when there is no room for a copy */
+/* @implements 0x0072CB94 ff7 func_0072CB94 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0072CB94(S_0072CB94_8 *arg0)
 {
@@ -612,7 +617,7 @@ void func_0072CB94(S_0072CB94_8 *arg0)
         if (!local_4i) {
             return;
         }
-        memcpy((char *)local_4i, (char *)arg0, 144);
+        *(Block144 *)local_4i = *(Block144 *)arg0;
         local_4i->f6A = -arg0->f72;
         arg0->f6E = -0x24800;
         local_4i->f72 = arg0->f6A;
@@ -621,7 +626,7 @@ void func_0072CB94(S_0072CB94_8 *arg0)
         if (!local_4i) {
             return;
         }
-        memcpy((char *)local_4i, (char *)arg0, 144);
+        *(Block144 *)local_4i = *(Block144 *)arg0;
         local_4i->f6A = arg0->f72;
         arg0->f6E = -0x23800;
         local_4i->f72 = -arg0->f6A;
@@ -1606,13 +1611,19 @@ void func_0072ED10(int arg0, int arg1)
     }
 }
 
-/* @draft 0x0072ED44 ff7 func_0072ED44 */
+/* WHAT IT DOES: Takes the rider into state 12 or 10 when he flies over the middle faces of a piece at the
+ *      right height.
+ * HOW: Only on faces 24 to 47 and 256 or more above the ground: below 448 he takes state 12, below 456
+ *      state 10, both with sound 2. Nothing is done when he is in one of the two already.
+ * Entry: nothing
+ * Exit: nothing */
+/* @implements 0x0072ED44 ff7 func_0072ED44 */
 void func_0072ED44(void)
 {
     int local_4i;
 
     if (D_00917950->fEE >= 24 && D_00917950->fEE <= 47) {
-        switch (D_00917950->f154) {
+        switch ((u8)D_00917950->f154) {
         case 10:
         case 12:
             break;
@@ -3672,7 +3683,14 @@ void func_0073161A(void)
     D_00DCD780 = 0;
 }
 
-/* @draft 0x00731669 ff7 func_00731669 */
+/* WHAT IT DOES: Moves the actors of the slope, puts them into the list of things to draw and looks for
+ *      hits.
+ * HOW: Goes over the 32 actors of D_00DCC580. One behind the rider is taken out. The function in f38 is
+ *      called, the turn of the actor is made once and kept, and the rider is compared with the height and the
+ *      circle of the actor.
+ * Entry: arg0 = the work area
+ * Exit: nothing */
+/* @implements 0x00731669 ff7 func_00731669 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00731669(S_00731669_8 *arg0)
 {
@@ -3755,7 +3773,7 @@ void func_00731669(S_00731669_8 *arg0)
         if (!(local_Ci->f00 & 2) && local_Ci->f02 != arg0->f24) {
             continue;
         }
-        switch (D_00917950->f154) {
+        switch ((u8)D_00917950->f154) {
         case 10:
         case 12:
         case 14:

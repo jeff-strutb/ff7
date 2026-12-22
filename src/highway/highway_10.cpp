@@ -31,11 +31,16 @@ int Object::func_0065B83F(int arg0, S_0040AA70_m8 *arg1, S_006908CE_m8 *arg2)
     return 0;
 }
 
-/* @draft 0x0065B89E ff7 Object::func_0065B89E */
+/* WHAT IT DOES: Loads one animation by its name.
+ * HOW: Func_00690C4C gets the name with ".anm" and the name with ".A"; when it answers 0 nothing is loaded.
+ *      D_008FF2B8 decides which of the two loaders reads the second name.
+ * Entry: arg0 = the model file; arg1 = the name
+ * Exit: returns the animation, or 0 */
+/* @implements 0x0065B89E ff7 Object::func_0065B89E */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 S_006908CE_m8 *Object::func_0065B89E(int arg0, int arg1)
 {
-    int unused_204n;
+    S_006908CE_m8 *local_204n;
     int local_200[64];
     int local_100a[64];
 
@@ -46,11 +51,21 @@ S_006908CE_m8 *Object::func_0065B89E(int arg0, int arg1)
     if (!func_00690C4C((S_00428FFC_mC *)(int)local_200, (S_00428FFC_mC *)(int)local_100a)) {
         return 0;
     }
-    return !D_008FF2B8 ? func_00690A46((S_00428FFC_mC *)(int)local_100a) : func_006908CE((S_0067D642_8 *)(arg0 + 64), (S_00428FFC_mC *)(int)local_100a);
+    if (!D_008FF2B8) {
+        local_204n = func_00690A46((S_00428FFC_mC *)(int)local_100a);
+    } else {
+        local_204n = func_006908CE((S_0067D642_8 *)(arg0 + 64), (S_00428FFC_mC *)(int)local_100a);
+    }
+    return local_204n;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065B9AA ff7 Object::func_0065B9AA */
+/* WHAT IT DOES: Loads a list of animations.
+ * HOW: Counts the names up to the first zero, takes memory for as many, and loads them one after the other.
+ *      A name that starts with a star is left out.
+ * Entry: this = the list to fill; arg0 = the folder, or 0; arg1 = the names; arg2 = the model file
+ * Exit: returns 1, or 0 when memory or a file is missing */
+/* @implements 0x0065B9AA ff7 Object::func_0065B9AA */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 int Object::func_0065B9AA(int arg0, int *arg1, int arg2)
 {
@@ -76,7 +91,7 @@ int Object::func_0065B9AA(int arg0, int *arg1, int arg2)
         }
         if (arg0 && strlen((char *)arg0) > 0) {
             strcpy((char *)(int)local_100a, (char *)arg0);
-            strcat((char *)(int)local_100a, D_009006A4);
+            strcat((char *)(int)local_100a, "\\");
             strcat((char *)(int)local_100a, (char *)arg1[local_10Cp]);
         } else {
             strcpy((char *)(int)local_100a, (char *)arg1[local_10Cp]);
@@ -198,7 +213,11 @@ void Object::func_0065BE83(S_0040AA70_m8 *arg0)
     }
 }
 
-/* @draft 0x0065BF4B ff7 Object::func_0065BF4B */
+/* WHAT IT DOES: Loads the models of all ten actor kinds.
+ * HOW: Table D_00900260 has 60 bytes for each kind; its first word says how many models the kind has.
+ * Entry: this = the list to fill; arg0 = the loading settings; arg1 = the game
+ * Exit: returns 1, or 0 when memory or a model is missing */
+/* @implements 0x0065BF4B ff7 Object::func_0065BF4B */
 int Object::func_0065BF4B(S_00673C7E_8 *arg0, S_0040AA70_m8 *arg1)
 {
     int local_18;
@@ -221,7 +240,7 @@ int Object::func_0065BF4B(S_00673C7E_8 *arg0, S_0040AA70_m8 *arg1)
     local_4i = 0;
     for (local_8g = 0; local_8g < local_10e; local_8g++) {
         for (local_14g = 0; local_14g < *(int *)((char *)local_Cg + local_8g * 60); local_14g++) {
-            local_18 = ((Object *)(local_4i * 24 + (int)((S_0065BF4B_m1C *)this)->f08))->func_0065BBBB((S_0065BBBB_8 *)((int)local_Cg + local_8g * 60), arg0, arg1);
+            local_18 = ((Object *)&((Block24 *)((S_0065BF4B_m1C *)this)->f08)[local_4i])->func_0065BBBB((S_0065BBBB_8 *)((int)local_Cg + local_8g * 60), arg0, arg1);
             if (!local_18) {
                 return 0;
             }

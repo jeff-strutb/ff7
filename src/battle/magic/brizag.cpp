@@ -1,5 +1,15 @@
 #include "game.h"
 
+/* A colour with its code byte. The effects copy it as one record. */
+#pragma pack(push, 1)
+struct ColorCode {
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 code;
+};
+#pragma pack(pop)
+
 /* @draft 0x0057B5A0 ff7 func_0057B5A0 */
 void func_0057B5A0(void)
 {
@@ -879,7 +889,14 @@ void func_0057D80B(void)
     }
 }
 
-/* @draft 0x0057DA03 ff7 func_0057DA03 */
+/* WHAT IT DOES: Draws a ribbon wound round an axis.
+ * HOW: Three points are turned about the axis again and again. Each turn gives two quads that
+ *      share an edge, with colours that go up and down along the ribbon. The colours fade in
+ *      over 6 frames and out from frame f14. The number of turns grows by f0C and stays between
+ *      2 and f0E.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x0057DA03 ff7 func_0057DA03 */
 void func_0057DA03(void)
 {
     S_0057DA03_m6C *local_6C;
@@ -933,8 +950,8 @@ void func_0057DA03(void)
         func_0066BDE1((S_0066BCF7_8 *)((int)local_8h + 124), (S_0066BCF7_8 *)((int)local_8h + 128), (S_0066BCF7_8 *)((int)local_8h + 132), local_4i, (P_00A76A28 *)((int)local_8h + 124), (P_00A76A28 *)((int)local_8h + 128), (P_00A76A28 *)((int)local_8h + 132));
         func_0066BCF7((S_0066BCF7_8 *)((int)local_8h + 136), local_4i, (P_00A76A28 *)((int)local_8h + 136));
     }
-    local_8h->f8C = local_8h->f7C;
-    local_8h->f90 = local_8h->f84;
+    *(ColorCode *)&local_8h->f8C = *(ColorCode *)&local_8h->f7C;
+    *(ColorCode *)&local_8h->f90 = *(ColorCode *)&local_8h->f84;
     local_3Ch = local_6C->f0A;
     local_44e = local_3Ch / 2;
     func_006631C7((S_00660E0B_8 *)((int)local_8h + 16));

@@ -1,5 +1,12 @@
 #include "game.h"
 
+#pragma pack(push, 1)
+/* a colour, copied as one */
+typedef struct RaceColour {
+    u8 part[4];
+} RaceColour;
+#pragma pack(pop)
+
 /* @draft 0x00761A00 ff7 func_00761A00 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00761A00(S_00428FFC_mC *arg0)
@@ -202,7 +209,12 @@ void func_00761CAD(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007621CF ff7 func_007621CF */
+/* WHAT IT DOES: Sets up the models and the colours of the six racers of a chocobo race.
+ * HOW: Gives each racer its number and its colour. Racer 1 gets a fixed grey when D_00DB20DA is set, racer 0 gets the
+ *      colour D_00DB20D5 selects when D_00E62710 is set, and all others take theirs from D_0095F7B0. Then the second
+ *      model of each racer is chosen, and all models of the table get their default values.
+ * Entry: one value that is not used. Exit: nothing; D_00E62740, D_00E2CC10 and the model table are filled. */
+/* @implements 0x007621CF ff7 func_007621CF */
 void func_007621CF(int arg0)
 {
     int local_24k;
@@ -231,14 +243,14 @@ void func_007621CF(int arg0)
             *(u8 *)((char *)D_00E2CC10 + local_1Cj * 4) = 64;
         } else if (D_00E62710 && !local_1Cj) {
             local_24k = D_00DB20D5;
-            D_00E2CC10[local_1Cj] = D_0095F7C8[local_24k];
+            ((RaceColour *)D_00E2CC10)[local_1Cj] = ((RaceColour *)D_0095F7C8)[local_24k];
             local_8h = (float)*(s8 *)((char *)D_0095F7C8 + local_24k * 4) / 256.0f;
             local_Ci = (float)*(s8 *)((char *)D_0095F7C8 + local_24k * 4 + 1) / 256.0f;
             local_10 = (float)*(s8 *)((char *)D_0095F7C8 + local_24k * 4 + 2) / 256.0f;
             local_4i = 0x3f800000;
             func_006844B0((int)&local_10, local_20i->f34->fB4, (int)local_14b);
         } else {
-            D_00E2CC10[local_1Cj] = *(int *)((char *)D_0095F7B0 + local_1Cj * 4);
+            ((RaceColour *)D_00E2CC10)[local_1Cj] = ((RaceColour *)D_0095F7B0)[local_1Cj];
             local_20i->f06 = D_0095F7B0[local_1Cj].f00;
             local_20i->f07 = D_0095F7B0[local_1Cj].f01;
             local_20i->f08 = D_0095F7B0[local_1Cj].f02;

@@ -42,7 +42,12 @@ void func_0064AC2C(int arg0, int *arg1)
     *arg1 = 0;
 }
 
-/* @draft 0x0064AC3A ff7 func_0064AC3A */
+/* WHAT IT DOES: Lights the triangles of a field model with an even light and one point light.
+ * HOW: For every triangle it takes the normal and the first corner through the model's matrix, makes the normal's
+ *      length 1, multiplies the triangle's colour by the even light's colour, and adds the point light's part, which
+ *      falls with the square of the distance. The result is stored with full opacity.
+ * Entry: the light, the model. Exit: nothing; the triangles' colours are changed. */
+/* @implements 0x0064AC3A ff7 func_0064AC3A */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0064AC3A(S_0064AC3A_m20 *arg0, S_0064AC3A_C *arg1)
 {
@@ -146,8 +151,7 @@ void func_0064AC3A(S_0064AC3A_m20 *arg0, S_0064AC3A_C *arg1)
                         local_60b = (u8 *)*(int *)((char *)local_8Ce + 8);
                         func_0066C948(local_18l, (int)&local_68b, (int)&local_C4a);
                         func_0066C948(local_18l, local_58o->f00, (int)&local_74a);
-                        local_F0a = pow(local_74a * local_74a + local_70a * local_70a + local_6Ce * local_6Ce, 0.5);
-                        local_CCc = 1.0f / local_F0a;
+                        local_CCc = 1.0f / (local_F0a = pow(local_74a * local_74a + local_70a * local_70a + local_6Ce * local_6Ce, 0.5));
                         local_74a *= local_CCc;
                         local_70a *= local_CCc;
                         local_6Ce *= local_CCc;
@@ -234,7 +238,28 @@ void func_0064B0FE(int arg0, S_00428FFC_mC *arg1)
     }
 }
 
-/* @todo 0x0064B1B1 ff7 func_0064B1B1: add byte ptr [edi + 2], al */
+/* WHAT IT DOES: Adds one colour to another.
+ * HOW: The bytes 2, 1 and 0 are added one by one and stop at 255. Byte 3 is not touched. It is hand-written assembly in
+ *      the original, which tests the carry of each addition.
+ * Entry: address of the colour to add, address of the colour that is changed. Exit: nothing. */
+/* @draft 0x0064B1B1 ff7 func_0064B1B1 */
+void func_0064B1B1(int arg0, int arg1)
+{
+    u8 *add;
+    u8 *colour;
+    int k;
+    int sum;
+
+    add = (u8 *)arg0;
+    colour = (u8 *)arg1;
+    for (k = 2; k >= 0; k--) {
+        sum = colour[k] + add[k];
+        if (sum > 255) {
+            sum = 255;
+        }
+        colour[k] = sum;
+    }
+}
 
 /* @draft 0x0064B1E9 ff7 func_0064B1E9 */
 void func_0064B1E9(s16 arg0, s16 arg1, s16 arg2, S_0064B1E9_14 *arg3)

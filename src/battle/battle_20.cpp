@@ -68,10 +68,13 @@ void func_005C7D20(int arg0)
     func_00436D85(arg0, 5, 0, 0);
 }
 
-/* @draft 0x005C7D37 ff7 func_005C7D37 */
+/* WHAT IT DOES: Says whether a battle unit is down to a quarter of its maximum HP.
+ * HOW: Compares the current value with the maximum shifted right by two.
+ * Entry: index of the unit. Exit: 1 or 0. */
+/* @implements 0x005C7D37 ff7 func_005C7D37 */
 int func_005C7D37(int arg0)
 {
-    return D_0099C78C[arg0].f30 >> 2 >= D_0099C78C[arg0].f2C;
+    return D_0099C78C[arg0].f2C <= D_0099C78C[arg0].f30 >> 2;
 }
 
 /* @draft 0x005C7D5A ff7 func_005C7D5A */

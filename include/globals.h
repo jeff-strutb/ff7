@@ -17045,5 +17045,6 @@ extern int D_00F41074;
 /* One word of a table reached through a pointer; written in place where it is used. */
 inline int Entry_00C30DF4(int i) { return ((int *)D_00C30DF4)[i]; }
 inline int Entry_00D76F64(int i) { return ((int *)D_00D76F64)[i]; }
+inline int Block_00D76F64(int i) { int o = D_00D76F64[i]; if (o >= D_00D76F5C) return 0; return D_00D76F58 + o; }
 
 #endif

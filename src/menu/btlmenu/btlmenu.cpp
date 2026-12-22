@@ -3975,7 +3975,15 @@ void func_006D127C(void)
     }
 }
 
-/* @draft 0x006D12AE ff7 func_006D12AE */
+/* WHAT IT DOES: Runs the windows of the battle menu for one frame, and the choice of a target while no
+ *      window takes the input.
+ * HOW: State 1 of a window opens it, 2 runs its own routine from D_0090FD78, 3 closes it; 0 is a closed
+ *      one. Window 28 runs always, the others only while D_00DB366C is clear. Button 32 confirms: with
+ *      D_00DB525C 10, and with 3 or 5 when D_00DB5270 is 0, the entry's count goes down and the entry is
+ *      emptied (0xFFFF) at 0. Button 64 cancels, and gives back an item that the first of two choices took.
+ * Entry: nothing. Exit: nothing; D_0091065C is the window that has the input next, D_00DB4B94 is set when
+ *      a button was used. */
+/* @implements 0x006D12AE ff7 func_006D12AE */
 void func_006D12AE(void)
 {
     int unused_10c;
@@ -4022,6 +4030,9 @@ void func_006D12AE(void)
             break;
         case 3:
             func_006D10B0(local_8e);
+            break;
+        case 0:
+            break;
         }
     }
     if (!D_0091065C) {
@@ -4130,7 +4141,13 @@ void func_006D18D6(void)
     D_00DB5244 = D_00DB23FA >> 4 & 3;
 }
 
-/* @draft 0x006D196B ff7 func_006D196B */
+/* WHAT IT DOES: Draws a time in seconds as minutes and seconds, in the battle.
+ * HOW: Draws the colon first, one of two pictures by the lowest bit of the time, so it blinks. Then takes
+ *      the four digits with the divisors 600, 60, 10 and 1 and writes four vertices for each. The time
+ *      stops at 5999 (99:59). One half is for the 640 by 480 screen, the other for the 320 by 240 one.
+ * Entry: a value that is not used, x and y (x is doubled for the larger screen), the time in seconds.
+ *      Exit: nothing; the vertices are added to a list that D_0099F688 points to. */
+/* @implements 0x006D196B ff7 func_006D196B */
 void func_006D196B(int arg0, int arg1, int arg2, int arg3)
 {
     S_006D196B_m6C *local_6Cl;
@@ -4165,7 +4182,7 @@ void func_006D196B(int arg0, int arg1, int arg2, int arg3)
         arg1 *= 2;
         if (func_0066DC3B(5, (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 44))) {
             local_28a = (float)arg1 + 64.0f;
-            *(int *)&local_14m = arg3 & 1 ? 0x3ea00000 : 0x3e800000;
+            local_14m = arg3 & 1 ? 0.3125f : 0.25f;
             local_18l = 0.625f;
             local_20o = 0.0625f;
             local_24n = 0.1640625f;
@@ -4215,7 +4232,7 @@ void func_006D196B(int arg0, int arg1, int arg2, int arg3)
             for (local_1C = 0; local_1C < 4; local_1C++) {
                 local_2Cd = arg3 / D_0090FED0[local_1C];
                 local_14m = (float)(local_2Cd % 5 * 32 + 96) * 0.00390625f;
-                *(int *)&local_18l = local_2Cd > 4 ? 0x3f500000 : 0x3f200000;
+                local_18l = local_2Cd > 4 ? 0.8125f : 0.625f;
                 local_20o = 0.125f;
                 local_40e = (S_006D196B_m40 *)*(int *)((char *)*(int *)((char *)D_0099F688 + 44) + 112);
                 local_40e->f00 = (float)arg1;
@@ -4268,7 +4285,7 @@ void func_006D196B(int arg0, int arg1, int arg2, int arg3)
         if (func_0066DC3B(5, (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 44))) {
             local_28a = (float)arg1 + 32.0f + (float)D_00DB2644;
             arg2 = arg2 + D_00DB2648 + (-8);
-            *(int *)&local_14m = arg3 & 1 ? 0x3f280000 : 0x3f200000;
+            local_14m = arg3 & 1 ? 0.65625f : 0.625f;
             local_18l = 0.3125f;
             local_20o = 0.03125f;
             local_24n = 0.08203125f;
@@ -4318,7 +4335,7 @@ void func_006D196B(int arg0, int arg1, int arg2, int arg3)
             for (local_1C = 0; local_1C < 4; local_1C++) {
                 local_2Cd = arg3 / D_0090FED0[local_1C];
                 local_14m = (float)(local_2Cd % 5 * 16 + 176) * 0.00390625f;
-                *(int *)&local_18l = local_2Cd > 4 ? 0x3ed00000 : 0x3ea00000;
+                local_18l = local_2Cd > 4 ? 0.40625f : 0.3125f;
                 local_20o = 0.0625f;
                 local_60g = (S_006D196B_m60 *)*(int *)((char *)*(int *)((char *)D_0099F688 + 44) + 112);
                 local_60g->f00 = (float)arg1 + (float)D_00DB2644;

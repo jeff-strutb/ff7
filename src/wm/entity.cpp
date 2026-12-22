@@ -650,14 +650,14 @@ void func_007583B7(S_007575DD_m4 *arg0, S_007583B7_C *arg1)
     }
 }
 
-/* @draft 0x00758495 ff7 func_00758495 */
+/* WHAT IT DOES: Gives what is added to the height of a model on the world map.
+ * HOW: Models 8, 13 and 25 have a fixed value. Model 19 has one of its own in D_00E2B198, which moves in
+ *      steps to 0 or to a low value that depends on the ground. All others depend on the ground alone.
+ * Entry: the kind of ground, of which 5 bits are used, and the model.
+ * Exit: the value, 0 or below. */
+/* @implements 0x00758495 ff7 func_00758495 */
 int func_00758495(int arg0, u8 arg1)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int unused_8n;
     int local_4i;
 
     arg0 &= 0x1f;
@@ -675,20 +675,10 @@ int func_00758495(int arg0, u8 arg1)
         if ((arg0 >= 3 && arg0 <= 6) || arg0 == 26) {
             if (D_00E2BDB8->f51 & 1) {
                 if (D_00E2B198 < 0) {
-                    if (D_00E2B198 + 20 > 0) {
-                        local_Cg = 0;
-                    } else {
-                        local_Cg = D_00E2B198 + 20;
-                    }
-                    D_00E2B198 = local_Cg;
+                    D_00E2B198 = D_00E2B198 + 20 > 0 ? 0 : D_00E2B198 + 20;
                 }
             } else {
-                if (arg0 != 4 && arg0 != 6) {
-                    local_10e = -250;
-                } else {
-                    local_10e = -50;
-                }
-                local_4i = local_10e;
+                local_4i = arg0 != 4 && arg0 != 6 ? -250 : -50;
                 if (D_00E2B198 > local_4i) {
                     D_00E2B198 -= 10;
                 } else if (D_00E2B198 < local_4i - 20) {
@@ -700,17 +690,7 @@ int func_00758495(int arg0, u8 arg1)
         }
         D_00E2B198 = 0;
     default:
-        if (arg0 != 1 && arg0 != 25) {
-            if (arg0 != 4 && arg0 != 7) {
-                local_14g = 0;
-            } else {
-                local_14g = -64;
-            }
-            local_18 = local_14g;
-        } else {
-            local_18 = -192;
-        }
-        return local_18;
+        return arg0 != 1 && arg0 != 25 ? (arg0 != 4 && arg0 != 7 ? 0 : -64) : -192;
     }
 }
 

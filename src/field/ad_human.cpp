@@ -763,7 +763,14 @@ int func_00636727(u16 *arg0, S_00636727_C *arg1, S_00636727_10 *arg2, S_00636727
     return local_4Cj;
 }
 
-/* @draft 0x00636BB1 ff7 func_00636BB1 */
+/* WHAT IT DOES: Moves one field model a step in the direction it faces, unless something is in the way.
+ * HOW: Takes the slope of the triangle it stands on, so that a step on a slope is shorter, and tries the step straight
+ *      on and 32 units of angle to either side. When only one side is blocked it turns the model by 8 and tries again,
+ *      up to 16 times (2 for the player's model while D_00CB1F20 is 1). For the player's model it also makes the three
+ *      tests of func_00637A2B, func_00637E2A and func_006380E7. In field 263 model 1, and in field 558 every model but
+ *      the player's, is never stopped.
+ * Entry: the model's number. Exit: 1 when it moved, 0 when not; the model's place and direction are changed. */
+/* @implements 0x00636BB1 ff7 func_00636BB1 */
 int func_00636BB1(s16 arg0)
 {
     int local_90h;
@@ -857,7 +864,7 @@ int func_00636BB1(s16 arg0)
         local_50d = func_0063645B(D_00CB2D20[arg0].f36) * local_88i / 0x1000;
         local_4Cd = -(func_00636470(D_00CB2D20[arg0].f36) * local_90h) / 0x1000;
         local_50d = local_50d * D_00CB2D20[arg0].f76 / 256;
-        local_4Cd = D_00CB2D20[arg0].f76 * local_4Cd / 256;
+        local_4Cd = local_4Cd * D_00CB2D20[arg0].f76 / 256;
         local_50d = D_00CB2D20[arg0].f0C + local_50d;
         local_4Cd = D_00CB2D20[arg0].f10 + local_4Cd;
         local_48a = D_00CB2D20[arg0].f14;

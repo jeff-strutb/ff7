@@ -86,7 +86,14 @@ void func_005A55C1(void)
     }
 }
 
-/* @draft 0x005A5813 ff7 func_005A5813 */
+/* WHAT IT DOES: Draws one mesh of the bio effect with a surface that ripples.
+ * HOW: The size swings with a sine for each axis, grows in 5 frames, stays 20, and closes in 5.
+ *      Each point is its rest place (D_008E7CD8) plus a sine by its number and the frame. The
+ *      second axis has the same shape with a height of 0: the function is still called and its
+ *      result multiplied by 0.
+ * Entry: the task slot of the running effect (D_00BE3A68).
+ * Exit: nothing. */
+/* @implements 0x005A5813 ff7 func_005A5813 */
 void func_005A5813(void)
 {
     S_005A5813_m18 *local_18;
@@ -122,8 +129,7 @@ void func_005A5813(void)
     local_14g = *(int *)D_008E7CC8[local_8g->f00] / 8;
     for (local_Cg = 0; local_Cg < local_14g; local_Cg++) {
         local_10e[local_Cg].f00 = local_18[local_Cg].f00 + (func_00661FF8(local_Cg * 500 + local_8g->f02 * 300) * 50 >> 12);
-        func_00661FBD(0);
-        local_10e[local_Cg].f02 = local_18[local_Cg].f02 + (0 * local_4i >> 12);
+        local_10e[local_Cg].f02 = local_18[local_Cg].f02 + (func_00661FBD(0) * 0 >> 12);
     }
     func_005D2A15((P_009E5084 *)((int)local_8g + 8), 0, (S_005D2B8F_C *)&D_008E7D08);
     func_00663133((S_00663133_8 *)&D_008E7D08);

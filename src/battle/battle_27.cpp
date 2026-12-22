@@ -1,6 +1,12 @@
 #include "game.h"
 
-/* @draft 0x005CF5C0 ff7 func_005CF5C0 */
+/* WHAT IT DOES: Sets up the battle records of the three party slots from the save data.
+ * HOW: For each slot in use it finds the character record with the same id and copies level, HP, MP, attack
+ *      data and flags into the battle records. A character with an id below 9 also gets its limit data. At
+ *      the end it keeps the average of one attribute of the party plus 50. Each empty if (0) is a test the
+ *      compiler left out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: nothing. Exit: nothing; the mask of slots in use, the unit records and the average are set. */
+/* @implements 0x005CF5C0 ff7 func_005CF5C0 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_005CF5C0(void)
 {
@@ -118,6 +124,9 @@ void func_005CF5C0(void)
                             local_1Cc->f20 = local_30g->f0E;
                             func_005D0097(local_2Cg, local_30g->f22, (S_005D0097_10 *)((int)local_1Cc + 172));
                         }
+                    }
+                    if (0) {
+                        /* left out by the compiler */
                     }
                     local_24b->f04 |= 8;
                     if (!local_24b->f2C) {

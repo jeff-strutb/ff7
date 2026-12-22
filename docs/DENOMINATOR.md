@@ -6,7 +6,7 @@ out, and which file every function belongs to.
 | File | What it holds | Rebuilt by |
 |---|---|---|
 | `config/library.csv` | every library function, with its real symbol | `tools/crtfence.py` |
-| `config/tus.csv` | one row for each of the 10,617 functions: class and source file | `tools/tumap.py` |
+| `config/tus.csv` | one row for each of the 10,619 functions: class and source file | `tools/tumap.py` |
 
 ```sh
 .venv/bin/python tools/crtfence.py     # first
@@ -22,9 +22,9 @@ The denominator is the code bytes of the rows with class `game` in `tus.csv`.
 
 | Class | Functions | Code bytes |
 |---|--:|--:|
-| game | 10,271 | 3,748,674 |
+| game | 10,273 | 3,748,578 |
 | library | 346 | 54,914 |
-| total | 10,617 | 3,802,045 |
+| total | 10,619 | 3,803,492 |
 
 `.text` is 3,843,584 bytes in the file. The bytes that are in no function are
 switch tables, fill between objects, and one block of DirectInput data-format
@@ -75,9 +75,9 @@ The file name comes from the best of these:
 | Named by | Files | Functions | Code bytes |
 |---|--:|--:|--:|
 | a surviving `__FILE__` string in the object | 99 | 2,153 | 682,032 |
-| the resource a battle effect loads (`MAGIC/FIRE` gives `battle/magic/fire.cpp`) | 280 | 3,564 | 1,467,120 |
+| the resource a battle effect loads (`MAGIC/FIRE` gives `battle/magic/fire.cpp`) | 280 | 3,566 | 1,468,563 |
 | what is evidently in the object: strings, imports, names from the 1.02 list | 103 | 2,488 | 1,087,753 |
-| nothing but its place: `<area>/<area>_NN.cpp` | 160 | 2,051 | 510,061 |
+| nothing but its place: `<area>/<area>_NN.cpp` | 160 | 2,051 | 510,065 |
 
 (The clean-up pieces make up the rest.) Only the first row is an original file
 name. For the others the extent of the file is well supported and the name is ours.
@@ -100,7 +100,9 @@ the CSV.
   40 here. The data test found 26. A dozen or so files may still be two, most
   likely among those whose functions use few globals of their own.
 - **Short sizes.** `config/ghidra_functions.csv` cuts four game functions short:
-  0x52C215 and 0x52CF80 (524 bytes each missing), 0x59DAD1 (491) and 0x6B1DE4 (4).
+  0x52C215 and 0x52CF80 (98 bytes each missing), 0x59DAD1 (491) and 0x6B1DE4 (4).
+  It also leaves out two functions, 0x52C92C and 0x52D697 (378 bytes each), which lie
+  behind the jump tables of the first two.
   `config/tus.csv` has the full sizes.
 - **Submarine.** No path string survives from 0x7731E0 to 0x79B210. The area name
   rests on its place, on `main.cpp` calling it as a module, and on every other

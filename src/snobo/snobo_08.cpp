@@ -61,7 +61,13 @@ void func_00731EF4(S_00731EF4_8 *arg0)
     }
 }
 
-/* @draft 0x00731FA0 ff7 func_00731FA0 */
+/* WHAT IT DOES: Starts a set of three actors.
+ * HOW: On the first call it plays sound 3, makes two copies of the actor with f6A and f72 changed over and,
+ *      when the third byte of f10 of the game ends in 7, calls func_00732FE7 with the direction of the rider.
+ *      After that it only names the next function.
+ * Entry: arg0 = the actor
+ * Exit: f38 = the function to call from now on; it stops early when there is no room for a copy */
+/* @implements 0x00731FA0 ff7 func_00731FA0 */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_00731FA0(S_00731FA0_8 *arg0)
 {
@@ -81,7 +87,7 @@ void func_00731FA0(S_00731FA0_8 *arg0)
             if (!local_4i) {
                 return;
             }
-            memcpy((char *)local_4i, (char *)arg0, 144);
+            *(Block144 *)local_4i = *(Block144 *)arg0;
             local_4i->f6A = -arg0->f72;
             arg0->f6E = -0x24800;
             local_4i->f72 = arg0->f6A;
@@ -90,7 +96,7 @@ void func_00731FA0(S_00731FA0_8 *arg0)
             if (!local_4i) {
                 return;
             }
-            memcpy((char *)local_4i, (char *)arg0, 144);
+            *(Block144 *)local_4i = *(Block144 *)arg0;
             local_4i->f6A = arg0->f72;
             arg0->f6E = -0x23800;
             local_4i->f72 = -arg0->f6A;
@@ -1132,7 +1138,13 @@ void func_0073410D(s16 arg0, s16 arg1, s16 arg2, S_0073410D_14 *arg3)
     func_00733058(arg0, (int)&D_00956898);
 }
 
-/* @draft 0x00734164 ff7 func_00734164 */
+/* WHAT IT DOES: Takes the rider into state 12 or 10 when he flies over the middle faces of piece arg0 at
+ *      the right height.
+ * HOW: Only on faces 24 to 47 and 80 or more above the ground: below 448 he takes state 12, below 456 state
+ *      10, both with sound 2. Nothing is done when he is in one of the two already.
+ * Entry: arg0 = the piece; arg1 = 1 to call func_0073389B with the table D_00956B18 first
+ * Exit: nothing */
+/* @implements 0x00734164 ff7 func_00734164 */
 void func_00734164(int arg0, int arg1)
 {
     int local_4i;
@@ -1141,7 +1153,7 @@ void func_00734164(int arg0, int arg1)
         func_0073389B(arg0, 0xa00, 2, (S_0073389B_14 *)D_00956B18);
     }
     if (arg0 == D_00917950->fEC && (D_00917950->fEE >= 24 && D_00917950->fEE <= 47)) {
-        switch (D_00917950->f154) {
+        switch ((u8)D_00917950->f154) {
         case 10:
         case 12:
             break;
@@ -2642,7 +2654,14 @@ void func_007368C4(void)
     D_00DCEC7C = 0;
 }
 
-/* @draft 0x0073690A ff7 func_0073690A */
+/* WHAT IT DOES: Moves the actors of the slope, puts them into the list of things to draw and looks for
+ *      hits.
+ * HOW: Goes over the 32 actors of D_00DCDA60. One behind the rider is taken out. The function in f38 is
+ *      called, the turn of the actor is made once and kept, and the rider is compared with the height and the
+ *      circle of the actor.
+ * Entry: arg0 = the work area
+ * Exit: nothing */
+/* @implements 0x0073690A ff7 func_0073690A */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 void func_0073690A(S_0073690A_8 *arg0)
 {
@@ -2725,7 +2744,7 @@ void func_0073690A(S_0073690A_8 *arg0)
         if (local_Ci->f02 != arg0->f24) {
             continue;
         }
-        switch (D_00917950->f154) {
+        switch ((u8)D_00917950->f154) {
         case 10:
         case 12:
         case 14:
