@@ -1,4 +1,4 @@
-# Memory index
+# Working notes
 
 Read `docs/IDIOMS-OD.md` before matching any function. Query the sweep for
 coverage counts; do not trust a number in prose.
@@ -90,12 +90,12 @@ order by c1hash bucket asc, later-decl-first, cumulative by sizeof).
   consistency, not proven.
 - **`.data` gate** does not exist yet; needed before any image-level claim.
 - **PSX oracle.** `reference/` has disc 1; `Xeeynamo/ff7-decomp` names the
-  battle engine — use it for struct fields and argument meaning, never for
+  battle engine, use it for struct fields and argument meaning, never for
   codegen.
 
 ## Notes
 
-- [Viability analysis](DECOMP_VIABILITY.md) — why this is an `/Od` binary and what that costs.
-- [Learnings](LEARNINGS.md) — lessons carried from Boss Rally, the measurement method, the PoC result.
-- [/Od idiom dictionary](IDIOMS-OD.md) — proven construct→bytes mappings; add every new one.
-- [PoC write-up 0x41FB14](POC-0x41FB14.md) — how the first function was matched.
+- [Viability analysis](DECOMP_VIABILITY.md): why this is an `/Od` binary and what that costs.
+- [Learnings](LEARNINGS.md): lessons carried from Boss Rally, the measurement method, the PoC result.
+- [/Od idiom dictionary](IDIOMS-OD.md): proven construct→bytes mappings; add every new one.
+- [PoC write-up 0x41FB14](POC-0x41FB14.md): how the first function was matched.

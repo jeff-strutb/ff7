@@ -1,4 +1,4 @@
-# Learnings — FF7 PC viability pass (2026-09-04)
+# Learnings: FF7 PC viability pass (2026-09-04)
 
 What the Boss Rally decomp taught, applied to `ff7.exe`, and what this pass
 added. Companion to `DECOMP_VIABILITY.md` (the full analysis) and `tools/analysis/`
@@ -16,7 +16,7 @@ quote.
   Linker version in the PE header + CRT import style + timestamps give the
   family; a 60-function control set scored under every candidate settles it.
   A wrong compiler produces the *prettiest* region counts (the lost-sync
-  trap) — never judge a compiler on a hard function.
+  trap), never judge a compiler on a hard function.
 - **Reference binary discipline.** Pick one shipped binary as the reference,
   guard it with a refcheck, and key every extracted byte to it. Boss Rally
   made the D3D/Glide mistake twice. Twin tables (`shared.csv`) let other
@@ -45,21 +45,21 @@ quote.
 ## 2. Method used in this pass (reusable on any Win32 target)
 
 1. Extract binaries from the ISO with `bsdtar` (no mounting needed).
-2. `tools/analysis/peinfo.py` — sections, linker version, imports/exports, debug
+2. `tools/analysis/peinfo.py`: sections, linker version, imports/exports, debug
    directory, prologue and EH counts, string markers (RTTI, `.pdb`, source
    paths, CRT messages).
-3. `tools/analysis/codestyle.py` — capstone sweep: frame-pointer share,
+3. `tools/analysis/codestyle.py`: capstone sweep: frame-pointer share,
    `[ebp]` vs `[esp]` locals, store-then-reload signature, x87 density,
    thiscall/vcall density, size distribution. Run it on a known binary
    (BRGlide.dll) beside the new one for calibration.
-4. `tools/analysis/reclass.py` — classify no-frame-pointer fragments by whether
+4. `tools/analysis/reclass.py`: classify no-frame-pointer fragments by whether
    they still address locals off `ebp` (they are pieces of `/Od` functions)
    or off `esp` (genuinely optimised). This is what turned "80 % frame
    pointers" into "96.4 % `/Od`".
-5. `tools/analysis/modmap.py` + `modagg.py` — find every embedded source path,
+5. `tools/analysis/modmap.py` + `modagg.py`: find every embedded source path,
    find the code that pushes its address, and derive a per-file address
    range. Works whenever a `__FILE__`-tracking allocator or assert survives.
-6. `tools/analysis/datamap.py` — composition of `.data` (zeros, strings, image
+6. `tools/analysis/datamap.py`: composition of `.data` (zeros, strings, image
    pointers) to size the data-reproduction job.
 7. Web check for prior art before estimating (PSX decomp, functional
    recreations, community address maps).
@@ -85,14 +85,14 @@ brally `.venv`.
   pointers) + 5.98 MB BSS. String literals are in `.data` (no `/GF`).
 - Oracles available: PSX decomp (`Xeeynamo/ff7-decomp`, ~25 %), FFNx and
   Qhimm address maps (1.02), ergonomy-joe's functional recreations.
-- Estimate: 4–8 months at Boss Rally intensity for a complete byte-exact
+- Estimate: 4-8 months at Boss Rally intensity for a complete byte-exact
   `ff7.exe`; cheaper per byte than Boss Rally, larger in total.
 
 ## 4. What is genuinely new versus Boss Rally, if this proceeds
 
 - The idiom dictionary must be rebuilt for `/Od` (slot ordering, temporaries,
   short-circuit shape, `C1XX` bool/reference codegen). Expect it to be small
-  and regular — generators should sweep whole classes.
+  and regular, generators should sweep whole classes.
 - The image gate must grade `.data`, which Boss Rally's does not.
 - Reference choice (1.00 vs 1.02) must be made before the first byte is
   extracted; build the twin table either way.

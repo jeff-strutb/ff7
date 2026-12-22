@@ -1,7 +1,7 @@
 /* src/field/ad_data.cpp -- field background tile/sprite builder.
  *
  * Module: C:\FF7\field\src\ad_data.cpp (from the __FILE__ map: this function's tracking-allocator
- * calls pass that path string; nearest anchor 482 B away -- see docs/MEMORY.md).
+ * calls pass that path string; nearest anchor 482 B away -- see docs/NOTES.md).
  * Original: ff7.exe 1.00, VC5 SP3 /Od. Verified by tools/match_sweep.py.
  */
 #include "ff7_types.h"
