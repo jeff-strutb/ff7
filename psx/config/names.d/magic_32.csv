@@ -1,0 +1,83 @@
+segment,token,name,meaning
+m_queig,func_801B0074,PrepareQuake3Triangles,makes a flying piece of every triangle of the rock
+m_queig,func_801B034C,PrepareQuake3Quads,makes a flying piece of every face with four corners of the rock
+m_queig,func_801B0638,PrepareQuake3Pieces,makes the pieces of the whole rock
+m_queig,func_801B06B8,DrawQuake3Triangles,moves and draws the pieces that were triangles
+m_queig,func_801B1100,DrawQuake3Quads,moves and draws the pieces that were faces with four corners
+m_queig,func_801B1938,DrawQuake3Dust,draws the dust round the large rock
+m_queig,func_801B1AE0,DrawQuake3Stone,draws one stone that flies up from the ground
+m_queig,func_801B1C38,SetQuake3RockPoints,gives the model of the rock a set of points
+m_queig,func_801B1C84,MakeQuake3ShapeSteps,works out how far each point of the rock moves from one shape to the other
+m_queig,func_801B1CDC,DrawQuake3LargeRock,runs the rock that rises under several targets and breaks
+m_queig,func_801B2274,DrawQuake3SmallRock,runs the rock that rises under a single target and breaks
+m_queig,func_801B2818,DrawQuake3GroundFlash,lights up a square of the ground for one frame
+m_queig,func_801B29E0,DrawQuake3Light,draws one streak of light that turns on the ground
+m_queig,func_801B2BBC,RunQuake3OnMany,starts the parts of the spell on several targets
+m_queig,func_801B2F34,RunQuake3OnOne,starts the parts of the spell on a single target
+m_queig,func_801B318C,SetUpQuake3,sets the spell up for its targets
+m_queig,D_801CB840,quake3_rock_model,"the model of the rock, begins with the length of its points"
+m_queig,D_801CB844,quake3_rock_points,the points of the rock's model as they are drawn
+m_queig,D_801CC2BC,quake3_rock_first_shape,the points of the rock as it comes up
+m_queig,D_801CC5C4,quake3_rock_second_shape,the points of the rock when it breaks
+m_queig,D_801CC8CC,quake3_dust_model,the model of the dust
+m_queig,D_801CD464,quake3_stone_picture,the picture a stone is drawn with
+m_queig,D_801CD474,quake3_stone_matrix,the matrix a stone is drawn with
+m_queig,D_801CD494,quake3_light_models,the four models of the streaks of light
+m_queig,D_801CD4A4,quake3_light_frames_many,the frames the lights start in for several targets
+m_queig,D_801CD4BC,quake3_light_turns_many,the turns of the lights for several targets
+m_queig,D_801CD4D4,quake3_light_sizes_many,the sizes of the lights for several targets
+m_queig,D_801CD4EC,quake3_flash_frames,the frames the flashes of the ground start in
+m_queig,D_801CD4FC,quake3_flash_x,how far each flash lies from the middle in x
+m_queig,D_801CD50C,quake3_flash_z,how far each flash lies from the middle in z
+m_queig,D_801CD51C,quake3_light_frames_one,the frames the lights start in for a single target
+m_queig,D_801CD52C,quake3_light_turns_one,the turns of the lights for a single target
+m_queig,D_801CD53C,quake3_light_sizes_one,the sizes of the lights for a single target
+m_queig,D_801E554C,quake3_packet,where the next drawing command goes
+m_queig,D_801E5554,quake3_targets,the targets as bits
+m_queig,D_801E5558,quake3_rock_shape_steps,how far each point of the rock moves from the first shape to the second
+m_queig,D_801E5860,quake3_pieces,the pieces of the rock
+m_queik,func_801B0330,StartQuake1Tasks,starts the spell Quake
+m_queik,D_801B03CC,quake1_textures,the textures of the spell
+m_queik,D_801D0AEC,quake1_packet_task,the task that changes the packet buffers
+m_queir,func_801B0094,PrepareQuake2Triangles,makes a flying piece of every triangle of the ground
+m_queir,func_801B033C,PrepareQuake2Quads,makes a flying piece of every face with four corners of the ground
+m_queir,func_801B0668,DrawQuake2Triangles,moves and draws the pieces that were triangles
+m_queir,func_801B0ECC,BuildQuake2PieceTurn,makes the matrix of a piece from its three angles
+m_queir,func_801B104C,DrawQuake2Quads,moves and draws the pieces that were faces with four corners
+m_queir,func_801B1894,DrawQuake2Stone,draws one stone that flies up from the ground
+m_queir,func_801B19EC,DrawQuake2BreakingGround,runs the ground that rises under several targets and breaks
+m_queir,func_801B1F00,DrawQuake2RisingGround,runs the ground that rises under a single target
+m_queir,func_801B2144,DrawQuake2GroundFlash,lights up a square of the ground
+m_queir,func_801B237C,DrawQuake2LightRing,draws one ring of light that grows out of the ground
+m_queir,func_801B2590,RunQuake2OnMany,starts the parts of the spell on several targets
+m_queir,func_801B2A04,RunQuake2OnOne,starts the parts of the spell on a single target
+m_queir,func_801B2C08,SetUpQuake2,sets the spell up for its targets
+m_queir,D_801C2EE8,quake2_first_ring_model,the model of a ring of light whose task has model 0
+m_queir,D_801C307C,quake2_second_ring_model,the model of a ring of light whose task has another model than 0
+m_queir,D_801C3210,quake2_ground_model,the model of the ground
+m_queir,D_801DC4A0,quake2_packet,where the next drawing command goes
+m_queir,D_801DC4A8,quake2_targets,the targets as bits
+m_queir,D_801DC4AC,quake2_pieces,the pieces of the ground
+m_q_ketsu,func_801B0138,DrawBloodSuckDrop,draws one drop that falls from a ball of light
+m_q_ketsu,func_801B0264,DrawBloodSuckWhirl,draws one light of the whirl round the target
+m_q_ketsu,func_801B04B4,DrawBloodSuckBall,draws one ball of light that flies back to the attacker
+m_q_ketsu,func_801B08E0,DrawBloodSuckModel,draws the thing that flies to the target and sucks there
+m_q_ketsu,func_801B0C5C,RunBloodSuck,runs the attack on one target
+m_q_ketsu,func_801B1028,StartBloodSuck,starts the attack
+m_q_ketsu,D_801B10A4,blood_suck_textures,the textures of the attack
+m_q_ketsu,D_801BD644,blood_suck_model,the model of the thing that sucks
+m_q_ketsu,D_801BD8E4,blood_suck_whirl_pictures,how many pictures a light of the whirl has
+m_q_ketsu,D_801BD9AC,blood_suck_ball_pictures,how many pictures a ball of light has
+m_q_ketsu,D_801BDA9C,blood_suck_drop_request,what a drop is drawn with
+m_q_ketsu,D_801BDAA8,blood_suck_drop_animations,the two animations of a drop
+m_q_ketsu,D_801BDAB0,blood_suck_whirl_request,what a light of the whirl is drawn with
+m_q_ketsu,D_801BDAC8,blood_suck_ball_request,what a ball of light is drawn with
+m_q_ketsu,D_801BDAD4,blood_suck_brightness,how bright the model is
+m_q_ketsu,D_801BDAD8,blood_suck_model_scale,the size of the model
+m_q_ketsu,D_801D5AE8,blood_suck_packet,where the next drawing command goes
+m_q_shu,func_801B0138,DrawAbsorbingDrop,draws one drop that falls from a ball of light
+m_q_shu,func_801B0264,DrawAbsorbingWhirl,draws one light of the whirl round the target
+m_q_shu,func_801B04B4,DrawAbsorbingBall,draws one ball of light that flies back to the attacker
+m_q_shu,func_801B08E0,DrawAbsorbingModel,draws the thing that flies to the target and sucks there
+m_q_shu,func_801B0C5C,RunAbsorbing,runs the attack on one target
+m_q_shu,func_801B1028,StartAbsorbing,starts the attack

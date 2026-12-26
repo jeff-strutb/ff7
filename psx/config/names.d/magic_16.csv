@@ -1,0 +1,182 @@
+segment,token,name,meaning
+m_gospel,func_801B0048,GreatGospelEntry,the way into the limit; gives its data back
+m_gospel,func_801B0070,PlaceGreatGospelBillboard,turns something of a given size at a place of the scene to the camera
+m_gospel,func_801B018C,ReadGreatGospelCameraNumber,reads the next number of the camera script or a variable's value
+m_gospel,func_801B01C8,RunGreatGospelCamera,runs a camera script: moves the eye and the point looked at
+m_gospel,func_801B120C,StartGreatGospelCamera,starts the task that runs a camera script
+m_gospel,func_801B1270,ClearGreatGospelDrops,frees all places for drops
+m_gospel,func_801B1294,TakeGreatGospelDrop,takes a free place for a drop or a splash
+m_gospel,func_801B130C,RunGreatGospelRain,runs all drops and splashes
+m_gospel,func_801B1404,DrawGreatGospelUnusedDisc,draws a white disc on the screen; nothing in the game shows it
+m_gospel,func_801B15D4,StartGreatGospelUnusedDiscs,starts white discs at chance places; nothing starts it
+m_gospel,func_801B179C,DrawGreatGospelSplash,draws the splash of a drop on the ground
+m_gospel,func_801B1890,DrawGreatGospelRainDrop,moves and draws one drop
+m_gospel,func_801B1A48,StartGreatGospelRain,lets the rain fall for 60 frames
+m_gospel,func_801B1C6C,DrawGreatGospelDarkRing,darkens the picture outside a ring on the ground
+m_gospel,func_801B22E8,RunGreatGospelDarkRing,runs the darkness round the ring; the PC version kept its numbers but draws nothing
+m_gospel,func_801B2418,DrawGreatGospelSkyLight,draws the light that opens in the sky
+m_gospel,func_801B252C,DrawGreatGospelTurningLight,draws the light in the sky while it turns slowly
+m_gospel,func_801B2620,DrawGreatGospelFigure,draws one of the figures that go round in the sky
+m_gospel,func_801B286C,DrawGreatGospelThinBeam,draws one thin beam
+m_gospel,func_801B2A2C,StartGreatGospelThinBeams,starts the thin beams
+m_gospel,func_801B2B38,DrawGreatGospelLensSpot,draws one spot of light in the camera's glass
+m_gospel,func_801B2D34,DrawGreatGospelThickBeam,draws one thick beam
+m_gospel,func_801B2F00,StartGreatGospelThickBeams,starts the thick beams
+m_gospel,func_801B3034,DrawGreatGospelSparkle,draws one sparkle
+m_gospel,func_801B31BC,RunGreatGospelSparkles,starts the sparkles round one target and then its hit
+m_gospel,func_801B3394,StartGreatGospelSparkles,starts the sparkles for one target
+m_gospel,func_801B3414,RunGreatGospel,runs Great Gospel frame by frame
+m_gospel,func_801B38A8,EndGreatGospelTask,changes the packet buffers and ends the effect
+m_gospel,func_801B3914,StartGreatGospel,starts Great Gospel
+m_gospel,D_801B3A84,gospel_textures,the textures of Great Gospel; then its two packet buffers
+m_gospel,D_801D3AE8,gospel_figure_points,the points of the figure's model; each frame writes a shape here
+m_gospel,D_801DDB88,gospel_sparkle_frames,how many pictures the sprite of a sparkle has
+m_gospel,D_801DDC50,gospel_splash_frames,how many pictures the sprite of a splash has
+m_gospel,D_801E0600,gospel_scene_matrix,where the scene stands and how it is turned
+m_gospel,D_801E0620,gospel_scene_turn,the turn of the scene
+m_gospel,D_801E0628,gospel_billboard_matrix,the matrix of what is turned to the camera
+m_gospel,D_801E0648,gospel_camera_script_1,the first of the two camera scripts
+m_gospel,D_801E06F8,gospel_camera_script_2,the second camera script
+m_gospel,D_801E07A8,gospel_unused_disc_amount,the count that decides how many white discs start
+m_gospel,D_801E07AC,gospel_splash_request,how a splash is drawn
+m_gospel,D_801E07B8,gospel_splash_matrix,how a splash lies on the ground
+m_gospel,D_801E07D8,gospel_splash_work,working memory of a splash
+m_gospel,D_801E07DC,gospel_drop_work,working memory of a drop
+m_gospel,D_801E07E0,gospel_ring_place,where the ring lies in the scene
+m_gospel,D_801E0800,gospel_ring_work,working memory of the ring
+m_gospel,D_801E0804,gospel_sky_light_request,how the light in the sky is drawn
+m_gospel,D_801E0814,gospel_sky_light_matrix,where the light in the sky stands
+m_gospel,D_801E0834,gospel_sky_light_work,working memory of the light in the sky
+m_gospel,D_801E0838,gospel_turning_light_request,how the turning light is drawn
+m_gospel,D_801E0848,gospel_turning_light_matrix,where the turning light stands
+m_gospel,D_801E0868,gospel_turning_light_work,working memory of the turning light
+m_gospel,D_801E086C,gospel_figure_request,how a figure is drawn
+m_gospel,D_801E087C,gospel_figure_shapes,the ten shapes of a figure
+m_gospel,D_801E08A4,gospel_figure_work,working memory of a figure
+m_gospel,D_801E08A8,gospel_thin_beam_request,how a thin beam is drawn
+m_gospel,D_801E08B8,gospel_thin_beam_work,working memory of a thin beam
+m_gospel,D_801E08BC,gospel_lens_spot_request,how a spot in the camera's glass is drawn
+m_gospel,D_801E08CC,gospel_lens_spot_matrix,where such a spot stands before the camera
+m_gospel,D_801E08EC,gospel_thick_beam_request,how a thick beam is drawn
+m_gospel,D_801E08FC,gospel_thick_beam_work,working memory of a thick beam
+m_gospel,D_801E0900,gospel_sparkle_request,how a sparkle is drawn
+m_gospel,D_801E090C,gospel_sparkle_first_colour,the colour a sparkle begins with
+m_gospel,D_801E0910,gospel_sparkle_last_colours,the three colours a sparkle can go to
+m_gospel,D_801E091C,gospel_camera_eye,the eye of the camera
+m_gospel,D_801E0948,gospel_camera_focus,the point the camera looks at
+m_gospel,D_801E0974,gospel_camera_point,the camera point that is being worked on
+m_gospel,D_801E0978,gospel_camera_other_point,the other camera point
+m_gospel,D_801E097C,gospel_thick_beam_angle,the side the last thick beam came from
+m_gospel,D_801E0980,gospel_targets,the mask of the targets
+m_gospel,D_801E0988,gospel_view_matrix,the scene as the camera sees it
+m_gospel,D_801E09A8,gospel_packet_pointer,where the next drawing command of Great Gospel goes
+m_gospel,D_801E09AA,gospel_camera_variables,"the variables of a camera script, counted from 1"
+m_gospel,D_801E09C0,gospel_drops,the 300 places for drops and splashes
+m_gospel,D_801E2130,gospel_drop_routines,the routine that runs each of them; 0 while a place is free
+m_gravide,func_801B0000,DrawDemiTrail,draws one ball of the trail
+m_gravide,func_801B00F0,DrawDemiBall,draws the ball that opens on the target
+m_gravide,func_801B01F4,DrawDemiElectricity,draws the lightning round the ball
+m_gravide,func_801B02E8,RunDemi,flies Demi to its target and lets it work there
+m_gravide,func_801B0568,StartDemiOnTarget,starts Demi at one target
+m_gravide,func_801B06C4,DemiPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_gravide,func_801B0730,StartDemi,starts the spell Demi
+m_gravide,D_801B07A0,demi_textures,the textures of Demi
+m_gravide,D_801D0A40,demi_trail_request,how a ball of the trail is drawn
+m_gravide,D_801D0A4C,demi_ball_request,how the ball on the target is drawn
+m_gravide,D_801D0A58,demi_electricity_request,how the lightning is drawn
+m_gravide,D_801D0A64,demi_packet_buffers,the two buffers for drawing commands
+m_gravide,D_801EEA64,demi_packet_pointer,where the next drawing command of Demi goes
+m_graviga1,func_801B0000,DrawDemi3Trail,draws one ball of the trail
+m_graviga1,func_801B00E8,MoveDemi3Ball,moves the ball to the target and leaves the trail
+m_graviga1,func_801B01C0,DrawDemi3Ball,draws the ball on the target
+m_graviga1,func_801B03A8,DrawDemi3Ring,draws one of the two rings of lights
+m_graviga1,func_801B0634,DrawDemi3Electricity,draws one flash of electricity
+m_graviga1,func_801B07D8,DrawDemi3Bolt,draws one bolt
+m_graviga1,func_801B0A34,DrawDemi3Bolts,draws all bolts there are
+m_graviga1,func_801B0AC8,RunDemi3Bolts,sends out the bolts and draws them
+m_graviga1,func_801B0E54,RunDemi3,runs Demi3 at one target frame by frame
+m_graviga1,func_801B1348,StartDemi3OnTarget,starts Demi3 at one target
+m_graviga1,func_801B13D4,EndDemi3Task,changes the packet buffers and ends the spell
+m_graviga1,func_801B1464,StartDemi3,starts the spell Demi3 at single targets
+m_graviga1,D_801B14F4,demi_3_textures,the textures of Demi3 at single targets
+m_graviga1,D_801D177C,demi_3_trail_request,how a ball of the trail is drawn
+m_graviga1,D_801D1788,demi_3_ball_request,how the ball on the target is drawn
+m_graviga1,D_801D1798,demi_3_ring_request,how a light of a ring is drawn
+m_graviga1,D_801D17A8,demi_3_electricity_request,how a flash of electricity is drawn
+m_graviga1,D_801D17B4,demi_3_bolts,the 20 bolts
+m_graviga1,D_801D1A84,demi_3_packet_buffers,the two buffers for drawing commands
+m_graviga1,D_801EFA84,demi_3_packet_pointer,where the next drawing command of Demi3 goes
+m_graviga2,func_801B0000,Demi3AllEntry,the way into the program
+m_graviga2,func_801B0020,DrawDemi3AllModel,draws a mesh with half clear shaded faces
+m_graviga2,func_801B09D0,DrawDemi3AllTunnel,draws the tunnel behind the ball
+m_graviga2,func_801B0C78,DrawDemi3AllLight,draws one light
+m_graviga2,func_801B0CF8,DrawDemi3AllGatherLight,moves and draws one light that flies to the middle
+m_graviga2,func_801B0DE8,DrawDemi3AllBurstLight,moves and draws one light that flies off a ring
+m_graviga2,func_801B0EDC,DrawDemi3AllRing,draws a ring of lights and breaks it up at the end
+m_graviga2,func_801B1220,StartDemi3AllLights,starts the lights that gather and later the rings
+m_graviga2,func_801B1520,DrawDemi3AllBall,draws the ball
+m_graviga2,func_801B183C,DrawDemi3AllWave,draws one of the waves
+m_graviga2,func_801B19C0,StartDemi3AllWaves,starts the four waves
+m_graviga2,func_801B1AB8,RunDemi3All,runs Demi3 on all enemies frame by frame
+m_graviga2,func_801B1CB8,EndDemi3AllTask,changes the packet buffers and ends the spell
+m_graviga2,func_801B1D44,StartDemi3OnAllTargets,starts the spell Demi3 when it goes at all enemies
+m_graviga2,D_801B1DF0,demi_3_all_textures,the textures of Demi3 on all; then its second packet buffer
+m_graviga2,D_801D2470,demi_3_all_swirl_frames,how many pictures the sprite before the ball has
+m_graviga2,D_801D3BFC,demi_3_all_tunnel_request,how the tunnel is drawn
+m_graviga2,D_801D3C0C,demi_3_all_tunnel_turn,the turn of the tunnel
+m_graviga2,D_801D3C14,demi_3_all_light_request,how a light is drawn
+m_graviga2,D_801D3C24,demi_3_all_ring_colour,the colour of a ring's lights
+m_graviga2,D_801D3C28,demi_3_all_ball_request,how the ball's mesh is drawn
+m_graviga2,D_801D3C38,demi_3_all_swirl_request,how the sprite before the ball is drawn
+m_graviga2,D_801D3C44,demi_3_all_swirl_scale_1,how the first picture of the sprite is stretched
+m_graviga2,D_801D3C54,demi_3_all_swirl_scale_2,how the second picture is stretched
+m_graviga2,D_801D3C64,demi_3_all_wave_request,how a wave is drawn
+m_graviga2,D_801D3C74,demi_3_all_packet_buffer,the first buffer for drawing commands
+m_graviga2,D_801E3C74,demi_3_all_packet_pointer,where the next drawing command of Demi3 on all goes
+m_graviga2,D_801E3C78,demi_3_all_targets,the mask of the targets
+m_graviga2,D_801E3C7C,demi_3_all_center,the place over the middle of the targets
+m_graviga2,D_801E3C84,demi_3_all_ball_nearness,how far towards the camera the ball and its rings are drawn
+m_gravira,func_801B0000,Demi2Entry,the way into the program
+m_gravira,func_801B0020,DrawDemi2Trail,draws one ball of the trail
+m_gravira,func_801B0108,MoveDemi2Ball,moves the ball to the target and leaves the trail
+m_gravira,func_801B01E0,DrawDemi2Ball,draws the ball that closes over the target
+m_gravira,func_801B033C,DrawDemi2Ring,draws the ring of lights round the target
+m_gravira,func_801B0558,DrawDemi2Electricity,draws the electricity on the target
+m_gravira,func_801B06D4,RunDemi2,runs Demi2 at one target frame by frame
+m_gravira,func_801B0B50,StartDemi2OnTarget,starts Demi2 at one target
+m_gravira,func_801B0BA4,Demi2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_gravira,func_801B0C10,StartDemi2,starts the spell Demi2
+m_gravira,D_801B0C80,demi_2_textures,the textures of Demi2
+m_gravira,D_801D0F08,demi_2_trail_request,how a ball of the trail is drawn
+m_gravira,D_801D0F14,demi_2_ball_request,how the ball over the target is drawn
+m_gravira,D_801D0F24,demi_2_ring_request,how a light of the ring is drawn
+m_gravira,D_801D0F34,demi_2_electricity_request,how the electricity is drawn
+m_gravira,D_801D0F40,demi_2_packet_buffers,the two buffers for drawing commands
+m_gravira,D_801EEF40,demi_2_packet_pointer,where the next drawing command of Demi2 goes
+m_grenade,func_801B0000,GrenadeBombEntry,the way into the limit; gives its data back
+m_grenade,func_801B0028,DrawGrenadeBombFireball,draws the fireball
+m_grenade,func_801B0264,DrawGrenadeBombGlow,draws the glow round the fireball
+m_grenade,func_801B03EC,DrawGrenadeBombSplinter,moves and draws one splinter
+m_grenade,func_801B0664,StartGrenadeBombSplinters,starts the splinters
+m_grenade,func_801B0880,DrawGrenadeBombSmoke,draws one cloud of smoke
+m_grenade,func_801B09A0,StartGrenadeBombSmoke,starts the clouds of smoke
+m_grenade,func_801B0AFC,DrawGrenadeBombWave,draws the wave that goes out over the ground
+m_grenade,func_801B0C64,RunGrenadeBomb,runs Grenade Bomb frame by frame
+m_grenade,func_801B0F00,GrenadeBombPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_grenade,func_801B0F60,StartGrenadeBomb,starts Grenade Bomb
+m_grenade,D_801B1E44,grenade_bomb_textures,the textures of Grenade Bomb
+m_grenade,D_801D42B4,grenade_smoke_frames,how many pictures the sprite of the smoke has
+m_grenade,D_801D4DF0,grenade_fireball_request_1,how the first model of the fireball is drawn
+m_grenade,D_801D4E00,grenade_fireball_request_2,how the second model of the fireball is drawn
+m_grenade,D_801D4E10,grenade_fireball_request_3,how the third model of the fireball is drawn
+m_grenade,D_801D4E20,grenade_fireball_third_scale,how much the third model differs in size
+m_grenade,D_801D4E30,grenade_glow_request,how the glow is drawn
+m_grenade,D_801D4E40,grenade_glow_matrix,the size and the place of the glow
+m_grenade,D_801D4E60,grenade_splinter_request,how a splinter is drawn
+m_grenade,D_801D4E6C,grenade_smoke_request,how a cloud of smoke is drawn
+m_grenade,D_801D4E78,grenade_wave_request,how the wave is drawn
+m_grenade,D_801D4E88,grenade_wave_matrix,the size and the place of the wave
+m_grenade,D_801D4EA8,grenade_targets,the mask of the targets
+m_grenade,D_801D4EB8,grenade_packet_buffers,the two buffers for drawing commands
+m_grenade,D_801E4EB8,grenade_packet_pointer,where the next drawing command of Grenade Bomb goes
+m_grenade,D_801E4EBC,grenade_fireball_size,the size of the fireball in this frame

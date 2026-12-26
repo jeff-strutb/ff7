@@ -1,0 +1,41 @@
+segment,token,name,meaning
+field,func_800B6AE4,ModelShowParts,effect 10: shows or hides single parts of a model
+field,func_800B6B4C,ModelCutAtPlane,effect 12: draws a model cut off at a plane
+field,func_800B79B8,ModelPartDrawCut,draws one part of a model that is cut off at a plane
+field,func_800B86D8,ModelMixByDepth,effect 11: mixes colours into a model by how deep its points lie
+field,func_800B8CF0,ModelPartMixByDepth,colours the polygons of one part by how deep their points lie
+field,func_800B9B0C,ModelCirclingLight,effect 13: lets a light circle a model and shine on it
+field,func_800BA534,InitFieldEvents,points the events at the script and resets them
+field,func_800BA65C,RunFieldEvents,runs the scripts of all entities for one frame
+field,func_800BA7C4,EventsReset,resets all that the scripts of a field change
+field,func_800BAF54,EventsRunStartScripts,runs the start script of every entity before the field is shown
+field,func_800BB1B4,EventsDropAbsentCharacters,takes the main characters that are not in the party off the field
+field,func_800BB3A8,EventsRunFrame,starts the scripts the player asked for and gives every entity its turn
+field,func_800BBBCC,EventsUpdateAnims,sees to the animations of the models when they come to their end
+field,func_800BBF74,EventsRequestScript,asks an entity to run one of its scripts at a given level
+field,func_800BC338,CreateFieldPointer,makes the pointing hand ready
+field,func_800BC438,UpdateFieldPointer,turns the pointing hand on or off by its button and draws it
+field,func_800BC4D4,FieldPointerDraw,draws the pointing hand
+field,func_800BC9FC,ScriptMonitorShow,writes what is known about an entity to a window or prints it
+field,D_80070788,script_step_wanted,1 when the scripts may go on by one step
+field,D_800716C8,script_monitor_entity,the entity the monitor shows
+field,D_80071C1C,pointerHidden,1 while the pointing hand is not shown
+field,D_80081D90,partyGatherStep,step of each entity that walks to or from the others of the party
+field,D_80095DE0,storedPalettes,the 64 palettes scripts keep
+field,D_80099FFC,script_run_mode,"how the scripts run: 4 stopped, 5 by step"
+field,D_8009A064,script_steps_done,the opcodes the entity has run in its turn while the scripts go by step
+field,D_8009D298,played_hours,hours of the time played
+field,D_8009D299,played_minutes,minutes of the time played
+field,D_8009D29A,played_seconds,seconds of the time played
+field,D_8009D29B,played_frames,the pictures of the present second of the time played
+field,D_8009D29C,countdown_hours,hours of the countdown
+field,D_8009D29D,countdown_minutes,minutes of the countdown
+field,D_8009D29E,countdown_seconds,seconds of the countdown
+field,D_8009D29F,countdown_frames,what is left of the present second of the countdown in 30ths
+field,D_8009FE8C,script_monitor_forced,1 opens the monitor's windows whatever D_80071E24 says
+field,D_800E01FC,cut_points,the points of the part that is being cut off
+field,D_800E0228,opcode_handlers,the routine of each opcode of the field's scripts
+field,D_800E0628,actor_title,the text Actor:
+field,D_800E48F0,partyGatherEntity,entity whose script lets the party walk together or apart
+field,D_800E48F4,pointer_packets,the packets of the pointing hand for both buffers
+field,D_80114490,pointer_buffer,which packet of the pointing hand is drawn

@@ -1,0 +1,146 @@
+segment,token,name,meaning
+m_hades,func_801B0480,DrawHadesPillarTriangles,draws the triangles of a pillar
+m_hades,func_801B0708,DrawHadesPillarQuads,draws the quads of a pillar
+m_hades,func_801B0B90,DrawHadesPillar,draws a pillar down to its lower limit
+m_hades,func_801B0C24,DrawHadesGroundTriangles,draws the triangles of the ground
+m_hades,func_801B1144,DrawHadesGroundQuads,draws the quads of the ground
+m_hades,func_801B140C,DrawHadesGround,draws the ground out to its limit
+m_hades,func_801B14A0,DrawHadesRingQuads,draws the shaded quads of a ring
+m_hades,func_801B1940,DrawHadesRing,draws a ring
+m_hades,func_801B1AE8,RunHadesCameraScript,moves the eye and the aim of the camera as a script says
+m_hades,func_801B2B80,DrawHadesBandPiece,draws one piece of a band of light
+m_hades,func_801B2D04,DrawHadesWallPiece,draws one storey of the round wall of light
+m_hades,func_801B2ED4,DrawHadesRibbonPiece,draws one piece of a ribbon with three edges
+m_hades,func_801B30D0,DrawHadesShaftPiece,draws one piece of a shaft of light
+m_hades,func_801B3218,DrawHadesTrailLine,draws a half clear line between two points
+m_hades,func_801B32FC,ProjectHadesRibbonEdge,brings three points across a ribbon to the screen
+m_hades,func_801B3354,ProjectHadesWallRing,brings the points of a ring to the screen
+m_hades,func_801B3434,PlaceHadesWallRing,places the points of a flat ring round a middle
+m_hades,func_801B3578,ClearHadesTrails,empties all trails
+m_hades,func_801B35F0,AddHadesTrailPoint,adds a point to a trail
+m_hades,func_801B3664,RunHadesGroundAlone,lets the ground alone grow; nothing known starts it
+m_hades,func_801B3768,RunHadesPillarAlone,shows one pillar alone and lets it sink; nothing known starts it
+m_hades,func_801B38DC,RunHadesWallOnTrail,draws a round wall of light along a trail; nothing known starts it
+m_hades,func_801B3BD4,RunHadesRibbonOnTrail,draws a strip of light with three edges; nothing known starts it
+m_hades,func_801B40FC,RunHadesShaftOnTrail,draws a shaft of light along a trail; nothing known starts it
+m_hades,func_801B45B4,HoldHadesBattleValue,sets one value of the battle to 320 in each frame; nothing known starts it
+m_hades,func_801B4600,DarkenHadesStage,darkens the stage
+m_hades,func_801B46B0,LightenHadesStage,lights the stage again
+m_hades,func_801B4798,RunHadesFlame,draws one flame that goes round and its glow
+m_hades,func_801B4CAC,StartHadesFlames,starts the flames
+m_hades,func_801B4DFC,RunHadesLightBand,draws one band of light along its trail
+m_hades,func_801B51F0,StartHadesLightBands,starts the bands of light
+m_hades,func_801B5310,RunHadesGroundDust,throws up dust along the edge of the ground
+m_hades,func_801B5790,RunHadesGround,draws the ground and lets it grow and rise
+m_hades,func_801B5B00,StartHadesGround,starts the ground and its dust
+m_hades,func_801B5C1C,RunHadesPillarDust,throws up dust round a pillar
+m_hades,func_801B60A0,RunHadesPillar,draws one pillar and lets it rise
+m_hades,func_801B62E0,StartHadesPillars,starts the four pillars and their dust
+m_hades,func_801B64FC,RunHadesHolderFlame,draws the flame on a holder and its glow
+m_hades,func_801B69C4,RunHadesFlameHolder,draws a flame holder
+m_hades,func_801B6C34,StartHadesFlameHolder,starts the flame holders and their flames
+m_hades,func_801B6D74,RunHadesLightShaft,draws one shaft of light along its trail
+m_hades,func_801B7270,StartHadesLightShafts,starts the shafts of light
+m_hades,func_801B7594,RunHadesLightWall,draws the round wall of light
+m_hades,func_801B79A4,StartHadesLightWall,starts the wall of light
+m_hades,func_801B7A70,RunHadesCauldronSmoke,lets smoke rise over the cauldron
+m_hades,func_801B8014,StartHadesCauldronSmoke,starts the smoke over the cauldron
+m_hades,func_801B8084,ShowHades,has the battle show Hades and starts the smoke of his cauldron
+m_hades,func_801B8150,RunHadesLightColumn,draws one column of light
+m_hades,func_801B8314,StartHadesLightColumns,starts the columns of light
+m_hades,func_801B8404,DrawHadesSmokeCloud,draws the smoke and moves it with its currents
+m_hades,func_801B8888,RunHadesCauldronCloud,lets smoke with currents rise from the cauldron; only an unused task starts it
+m_hades,func_801B8D48,RunHadesCauldronSpray,lets drops shoot out of the cauldron
+m_hades,func_801B9378,RunHadesSmokeCloud,covers the enemies with smoke
+m_hades,func_801B9820,StartHadesCauldronCloud,starts the smoke with currents at the cauldron; nothing known starts it
+m_hades,func_801B98BC,StartHadesCauldronSpray,starts the spray out of the cauldron
+m_hades,func_801B9960,StartHadesSmokeCloud,starts the smoke over the enemies
+m_hades,func_801B9A04,RunHadesTargetRing,"draws a ring that turns, gets wider and changes its colour"
+m_hades,func_801B9DD4,StartHadesRingOnActor,puts one ring round an actor; nothing known calls it
+m_hades,func_801BA020,RunHadesTargetRings,"puts five rings round a target, one after the other"
+m_hades,func_801BA1EC,StartHadesRingsOnTarget,starts the rings round one target
+m_hades,func_801BA298,StartHadesTargetRings,starts the rings round all targets
+m_hades,func_801BA354,ShowHadesHits,shows what the summon did to its targets
+m_hades,func_801BA404,RunHadesSummon,starts each part of the summon in its frame
+m_hades,func_801BA75C,SetUpHadesScene,places Hades and makes the palettes ready
+m_hades,func_801BA978,PrepareHadesScene,notes caller and targets and starts the scene
+m_hades,D_801BA9FC,loaded_pictures,the summon's pictures; the particles lie here once those are in the texture memory
+m_hades,D_801BAA92,cauldron_colours,the 15 colours in the pictures that go round in the cauldron's palette
+m_hades,D_801DAC04,smoke_sprite,the animated sprite of the smoke
+m_hades,D_801DAD8C,column_model,the model of a column of light
+m_hades,D_801DB700,holder_model,the model of a flame holder
+m_hades,D_801DC250,glow_model,the model of the glow round a flame
+m_hades,D_801DC62C,ground_mesh,the mesh of the ground
+m_hades,D_801DCD98,pillar_mesh,the mesh of a pillar
+m_hades,D_801DD3B4,holder_part_model,the second part of a flame holder
+m_hades,D_801DD4B0,ring_mesh,the mesh of a ring round a target
+m_hades,D_801F0C60,summon_space,where the summon's space lies and how it is turned
+m_hades,D_801F0C80,ground_matrix,place and turn of the ground
+m_hades,D_801F0CA0,summon_turn,the angles of the summon's space
+m_hades,D_801F0CA8,smoke_colours,the colours a cloud over the cauldron can have
+m_hades,D_801F0CE8,smoke_currents,the places that push the smoke near them
+m_hades,D_801F0E28,ring_colours,the four colours a ring goes through
+m_hades,D_801F0E38,camera_script,the script of the camera
+m_hades,D_801F0FA4,stage_colour,the colour the stage goes to
+m_hades,D_801F0FA8,flame_glow_speeds,how fast each flame's glow swings
+m_hades,D_801F0FB8,flame_angles,where each flame stands on the circle
+m_hades,D_801F0FC8,flame_lengths,how many frames each flame lasts
+m_hades,D_801F0FD8,flame_sprite,the request for a flame's sprite
+m_hades,D_801F0FE4,flame_glow_scale,the size of a flame's glow
+m_hades,D_801F1004,flame_starts,the frame each flame starts in
+m_hades,D_801F1014,band_angles,the angle of each band of light
+m_hades,D_801F101C,band_outer_start,the colour of a band's edges at its start
+m_hades,D_801F1020,band_outer_end,the colour of a band's edges at its end
+m_hades,D_801F1024,band_inner_start,the second colour of a band at its start
+m_hades,D_801F1028,band_inner_end,the second colour of a band at its end
+m_hades,D_801F102C,band_starts,the frame each band starts in
+m_hades,D_801F1034,ground_dust_sprite,the request for the sprite of the ground's dust
+m_hades,D_801F1040,ground_dust_matrix,size and place of a cloud of the ground's dust
+m_hades,D_801F1060,pillar_dust_sprite,the request for the sprite of a pillar's dust
+m_hades,D_801F106C,pillar_dust_matrix,size and place of a cloud of a pillar's dust
+m_hades,D_801F108C,pillar_widths,the width of each pillar
+m_hades,D_801F109C,pillar_heights,the height of each pillar
+m_hades,D_801F10AC,pillar_angles,the angle of each pillar
+m_hades,D_801F10BC,pillar_rising_frames,how many frames each pillar rises
+m_hades,D_801F10CC,pillar_x,"where each pillar stands, x"
+m_hades,D_801F10DC,pillar_z,"where each pillar stands, z"
+m_hades,D_801F10EC,pillar_starts,the frame each pillar starts in
+m_hades,D_801F10FC,pillar_y,"where each pillar starts, y"
+m_hades,D_801F110C,holder_flame_x,"where the flame on each holder is, x"
+m_hades,D_801F111C,holder_flame_z,"where the flame on each holder is, z"
+m_hades,D_801F112C,holder_glow_speeds,how fast the glow on each holder swings
+m_hades,D_801F113C,holder_flame_sprite,the request for the sprite of a flame on a holder
+m_hades,D_801F1148,holder_glow_scale,the size of the glow on a holder
+m_hades,D_801F1168,shaft_colour_start,the colour of a shaft of light at its start
+m_hades,D_801F116C,shaft_colour_end,the colour of a shaft of light at its end
+m_hades,D_801F1170,wall_far_colour,the colour the wall of light goes to
+m_hades,D_801F1174,wall_base_colour,the colour the wall of light has
+m_hades,D_801F1178,wall_colour_start,the colour of the wall at its start in this frame
+m_hades,D_801F117C,wall_colour_end,the colour of the wall at its end in this frame
+m_hades,D_801F1180,smoke_request,the request for the sprite of the cauldron's smoke
+m_hades,D_801F118C,smoke_matrix,size and place of a cloud over the cauldron
+m_hades,D_801F11AC,cauldron_palette_place,where the cauldron's palette lies in the texture memory
+m_hades,D_801F11B4,spray_sprite,the request for the sprite of the spray
+m_hades,D_801F11C0,spray_matrix,size and place of a drop of the spray
+m_hades,D_801F11E0,camera_eye,the eye of the camera and how it moves
+m_hades,D_801F120C,camera_aim,the point the camera looks at and how it moves
+m_hades,D_801F1238,camera_moved_point,"the point the script moves at the moment, eye or aim"
+m_hades,D_801F123C,camera_other_point,the other of the two
+m_hades,D_801F1240,particles,"the clouds, drops and puffs"
+m_hades,D_801F1244,summon_targets,"the targets, one bit each"
+m_hades,D_801F1248,summon_caller,the actor who called Hades
+m_hades,D_801F124C,shafts_started,how many shafts of light there are
+m_hades,D_801F1250,trails,the trails of the lights
+m_hades,D_801F34D0,trail_points,the points of the trails
+m_hades,D_801F74D0,wall_points,the points of the wall's ring
+m_hades,D_801F76D0,wall_screen_now,the ring drawn at the moment on the screen
+m_hades,D_801F77D0,wall_screen_last,the ring before it on the screen
+m_hades,D_801F78D0,ground_radius,how wide the ground is; its dust rises there
+m_hades,D_801F78D4,summon_over,set below 0 when the summon's lasting tasks shall end
+m_hades,D_801F78D8,summon_view,the summon's space as the camera sees it
+m_hades,D_801F78F8,ground_view,the ground as the camera sees it
+m_hades,D_801F7918,holder_view,a flame holder as the camera sees it
+m_hades,D_801F7938,hades_matrix,place and turn of Hades
+m_hades,D_801F7958,hades_view,Hades as the camera sees him
+m_hades,D_801F7978,cauldron_palettes,the cauldron's palette in its 15 turns
+battle,D_800FA666,cameraShakeY,"offset of the camera along y, used to shake it"

@@ -1,0 +1,106 @@
+segment,token,name,meaning
+ending,func_800A0030,FirstPictureShow,shows the publisher's picture when the console is switched on
+ending,func_800A04C4,EndingRun,runs the script of the opening names or of the ending
+ending,func_800A09DC,StillFiguresStep,draws the figures that stand still
+ending,func_800A0AB8,ScriptStartStillFigures,takes all figures away and starts the task for still ones
+ending,func_800A0BA8,ScriptShowFigure,shows a figure that plays its cels over and over
+ending,func_800A0CAC,ScriptFadeFigure,lets a figure fade to a brightness
+ending,func_800A0E68,RollingNamesStep,moves the rolling names up by a point and draws them
+ending,func_800A0F90,ScriptStartRollingNames,takes all figures away and starts the task for rolling names
+ending,func_800A11B4,ScriptAddRollingName,lets one more name roll in from below
+ending,func_800A12F0,MovingFiguresStep,moves and draws the figures that move
+ending,func_800A139C,ScriptStartMovingFigures,takes all figures away and starts the task for moving ones
+ending,func_800A14BC,ScriptPlaceFigure,puts a figure on the screen
+ending,func_800A16E4,ScriptMoveFigure,lets a figure move to a place
+ending,func_800A17C0,ScriptStartStars,sets up the stars at the end of the ending
+ending,func_800A19A4,ScriptRunStars,moves and draws the stars of one picture
+ending,func_800A1E20,ScriptStep,runs the script for one picture
+ending,func_800A1ED4,ScriptSet,sets the script
+ending,func_800A1EE4,ScriptEnd,the script stays here for good
+ending,func_800A1EEC,ScriptReadFile,starts to read a file
+ending,func_800A1F48,ScriptReadPackedFile,starts to read a packed file
+ending,func_800A1FA4,ScriptWaitForFile,waits until the file is read
+ending,func_800A1FC8,ScriptLoadPicture,puts a picture of the file into video memory
+ending,func_800A2014,ScriptUnpackPicture,unpacks a picture of the file and puts it into video memory
+ending,func_800A208C,ScriptStartMovie,starts a movie
+ending,func_800A20D4,ScriptWaitForMovie,waits until the movie ends
+ending,func_800A20F8,ScriptSetScreen,sets up the screen anew
+ending,func_800A2190,ScriptSwitchScreen,switches the screen on or off
+ending,func_800A21CC,ScriptWait,waits a number of pictures
+ending,func_800A2248,ScriptStopFigures,ends the task of the figures
+ending,func_800A2274,ScriptGoBack,goes back in the script
+ending,func_800A22A4,ScriptSetPictureTime,sets how long each picture is shown
+ending,func_800A22D4,ScriptStop,ends the script
+ending,func_800A22E4,ScriptRemoveFigure,takes a figure away
+ending,func_800A2328,ScriptPlayMusic,plays a piece of music from the file
+ending,func_800A2380,ScriptSoundCommand,gives the sound driver a command
+ending,func_800A23F8,ScriptWaitForMovieStart,waits until a movie has begun to play
+ending,func_800A2420,ScriptWaitForMoviePicture,waits for a picture of the movie
+ending,func_800A2458,ConsoleStart,starts the pictures and the pads and the geometry and the sound and the disc
+ending,func_800A24A8,DrawingStop,stops the graphics processor and waits until it is still
+ending,func_800A2504,ScreenSet,sets up the screen for a size and switches it off
+ending,func_800A273C,ScreenShowNext,waits for the next picture and changes over to it and reads both pads
+ending,func_800A2888,ScreenPictureLoad,puts a picture file and its colours into video memory
+ending,func_800A2934,NodeHang,hangs a node on another one and resets it
+ending,func_800A2974,ViewFromAngles,makes the matrix of a view from a place and three angles
+ending,func_800A2A2C,ViewFromPlaces,makes the matrix of a view from one place to another
+ending,func_800A2C68,MatrixFromPlaces,makes a matrix that looks from one place to another
+ending,func_800A2E80,NodeMatrix,works out a node's matrix under its parent's
+ending,func_800A2F1C,NodeMatrixUprightFirst,the same with the turns in another order
+ending,func_800A2FB8,NodeStepToward,works out a node's next step toward a place
+ending,func_800A310C,TasksClear,empties the list of tasks
+ending,func_800A3178,TaskAdd,puts a task into the list
+ending,func_800A3210,TasksRun,runs the tasks of one picture
+ending,func_800A32D8,TaskRemove,takes a task out of the list
+ending,func_800A32F0,TaskRest,lets a task rest
+ending,func_800A32FC,TaskResume,lets a task run
+ending,func_800A3308,TaskMarkOver,marks a task as over
+ending,func_800A3314,TaskFind,looks for a task by its kind
+ending,func_800A3368,FigureMove,moves a figure one step toward its target
+ending,func_800A343C,FigureFade,lets a figure's fade go on by one step
+ending,func_800A34C4,FigurePlay,changes a figure's cel when its time is over
+ending,func_800A358C,FigureDraw,draws a figure's cel
+ending,func_800A379C,NodeStepOnScreen,works out a node's next step toward a place on the screen
+ending,D_800A3934,opening_script,the script of the opening names
+ending,D_800A5048,ending_script,the script of the ending
+ending,D_800A6390,order_is_new,1 when the order of the script is called for the first time
+ending,D_800A6394,order_goes_on,1 when the next order runs in the same picture
+ending,D_800A6398,script_files,pairs of first sector and size of the files the script reads
+ending,D_800A63B0,script_wait,pictures the script still waits
+ending,D_800A63B4,star_line,the places a star's line is drawn between
+ending,D_800A63CC,star_picture,the picture the stars are drawn in: 0 or 1
+ending,D_800A63DC,script_orders,the routine of each order of the script
+ending,D_800A6454,dark_lists,a drawing list for each picture that gets dark
+ending,D_800A645C,dark_tiles,the tile that darkens each picture
+ending,D_800A647C,dark_modes,the blending of that tile
+ending,D_800A64E4,first_picture_lists,the drawing lists of the first picture
+ending,D_800A64EC,first_picture_modes,the blending of the tiles over the first picture
+ending,D_800A6504,first_picture_tiles,the tiles that darken the first picture
+ending,D_800A6524,movie_buffer,the memory the movie uses
+ending,D_800A6528,script,the next number of the script
+ending,D_800A652C,figures,the 32 figures
+ending,D_800A762C,figures_task,the task that moves and draws the figures
+ending,D_800A763C,top_bars,the black bar at the top for each picture
+ending,D_800A765C,bottom_bars,the black bar at the bottom for each picture
+ending,D_800A767C,star_view,the node with the view of the stars
+ending,D_800A76C8,stars,the node of each star
+ending,D_800AC2C8,star_lines,the line of each star for both pictures
+ending,D_800AEAC8,star_view_upright,the upright of the view of the stars
+ending,D_800AEAD8,star_view_target,the place the view of the stars looks at
+ending,D_800AEAE0,star_lists,the drawing lists of the stars
+ending,D_800AF2E0,draw_areas,the drawing areas of both pictures
+ending,D_800AF398,display_areas,how both pictures lie in video memory
+ending,D_800AF3C0,first_pad_up,buttons of the first pad that were up in the last picture
+ending,D_800AF3C4,second_pad_up,buttons of the second pad that were up in the last picture
+ending,D_800AF3C8,first_task,the end of the task list with the highest rank
+ending,D_800AF3D8,last_task,the end of the task list with the lowest rank
+ending,D_800AF3E8,drawing_list,the drawing list of this picture
+ending,D_800AF3EC,first_pad_pressed,buttons that went down on the first pad
+ending,D_800AF3F0,second_pad_pressed,buttons that went down on the second pad
+ending,D_800AF3F4,first_pad_held,buttons that are down on the first pad
+ending,D_800AF3F8,second_pad_held,buttons that are down on the second pad
+ending,D_800AF3FC,next_figure_packet,where the next packet of a figure goes
+ending,D_800AF400,drawing_lists,the drawing list of each picture
+ending,D_800AF408,drawn_picture,the picture that is drawn: 0 or 1
+ending,D_800AF40C,picture_time,screen times each picture is shown
+ending,D_800AF410,script_runs,0 when the script has ended

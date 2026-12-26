@@ -1,0 +1,200 @@
+segment,token,name,meaning
+snobo2,func_800A0448,RunSaucerSnowboard,"sets the Gold Saucer's snowboard game up, runs it to its end and stops it again"
+snobo2,func_800A05FC,SaucerStepFirst,first step: starts the music and puts the rider at the start
+snobo2,func_800A0654,SaucerStepWhiteFadeIn,second step: the black screen gets white
+snobo2,func_800A06CC,SaucerStepIntro,third step: the camera flies to its place behind the waiting rider
+snobo2,func_800A0910,SaucerStepRace,the step of the race itself
+snobo2,func_800A0C44,RunSaucerPause,"begins the pause, runs its menus and ends it"
+snobo2,func_800A0FC0,SaucerStepPastFinish,the rider comes to a stop behind the finish
+snobo2,func_800A10B4,SaucerStepCircle,"the camera goes round the rider, then the result is kept"
+snobo2,func_800A1194,SaucerStepShowPoints,shows the points of a race
+snobo2,func_800A1280,SaucerStepShowTimes,shows the best times of the course
+snobo2,func_800A13C8,SaucerStepEndMenu,"the menu at the end: once more, or leave"
+snobo2,func_800A1544,SaucerStepRetryFade,fades to white to begin the race again
+snobo2,func_800A1670,SaucerStepLeaveFade,fades to black to leave the game
+snobo2,func_800A1718,RunSaucerFinishFrame,one frame behind the finish or in a fade
+snobo2,func_800A1874,RunSaucerCircleFrame,one frame in which the camera goes round the rider
+snobo2,func_800A19C4,MoveSaucerRiderOnSlope,moves the rider by a frame and puts him on the slope
+snobo2,func_800A1CC4,ResetSaucerSound,sets the sound driver back
+snobo2,func_800A1DBC,FadeSaucerSound,lets effects and music fade in 30 frames
+snobo2,func_800A1E30,StartSaucerMusic,starts the race's music
+snobo2,func_800A1F58,LoadSaucerSounds,loads the file with the sounds
+snobo2,func_800A1FA0,LoadSaucerPictures,loads the pictures and sends them to the video memory
+snobo2,func_800A2050,LoadSaucerEffects,loads the file with the effects and hands it on
+snobo2,func_800A20A0,ReadSaucerScores,takes the best times and points over from the saved game
+snobo2,func_800A2194,WriteSaucerScores,writes the best times and points into the saved game
+snobo2,func_800A21FC,KeepSaucerBestResult,keeps the time and the points if they are the best ones
+snobo2,func_800A2294,RankSaucerTime,puts the time among the five best ones of the course
+snobo2,func_800A2664,DrawSaucerClockAndSpeed,counts the time on and draws the clock and the speed
+snobo2,func_800A2740,TellSaucerRideSpeed,tells the sound driver the speed of the ride
+snobo2,func_800A294C,KeepSaucerGhost,keeps the present ride as the ghost of its course
+snobo2,func_800A29BC,RecordSaucerRide,writes a frame of the present ride down
+snobo2,func_800A2AE8,DrawSaucerGhost,lets the ghost of the course ride along
+snobo2,func_800A2EF0,StartSaucerRace,clears the counters and puts the rider on a piece of the course
+snobo2,func_800A32C8,DrawSaucerSlope,draws the pieces of the slope and lists the things on them
+snobo2,func_800A3AE4,DrawSaucerPieceTriangles,draws the triangles of a piece
+snobo2,func_800A4494,ListSaucerSlopeThings,lists the things on the drawn pieces
+snobo2,func_800A4E60,SaucerFindInNextPiece,looks in the next piece of the part
+snobo2,func_800A5350,SaucerFindInFirstWay,"goes over into the first way behind a parting, unless it is closed"
+snobo2,func_800A5520,SaucerFindInOtherWay,"goes over into the other way behind a parting, unless it is closed"
+snobo2,func_800A5570,SaucerFindInPieceOrFirstWay,looks in the present piece and then in the first way
+snobo2,func_800A5610,SaucerFindInPieceOrOtherWay,looks in the present piece and then in the other way
+snobo2,func_800A56B0,SaucerMissTriangle,answers for a place beside the course
+snobo2,func_800A56B8,HitSaucerCourseEdge,bounces the rider off an edge of the course
+snobo2,func_800A5744,ReflectSaucerRiderMovement,turns the rider's movement as the edge throws it back
+snobo2,func_800A5F00,MoveSaucerRaceCamera,moves the camera behind the rider
+snobo2,func_800A627C,MoveSaucerCameraFromPlace,moves the camera from a place kept in saucer_camera_place
+snobo2,func_800A6854,CircleSaucerCamera,moves the camera round the rider after the finish
+snobo2,func_800A6E18,DrawSaucerSky,draws the sky
+snobo2,func_800A7030,DarkenSaucerScreen,takes a grey away from the whole picture
+snobo2,func_800A7258,CountSaucerPoints,works out the points of a race
+snobo2,func_800A738C,MeasureSaucerFinishStride,works out the race's time to less than a frame
+snobo2,func_800A7758,ChooseSaucerResultPicture,chooses the picture that tells how good the ride was
+snobo2,func_800A7804,SaucerStepRestart,begins the race again behind the white screen
+snobo2,func_800A7860,UpdateSaucerRiderAnimation,moves the rider's animation on by a frame
+snobo2,func_800A7984,SaucerRowStay,script row: stays where it is
+snobo2,func_800A798C,SaucerRowPose,script row: goes over into a pose
+snobo2,func_800A7AFC,SaucerRowGoto,script row: goes to another row
+snobo2,func_800A7B68,SaucerRowHold,script row: stays until something happens
+snobo2,func_800A7B70,SaucerRowSetStep,script row: gives the rider another step
+snobo2,func_800A7B84,SaucerRowJump,script row: lets the rider jump
+snobo2,func_800A7D48,StartSaucerRiderPose,begins the way to another pose
+snobo2,func_800A7E88,CopySaucerRiderPose,copies a pose
+snobo2,func_800A7ECC,BlendSaucerRiderPose,goes a frame further from pose to pose
+snobo2,func_800A8038,SaucerEaseEvenly,an even movement
+snobo2,func_800A80E8,ReportSaucerRiderEvent,tells the script that something it may wait for has happened
+snobo2,func_800A8100,UpdateSaucerRider,runs the rider's step and draws him
+snobo2,func_800A832C,AddSaucerRiderShadow,puts the rider's shadow on the ground
+snobo2,func_800A86C0,SaucerRiderRide,the step of riding straight on
+snobo2,func_800A8804,SaucerRiderTurnLeft,the step of turning to the left
+snobo2,func_800A8AFC,SaucerRiderTurnRight,the step of turning to the right
+snobo2,func_800A8FD0,IsSaucerRiderTurnTooSharp,tells whether the lean is too much for the speed
+snobo2,func_800A907C,SaucerRiderStagger,the steps after a hit against the edge
+snobo2,func_800A94C0,SaucerRiderBrake,the step of braking
+snobo2,func_800A9C0C,SaucerRiderHeld,a step in which the rider is held in his place
+snobo2,func_800A9C44,SaucerRiderStopAtEnd,the step behind the finish: he swings round and stops
+snobo2,func_800A9D20,MixSaucerRiderPoses,mixes the present pose from two others
+snobo2,func_800A9E40,AccelerateSaucerRider,moves the rider over the ground
+snobo2,func_800AA048,LandSaucerRider,lets the rider fall and puts him on the ground
+snobo2,func_800AA2D4,UpdateSaucerBoardSound,lets the board sound as step and ground ask for
+snobo2,func_800AA440,DrawSaucerRiderBody,puts the rider's body on the list of what is drawn
+snobo2,func_800AB4DC,AdvanceSaucerClock,adds a step to a time with a digit in four bits
+snobo2,func_800AB700,DrawSaucerRaceClock,draws the race's clock and the best time
+snobo2,D_8009D4F8,saved_saucer_snowboard_scores,what the saved game keeps of the snowboard game: three times and three points
+snobo2,D_800B8260,saucer_sound_file,where the file with the sounds lies on the disc
+snobo2,D_800B8268,saucer_picture_file,where the file with the pictures lies
+snobo2,D_800B8270,saucer_effect_file,where the file with the effects lies
+snobo2,D_800B835C,saucer_part_first_pieces,the number within the course of each part's first piece
+snobo2,D_800B8378,saucer_quiet_sound_offset,where the piece of the sound file begins that is handed over when the sound is set back
+snobo2,D_800B837C,saucer_race_music_offset,where the race's music begins in the sound file
+snobo2,D_800B8380,saucer_finish_music_offset,where the finish's music begins in the sound file
+snobo2,D_800B8384,saucer_camera_place,"where the camera is, measured from the rider"
+snobo2,D_800B8394,saucer_camera_start_place,the camera's place at the start of a race
+snobo2,D_800B83A4,saucer_ghost_rides,the present ride and the ghost of each course
+snobo2,D_800B83E4,saucer_ghost_look,"how the ghost looks, 0 for none"
+snobo2,D_800B83E8,saucer_screen_rect,the video memory that is cleared
+snobo2,D_800B83F0,saucer_picture_offsets,where each picture begins in its file
+snobo2,D_800B8438,saucer_ghost_models,the two models of the ghost's first two looks
+snobo2,D_800B8440,saucer_third_ghost_models,"the second model of the ghost's third look, for four frames"
+snobo2,D_800B8448,saucer_flat_slope_colours,two colours for each part when the slope is flat
+snobo2,D_800B8480,saucer_edge_thing_corners,the corners at which six things stand on a piece without any
+snobo2,D_800B84F0,saucer_step_camera_kinds,what the camera follows in each of the rider's steps
+snobo2,D_800B854C,saucer_sky_bands,the three bands of colour of the sky
+snobo2,D_800B8570,saucer_course_target_seconds,the seconds that are worth all points of the time
+snobo2,D_800B8578,saucer_time_rank_limits,the times that end each rank against the clock
+snobo2,D_800B85D8,saucer_course_pieces,the pieces of the slope
+snobo2,D_800C824C,saucer_course_parts,the parts of the course
+snobo2,D_800D1D8E,saucer_pose_frames_left,frames until the pose is reached
+snobo2,D_800D1D90,saucer_pose_number,the pose that is gone to
+snobo2,D_800D1D94,saucer_pose_easings,the four kinds of movement between poses
+snobo2,D_800D1DA4,saucer_rider_model_turn,the turn that the rider's model needs
+snobo2,D_800D1DB6,saucer_is_shadow_shown,whether the rider's shadow is drawn
+snobo2,D_800DDDBC,saucer_rider_models,what is needed of each of the three riders to move and draw him
+snobo2,D_800DDE64,saucer_rider,the snowboard rider
+snobo2,D_800DDF1C,saucer_script_row_functions,what each kind of row does
+snobo2,D_800DDF74,saucer_rider_step_functions,the routine of each of the rider's steps
+snobo2,D_800DDFF4,saucer_shadow_heights,"the height from which the shadow shows, for each step"
+snobo2,D_800DE154,saucer_step_board_sounds,the board's sound for each step
+snobo2,D_800DF404,saucer_rider_joint_counts,how many joints each rider has
+snobo2,D_800DF40C,saucer_rider_joints,the joints of each rider
+snobo2,D_800DF5A0,saucer_rider_parts,the parts of each rider that are drawn
+snobo2,D_800DF5AC,saucer_race_time_text,the race's time as a text
+snobo2,D_800DF5B8,saucer_empty_race_time_text,what stands there before the course is known
+snobo2,D_800DF5C4,saucer_best_time_text,the course's best time as a text
+snobo2,D_800DF5D0,saucer_empty_best_time_text,what stands there without a best time
+snobo2,D_800E18F4,saucer_race_rider_spot,the rider's place on the piece during the race
+snobo2,D_800E18FC,saucer_pause_choice,the line that is chosen in the pause
+snobo2,D_800E1904,saucer_finish_rider_spot,the rider's place on the piece behind the finish
+snobo2,D_800E1910,saucer_circle_rider_spot,the rider's place while the camera goes round him
+snobo2,D_800E1918,saucer_rider_corners,the three corners of the rider's triangle
+snobo2,D_800E1930,saucer_first_row_corners,the corners from which the first row of the rider's piece takes its height
+snobo2,D_800E1944,saucer_is_game_running,cleared when the game ends
+snobo2,D_800E1948,saucer_was_race_finished,whether the race was ridden to its end
+snobo2,D_800E194C,saucer_step,the routine of the present step
+snobo2,D_800E1950,saucer_buffer,which of the two pictures is made
+snobo2,D_80103954,saucer_step_state,"the time of the present step, and whether the ride is a record"
+snobo2,D_8010395C,saucer_end_menu,the line that is chosen in the menu at the end
+snobo2,D_80103960,saucer_record_sign_time,frames of the sign for a new record
+snobo2,D_80103964,saucer_time_rank,the time's place among the five best ones
+snobo2,D_80103968,saucer_result_picture,the picture that tells how good the ride was
+snobo2,D_8010396C,saucer_kept_buttons,"the buttons, put away while the rider is drawn"
+snobo2,D_80103974,saucer_intro_rider_spot,the rider's place on the piece before the race
+snobo2,D_8010397C,saucer_race_time_before,the time one frame ago
+snobo2,D_80103980,saucer_pause_menu,which of its menus the pause shows
+snobo2,D_80103984,saucer_is_slope_flat,whether the slope is drawn flat against the clock
+snobo2,D_80103994,saucer_drawn_pieces,the pieces drawn in this frame
+snobo2,D_80103D04,saucer_camera,the camera's turns and what it looks at
+snobo2,D_80103D14,saucer_pose_offset_from,the offset of the pose that is left
+snobo2,D_80103D1C,saucer_pose_offset_to,the offset of the pose that is gone to
+snobo2,D_80103D24,saucer_pose_from,the pose that is left
+snobo2,D_80103DA4,saucer_pose_to,the pose that is gone to
+snobo2,D_80103E24,saucer_pose_easing,the kind of movement in use
+snobo2,D_80103E28,saucer_pose_frames,frames from pose to pose
+snobo2,D_80103E2C,saucer_board_sound,the board's sound
+snobo2,D_80103E30,saucer_board_volume,how loud the board is
+snobo2,D_80103E3C,saucer_script_loop_depth,how many loops are open
+snobo2,D_80103E40,saucer_script_row,the present row
+snobo2,D_80103E44,saucer_script_waits,which of four things the script waits for
+snobo2,D_80103E48,saucer_script_events,which of the four things happened
+snobo2,D_80103E4C,saucer_script_event_rows,the row to go to for each thing
+snobo2,D_80103E50,saucer_script_choice,the choice the step makes for the script
+snobo2,D_80103E54,saucer_script_signal,a count from the script for the step
+snobo2,D_80103E5C,saucer_rider_model,what is needed of the present rider
+snobo2,D_8010537C,saucer_frame,the number of the frame
+snobo2,D_80105380,saucer_order_table,the ordering table in use
+snobo2,D_80105384,saucer_slope_thing_count,how many things stand on the slope
+snobo2,D_80105388,saucer_has_boost,whether the slope drives the rider twice as much
+snobo2,D_8010538C,saucer_packet,the next free packet
+snobo2,D_80105390,saucer_points,"the points for mistakes, time and balloons, and all together"
+snobo2,D_80105398,saucer_is_race_timed,whether the clock runs
+snobo2,D_801053A0,saucer_buttons_held,the buttons that are held
+snobo2,D_801053A4,saucer_is_race_against_clock,whether it is a race against the clock
+snobo2,D_801053B0,saucer_buttons_pressed,the buttons that are new
+snobo2,D_801053B4,saucer_path_angle,the way the course goes at the rider
+snobo2,D_801053B8,saucer_slope_things,the things that stand on the slope in this frame
+snobo2,D_801069B8,saucer_rider_number,"0 is Cloud, 1 Tifa, 2 Cid"
+snobo2,D_801069BC,saucer_balloon_points_taken,"the balloons taken so far, as points"
+snobo2,D_801069C0,saucer_best_times,the best time of each course
+snobo2,D_801069CC,saucer_piece_in_part,the number of the rider's piece in its part
+snobo2,D_801069D0,saucer_face_number,the triangle the rider is on
+snobo2,D_801069D4,saucer_mistake_count,the rider's mistakes
+snobo2,D_801069F8,saucer_spray_wait,frames until the next spray of snow
+snobo2,D_801069FC,saucer_view,the camera's matrix
+snobo2,D_80106A28,saucer_course_number,"the course, 1 to 3; 0 until the way has parted"
+snobo2,D_80106A2C,saucer_piece_angle,the angle of the rider's piece
+snobo2,D_80106A30,saucer_piece_in_course,the number of the rider's piece in the course
+snobo2,D_80106A54,saucer_pose_offset,the offset of the present pose
+snobo2,D_80106A5C,saucer_is_race_paused,whether the race is paused
+snobo2,D_80106A60,saucer_piece_origin,the place everything is measured from
+snobo2,D_80106A70,saucer_kept_stack,the stack pointer while the fast RAM is the stack
+snobo2,D_80106A74,saucer_pose,the rider's present pose
+snobo2,D_80106AF4,saucer_best_points,the best points of each course
+snobo2,D_80106AF8,saucer_course_part,the part the rider is on
+snobo2,D_80106AFC,saucer_race_time,"the time of the race, a digit in four bits"
+snobo2,D_80106B04,saucer_course_part_number,the number of the part the rider is on
+snobo2,D_80106B08,saucer_ranked_times,the five best times of each course
+snobo2,D_80106B44,saucer_rider_in_piece,the rider's place within his piece
+snobo2,D_80106B4C,saucer_ground_kind,the kind of ground under the rider
+snobo2,D_80106B50,saucer_is_race_moving,whether the race goes on in this frame
+snobo2,D_80106B54,saucer_kept_rider_place,the rider's place before he moved
+snobo2,D_80106B6C,saucer_shown_speed,"the speed on the screen, a digit in four bits"

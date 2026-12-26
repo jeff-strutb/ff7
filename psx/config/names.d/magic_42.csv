@@ -1,0 +1,163 @@
+segment,token,name,meaning
+m_timedmg,func_801B0020,ProjectTimeDamageCentre,finds the target's middle on the screen
+m_timedmg,func_801B0124,DrawTimeDamageDisc,draws the bulging copy of the screen
+m_timedmg,func_801B06E0,ShapeTimeDamageDisc,"moves the disc's corners for a bulge, a turn and a wave"
+m_timedmg,func_801B095C,BuildTimeDamageDisc,gets the packets of the disc ready
+m_timedmg,func_801B0DD0,RunTimeDamageDisc,lets the disc bulge and wave and go flat again
+m_timedmg,func_801B0F74,DrawTimeDamageLightRing,draws the ring of lights that are the clock's hours
+m_timedmg,func_801B128C,DrawTimeDamageClockHands,draws and turns the two hands of the clock
+m_timedmg,func_801B1504,RunTimeDamage,the timetable of the attack
+m_timedmg,func_801B1688,FollowTimeDamageTarget,changes the packet buffer and keeps the target's place on the screen
+m_timedmg,func_801B171C,StartTimeDamageOnTarget,starts the attack
+m_timedmg,D_801B1834,time_damage_textures,the pictures for the texture memory
+m_timedmg,D_801B3160,time_damage_disc_width,width of the disc
+m_timedmg,D_801B3164,time_damage_disc_radius,radius of the disc
+m_timedmg,D_801B3168,time_damage_disc_matrix,the matrix the disc is projected with
+m_timedmg,D_801B3188,time_damage_light_request,how a ball of light is drawn
+m_timedmg,D_801B319C,time_damage_light_matrix,turn and size of a ball of light
+m_timedmg,D_801B31BC,time_damage_hand_request,how a hand of the clock is drawn
+m_timedmg,D_801B31C8,time_damage_long_hand_scale,size of the long hand
+m_timedmg,D_801B31D8,time_damage_hour_hand_scale,size of the hour hand
+m_timedmg,D_801B31E8,time_damage_tiles,the four cornered tiles of the disc with their packets
+m_timedmg,D_801B91E8,time_damage_points,the disc's corners from its middle
+m_timedmg,D_801B9628,time_damage_bulge_shares,the share of the bulge each corner of the disc gets
+m_timedmg,D_801B9A68,time_damage_centre,the middle of the disc on the screen
+m_timedmg,D_801B9A6C,time_damage_triangles,the black triangles at the disc's edge
+m_timedmg,D_801B9CEC,time_damage_picture_moves,the packets that copy the screen
+m_timedmg,D_801B9D1C,time_damage_packets,two buffers for drawing commands
+m_timedmg,D_801D9D1C,time_damage_packet,where the next drawing command goes
+m_timedmg,D_801D9D20,time_damage_targets,the targets as bits
+m_titan,func_801B0068,DrawTitanMesh,draws a mesh without a fade
+m_titan,func_801B0830,DrawTitanGroundPieces,draws the broken ground as loose pieces
+m_titan,func_801B0E64,DrawTitanSlabPieces,draws the burst slab as loose pieces
+m_titan,func_801B2BE8,ShakeTitanCameraTask,shakes the camera for a time
+m_titan,func_801B2CE0,ShakeTitanCamera,starts to shake the camera
+m_titan,func_801B2D88,CopyTitanGroundTextures,draws the stage's ground from above and copies the picture
+m_titan,func_801B3014,ShowTitanGroundCopy,puts the copied picture of the ground on the screen; nothing calls it
+m_titan,func_801B30F8,DrawTitanDustTask,draws one cloud of dust and moves it
+m_titan,func_801B31B8,RaiseTitanDust,starts clouds of dust round the broken ground
+m_titan,func_801B3358,BreakTitanGroundTask,"bulges the ground, then lets its pieces fly"
+m_titan,func_801B37B0,DrawTitanSmokeTask,draws one jet of smoke and moves it
+m_titan,func_801B391C,BlowTitanSmokeTask,starts jets of smoke along the edge of the pit
+m_titan,func_801B3C2C,DrawTitanClodTask,draws one clod of earth and moves it
+m_titan,func_801B3E80,TiltTitanTargets,puts the targets on the tilted slab
+m_titan,func_801B40A0,RaiseTitanSlabDustTask,starts dust along the slab while it is lifted
+m_titan,func_801B4244,LiftTitanSlabTask,"lifts the slab with the targets, throws it over and lets it burst"
+m_titan,func_801B4910,LeadTitanSummon,the timetable of the summon
+m_titan,func_801B4CC4,PrepareTitanGroundPieces,works out how the ground's pieces will fly
+m_titan,func_801B4F68,PrepareTitanSlabPieces,works out how the slab's pieces will fly
+m_titan,func_801B5190,StageTitanSummon,sets the scene of the summon up and starts it
+m_titan,D_801B5468,titan_textures,the pictures for the texture memory
+m_titan,D_801BD4A8,titan_ground_mesh,the mesh of the ground Titan breaks
+m_titan,D_801BD4AC,titan_ground_corners,its corners
+m_titan,D_801BE294,titan_bulge_corners,the ground's corners at the full bulge
+m_titan,D_801BF654,titan_slab_mesh,the mesh of the slab that is lifted
+m_titan,D_801BF658,titan_slab_corners,its corners
+m_titan,D_801C06A8,titan_pit_mesh,the mesh of the pit below the slab
+m_titan,D_801C06AC,titan_pit_corners,its corners
+m_titan,D_801C0A28,titan_dust_animation,the frames of the dust
+m_titan,D_801C0AF0,titan_smoke_animation,the frames of the smoke
+m_titan,D_801D35B4,titan_scene_turn,the turn of the whole scene
+m_titan,D_801D35BC,titan_piece_scale,the size of the ground's pieces
+m_titan,D_801D35CC,titan_camera_script_a,the first of the two camera scripts
+m_titan,D_801D36D8,titan_camera_script_b,the second of the two camera scripts
+m_titan,D_801D3800,titan_shake_task,the task that shakes the camera
+m_titan,D_801D3804,titan_stage_request,how the stage's mesh is drawn
+m_titan,D_801D3814,titan_view_matrix_a,"looks straight down on the ground, for one side"
+m_titan,D_801D3834,titan_view_matrix_b,"looks straight down on the ground, for the other side"
+m_titan,D_801D3854,titan_brightening_quad,the packet that adds the copied picture to itself
+m_titan,D_801D387C,titan_clearing_tile,the packet that clears the copied picture first
+m_titan,D_801D3894,titan_dust_request,how a cloud of dust is drawn
+m_titan,D_801D38A0,titan_ground_request,how the breaking ground is drawn
+m_titan,D_801D38B0,titan_hollow_request,how the hollow under the ground is drawn
+m_titan,D_801D38C0,titan_ground_matrix,the place of the breaking ground in the scene
+m_titan,D_801D38E0,titan_smoke_request,how a jet of smoke is drawn
+m_titan,D_801D38EC,titan_smoke_tilt,the angle that raises a jet of smoke
+m_titan,D_801D38F4,titan_pit_angles,the turn of the pit's corners for the smoke
+m_titan,D_801D38FC,titan_pit_scale,the size of the pit's corners for the smoke
+m_titan,D_801D390C,titan_clod_request,how a clod of earth is drawn
+m_titan,D_801D391C,titan_slab_dust_matrix,"the place of the slab in the scene, for its dust"
+m_titan,D_801D393C,titan_slab_request,how the slab is drawn
+m_titan,D_801D394C,titan_pit_request,how the pit is drawn
+m_titan,D_801D395C,titan_slab_angles,how far the slab is tilted
+m_titan,D_801D3964,titan_pit_matrix,the place of the pit in the scene
+m_titan,D_801D3984,titan_copy_area,the part of the picture memory that is copied
+m_titan,D_801D398C,titan_view_a,the first of the two views of the ground
+m_titan,D_801D3994,titan_view_b,the second of the two views of the ground
+m_titan,D_801D399C,titan_black_pixels,"two black pixels, half clear"
+m_titan,D_801D39A0,titan_black_area,where they go in the picture memory
+m_titan,D_801D3A08,titan_copy_drawing,the drawing settings while the ground is copied
+m_titan,D_801D3A48,titan_area_packet,the packet that sets the drawing area
+m_titan,D_801D3A54,titan_offset_packet,the packet that sets the drawing offset
+m_titan,D_801D3A60,titan_copy_offset,the drawing offset
+m_titan,D_801D3A64,titan_flat_corners,the ground's corners before it bulges
+m_titan,D_801D3D8C,titan_scene_matrix,the place and turn of the scene
+m_titan,D_801D3DAC,titan_targets,the targets as bits
+m_titan,D_801D3DB0,titan_lifted,the actors that stand on the slab as bits
+m_titan,D_801D3DB4,titan_actor_places,where the enemies stood before
+m_titan,D_801D3E18,titan_ground_pieces,the loose pieces of the ground
+m_titan,D_801D5624,titan_slab_pieces,the loose pieces of the slab
+m_toboe,func_801B008C,DrawWarCryRipple,draws one ripple that flies off the target
+m_toboe,func_801B0484,RunWarCry,the timetable of the attack on one target
+m_toboe,func_801B0820,StartWarCryOnTargets,starts the attack
+m_toboe,D_801B089C,war_cry_textures,the pictures for the texture memory
+m_toboe,D_801B1564,war_cry_ripple_request,how a ripple is drawn
+m_toboe,D_801C95B0,war_cry_packet,where the next drawing command goes
+m_todo,func_801B0074,DrawToadPuffs,draws the four puffs of one frame's making
+m_todo,func_801B0190,RunToad,makes the puffs round a target and shows it as hit
+m_todo,func_801B03F4,StartToadOnTarget,starts the spell on one target
+m_todo,D_801B6988,toad_puff_request,how a puff is drawn
+m_todo,D_801CE994,toad_packet,where the next drawing command goes
+m_todo,D_801CE99C,toad_next_puff,the number of the puff that is made next
+m_todo,D_801CE9A0,toad_puffs,places and sizes of all puffs
+m_tornado,func_801B0020,NewTornadoDot,finds a free entry for a dot
+m_tornado,func_801B0098,DrawTornadoDot,moves one dot and draws it with its trail
+m_tornado,func_801B03AC,DrawTornadoStreak,moves one streak and draws it as a band
+m_tornado,func_801B07E0,NewTornadoStreak,finds a free entry for a streak
+m_tornado,func_801B0858,RunTornadoDots,runs all the dots
+m_tornado,func_801B0924,RunTornadoStreaks,runs all the streaks
+m_tornado,func_801B0A1C,DrawTornadoFunnel,draws the funnel
+m_tornado,func_801B0C8C,RunTornado,the timetable of the spell on one target
+m_tornado,func_801B0F60,StartTornadoOnTarget,starts the spell on one target
+m_tornado,func_801B1070,TornadoPacketBufferTask,"changes the packet buffer, and brings the light back at the end"
+m_tornado,func_801B10F4,StartTornadoTasks,starts the spell
+m_tornado,D_801B1164,tornado_textures,the pictures for the texture memory
+m_tornado,D_801C11C4,tornado_funnel_model,the first model of the funnel
+m_tornado,D_801C1E98,tornado_second_funnel_model,the second model of the funnel
+m_tornado,D_801C2EEC,tornado_streak_frames,counts the frames of the streaks
+m_tornado,D_801C2EF0,tornado_dot_request,how a dot is drawn
+m_tornado,D_801C2F00,tornado_funnel_request,how the funnel is drawn
+m_tornado,D_801C2F10,tornado_funnel_turn,the turn of the funnel
+m_tornado,D_801C2F18,tornado_dots_task,the task that runs the dots
+m_tornado,D_801C2F1C,tornado_streaks_task,the task that runs the streaks
+m_tornado,D_801C2F20,tornado_funnel_task,the task that draws the funnel
+m_tornado,D_801C2F28,tornado_centre,the middle of the tornado on the ground
+m_tornado,D_801C2F30,tornado_brightness,"how bright dots and streaks are, 0x1000 for all"
+m_tornado,D_801C2F34,tornado_dots,the dots
+m_tornado,D_801C4CE4,tornado_streaks,the streaks
+m_tornado,D_801C6A94,tornado_packets,two buffers for drawing commands
+m_tornado,D_801E6A94,tornado_packet,where the next drawing command goes
+m_toybox,func_801B0054,StartToyBoxHammerAction,starts Toy Box with the hammer
+m_toybox,func_801B04EC,DrawToyBoxHammerTask,draws and swings the hammer and shows the hits
+m_toybox,func_801B075C,DropToyBoxModelTask,drops one thing on the targets and shows the hits
+m_toybox,func_801B0A40,DrawToyBoxDropPuffTask,draws one puff of dust of a fallen thing
+m_toybox,func_801B0B1C,StartToyBoxHammerPuffsTask,throws up the hammer's dust
+m_toybox,func_801B0D30,StartToyBoxDropPuffsTask,throws up the dust of a fallen thing
+m_toybox,func_801B0F40,SetUpToyBoxHammerTask,sets the hammer up
+m_toybox,func_801B111C,SetUpToyBoxQuestionTask,sets the question mark up
+m_toybox,func_801B1278,SetUpToyBoxFatChocoboTask,sets the fat chocobo up
+m_toybox,func_801B13D4,SetUpToyBoxHellHouseTask,sets the Hell House up
+m_toybox,func_801B1530,StartToyBox,starts Toy Box with one of its four things
+m_toybox,D_801B1638,toy_box_textures,the pictures for the texture memory
+m_toybox,D_801BAA54,toy_box_hammer_model,the model of the hammer
+m_toybox,D_801BBDB8,toy_box_question_model,the model of the question mark
+m_toybox,D_801BCA6C,toy_box_chocobo_model,the model of the fat chocobo
+m_toybox,D_801C00E0,toy_box_house_model,the model of the Hell House
+m_toybox,D_801C1A04,toy_box_hammer_axis,the way the hammer looks before it is turned
+m_toybox,D_801C1A24,toy_box_drop_puff_request,how a puff of a fallen thing is drawn
+m_toybox,D_801D9A30,toy_box_packet,where the next drawing command goes
+m_toybox,D_801D9A34,toy_box_buffer_task,the task that changes the buffer for drawing commands
+m_toybox,D_801D9A38,toy_box_targets,the targets as bits
+m_toybox,D_801D9A3C,toy_box_attacker,who uses Toy Box
+m_toybox,D_801D9A40,toy_box_attacker_place,the middle of the attacker
+m_toybox,D_801D9A48,toy_box_falling_model,the model that falls

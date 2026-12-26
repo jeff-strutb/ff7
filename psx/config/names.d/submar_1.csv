@@ -1,0 +1,158 @@
+segment,token,name,meaning
+submar,func_800A00BC,SubmarineRunStage,plays one stage of the submarine game from its loading to its end
+submar,func_800A10E0,SubViewChangeStart,starts the turn of the view that ends a stage
+submar,func_800A11C4,SubOrderTableTrim,takes the empty ends off the order table
+submar,func_800A12EC,SubSoundsLoad,loads the sound files and starts the sounds that run all through the game
+submar,func_800A1444,SubPictureLoad,puts a picture file into video memory and notes where its parts went
+submar,func_800A162C,SubPanelPicturesLoad,loads the two pictures of the panel
+submar,func_800A16BC,SubStageLoad,loads a stage and brings its values into the form the game uses
+submar,func_800A1814,SubDisplayInit,sets the two picture buffers and the geometry processor up
+submar,func_800A1AD8,SubPadsRead,reads both pads and finds which buttons were pressed
+submar,func_800A1BE8,UpdateSubCamera,works out the camera's matrix from the player's place and view
+submar,func_800A1DA0,SubCameraTurnMatrix,"makes the matrix of three turns, one after the other"
+submar,func_800A1F9C,SeaGroundDraw,draws the ground of the sea around the player
+submar,func_800A2E7C,LoadSeaHeights,sets the heights of the cells from the map of a stage
+submar,func_800A2FB8,ScatterSubMines,"puts mines into cells chosen by chance, away from the player"
+submar,func_800A3188,UpdateSeaCells,moves the height of each cell toward the wanted one
+submar,func_800A32C8,AimEnemySubs,works out the angles at which each enemy heads for its next point
+submar,func_800A3534,SubSlopeAngle,gives the angle of a slope
+submar,func_800A35F4,SubDirectionNormalise,makes a direction 4096 long and returns its length before
+submar,func_800A36F4,UpdateEnemySubs,"moves the enemies and lets them sink, notice the player and shoot"
+submar,func_800A435C,LockEnemySub,locks on to the nearest enemy that is noticed and lies ahead
+submar,func_800A44A4,DrawEnemySubs,draws the enemies that can be seen
+submar,func_800A4624,DrawEnemyDepthLines,draws a line from the ground up to each enemy
+submar,func_800A4914,DrawEnemyFrames,draws a square around each enemy that was noticed
+submar,func_800A4B50,LoadEnemyRoutes,makes the points of the enemies' routes ready
+submar,func_800A4BBC,PlaceEnemySubs,puts the enemies at their first places and counts them
+submar,func_800A4D90,SubPanelInit,ties the packets of the panel together and gives each its palette
+submar,func_800A6158,SubScoreShow,works out the score and writes it into the result's packets
+submar,func_800A6384,SubTargetsShow,writes the number of enemies sunk into the result's packets
+submar,func_800A63E4,SubQuitAnswerShow,shows which answer to the question whether to quit is chosen
+submar,func_800A6420,SubPanelPartShow,shows a part of the panel or takes it away
+submar,func_800A64C0,SubMessageShow,"shows one of the messages in the middle of the picture, or none"
+submar,func_800A6548,SubSecondMessageShow,"shows a second message beside the first, or none"
+submar,func_800A65D0,SubWarningsShow,shows the warnings that hold and sets how loud the warning sound is
+submar,func_800A6778,SubPanelUpdate,brings the panel up to the state of the player's submarine
+submar,D_800AD330,sub_first_sound_file,sector and size of the first sound file
+submar,D_800AD338,sub_second_sound_file,sector and size of the second sound file
+submar,D_800AD340,sub_message_picture_file,sector and size of the picture file whose place in video memory goes to sub_message_picture
+submar,D_800AD348,sub_panel_picture_file,sector and size of the picture file of the panel
+submar,D_800AD350,sub_stage_files,sector and size of each stage
+submar,D_800AD380,sub_stage_number,number of the stage; 0 is the one of the story
+submar,D_800AD382,sub_stage_won,1 when the stage was won
+submar,D_800AD384,sub_outcome,"0 while the stage is played, 1 won, other numbers for the ways to lose"
+submar,D_800AD388,sub_state_flags,"bits for the pause, the end, the question whether to quit and its answer"
+submar,D_800AD38C,sub_clock,the clock of the stage
+submar,D_800AD3B4,sub_time_bonus,the time that was left when the stage was won
+submar,D_800AD3B8,sub_draw_buffer,which of the two picture buffers is drawn into
+submar,D_800AD3BA,sub_order_last,last entry of the order table that is not empty
+submar,D_800AD3BC,sub_order_first,"first entry of the order table that is not empty, or 0"
+submar,D_800AD3C0,sub_screen_centre_x,centre of each picture buffer from left to right
+submar,D_800AD3C4,sub_screen_centre_y,centre of each picture buffer from top to bottom
+submar,D_800AD3C8,sub_shake_now,how far this picture is moved by the shake
+submar,D_800AD3EC,sub_identity_matrix,matrix without a turn or a shift
+submar,D_800AD40C,sub_view_length,distance the picture is projected at
+submar,D_800AD410,sub_left_axis,"vector to the left, used to turn towards a point"
+submar,D_800AD420,sub_up_axis,vector upwards
+submar,D_800AD430,sub_back_axis,"vector to the back, used to turn towards a point"
+submar,D_800AD440,sub_repeat_timers,frames until each group of held buttons counts as pressed again
+submar,D_800AD44C,sub_repeat_buttons,the groups of buttons that repeat
+submar,D_800AD458,sub_buttons,buttons held on the first pad
+submar,D_800AD45A,sub_buttons_before,buttons held on the first pad in the frame before
+submar,D_800AD45C,sub_buttons_pressed,buttons just pressed on the first pad
+submar,D_800AD45E,sub_buttons_repeated,buttons just pressed on the first pad or repeated
+submar,D_800AD460,sub_buttons_two,buttons held on the second pad
+submar,D_800AD462,sub_buttons_two_before,buttons held on the second pad in the frame before
+submar,D_800AD464,sub_buttons_two_pressed,buttons just pressed on the second pad
+submar,D_800AD466,sub_buttons_two_repeated,repeated buttons of the second pad; always 0
+submar,D_800AD468,sea_first_column,"first column of the ground that is drawn, counted from the point ahead of the player"
+submar,D_800AD46A,sea_last_column,"last column of the ground that is drawn, counted from the same point"
+submar,D_800AD46C,sea_first_row,"first row of the ground that is drawn, counted from the same point"
+submar,D_800AD46E,sea_last_row,"last row of the ground that is drawn, counted from the same point"
+submar,D_800AD470,sub_light,the light the player's submarine throws on the ground
+submar,D_800AD48C,sub_root_table,roots of the numbers from 64 up
+submar,D_800AD60C,sub_inverse_root_table,inverse roots of the numbers from 64 up
+submar,D_800AD78C,sub_light_shares,how strong the light is by the angle to its direction
+submar,D_800AD890,sea_ground_colours,colours of the ground by its depth
+submar,D_800AD8D4,enemy_ahead_limit,how nearly an enemy must lie straight ahead to count as in front of the player
+submar,D_800AD8D8,enemy_sight_limit,how nearly an enemy must head for the player to see the player
+submar,D_800AD8DC,enemy_sub_total,number of enemies in the stage
+submar,D_800AD8E0,enemy_subs_sunk,number of enemies that lie on the ground
+submar,D_800AD8E4,enemy_subs_sinking,number of enemies that are going down
+submar,D_800AD8E8,enemy_hull_total,"strength of all enemies together at the start, for the score"
+submar,D_800AD8F0,enemies_may_shoot,set while the enemies may shoot
+submar,D_800AD8F4,enemy_frame_sizes,half the side of an enemy's frame by its distance
+submar,D_800AD904,sub_panel_picture,where the picture of the panel lies in video memory
+submar,D_800AD91C,sub_message_picture,where the other picture of the panel lies in video memory
+submar,D_800AD934,tube_load_time,frames it takes to load a torpedo tube
+submar,D_800AD93C,sub_warning_volume,how loud the warning sound is
+submar,D_800AD944,panel_sonar_step,how far the small picture of the sonar has run
+submar,D_800AD948,panel_strip_step,how far the strip in the right window has run
+submar,D_800AD94C,panel_strip_picture,which picture runs through the right window
+submar,D_800AD950,panel_run_one,frames of the first small picture that runs by itself
+submar,D_800AD954,panel_run_two,frames of the second small picture that runs by itself
+submar,D_800AD958,panel_run_three,frames of the third small picture that runs by itself
+submar,D_800AD964,sub_shake_step,how much a hit shakes the picture
+submar,D_800AD968,sub_shake_change,what is added to the strength of the shaking with each frame
+submar,D_800AD974,sub_shake,"strength of the shaking of the picture, which dies down"
+submar,D_800AD978,sub_shake_x,how far the shake moves the picture from left to right
+submar,D_800AD97A,sub_shake_y,how far the shake moves the picture up or down
+submar,D_800AD97C,panel_warning_lamps,packets of the four warnings
+submar,D_800AD9FC,panel_depth_scale,packets of the first gauge's picture and numbers
+submar,D_800ADAB4,panel_speed_scale,packets of the second gauge's picture and numbers
+submar,D_800ADB6C,panel_pitch_gauge,packets of the gauge for the pitch
+submar,D_800ADBBC,panel_depth_needle,packets of the depth's needle and number
+submar,D_800ADC20,panel_speed_needle,packets of the speed's needle and number
+submar,D_800ADC84,panel_compass,packets of the strip of the compass
+submar,D_800ADCC0,panel_hull_bar,packets of the bar of the hull
+submar,D_800ADD10,panel_strip_places,where the pictures of the right window lie
+submar,D_800ADD1C,panel_right_window,packets of the window with the running strip
+submar,D_800ADD8C,panel_left_window,packets of the window with the picture of the sonar
+submar,D_800ADDFC,panel_picture_one,packets of the first small picture that runs by itself
+submar,D_800ADE24,panel_picture_two,packets of the second small picture that runs by itself
+submar,D_800ADE4C,panel_picture_three,packets of the third small picture that runs by itself
+submar,D_800ADE74,panel_tubes,packets of the four torpedo tubes and their lights
+submar,D_800ADF14,panel_pause_picture,packet of the picture shown during the pause
+submar,D_800ADF28,panel_message_mode,drawing mode of the messages
+submar,D_800ADF34,sub_fade_tile,packets that fade the picture at the end of a stage
+submar,D_800ADF50,message_mission_complete,packets of the message for a stage that was won
+submar,D_800AE07C,message_mission_incomplete,packets of the message for a stage that was lost
+submar,D_800AE1D0,message_time_limit,packets of the message that the time is over
+submar,D_800AE284,panel_time_left,packets of the time that is left
+submar,D_800AE2FC,message_pause,packets of the word for the pause
+submar,D_800AE360,message_quit,packets of the question whether to quit and its two answers
+submar,D_800AE400,message_targets,packets of the number of enemies sunk
+submar,D_800AE4DC,message_score,packets of the score
+submar,D_800AE5A4,panel_parts,first and last packet of each part of the panel
+submar,D_800AE644,panel_messages,first and last packet of each message
+submar,D_800AE8D0,player_sub,the player's submarine
+submar,D_800AE9FC,torpedoes_missed,number of the player's torpedoes that have missed
+submar,D_800AEA08,torpedo_trail_time,frames between two points of a trail
+submar,D_800AEA0C,sonar_ring_active,set while the ring of the sonar grows
+submar,D_800AEA10,sonar_range,distance the ring of the sonar reaches
+submar,D_800AEA14,sonar_ring_width,width of the ring of the sonar
+submar,D_800AEA1C,sonar_ring_radius,distance the ring of the sonar has reached
+submar,D_800AEA90,sub_model_place,place the next model is drawn at
+submar,D_800AEA98,sub_model_turn,angles of the next model
+submar,D_800AEAA0,sub_models,the models of the submarines
+submar,D_800B08EC,enemy_subs,the twelve enemy submarines
+submar,D_800B0E5C,sea_map,the map of the stage; it lies right behind the enemies
+submar,D_800B1E5C,sub_stage,the values of the stage
+submar,D_800B265C,enemy_route_points,points of the enemies' routes in this stage
+submar,D_800B365C,sub_first_sound_data,the first sound file
+submar,D_800B565C,sub_second_sound_data,the second sound file
+submar,D_800B5E5C,sub_draw_envs,drawing environment of each picture buffer
+submar,D_800B5F14,sub_display_envs,display environment of each picture buffer
+submar,D_800B5F3C,sub_up_direction,"vector upwards, used to turn towards a point"
+submar,D_800B5F4C,sea_cells,the 64 by 64 cells of the sea
+submar,D_800F5F4C,sub_camera_matrix,matrix of the camera
+submar,D_800F5F6C,torpedoes,"32 places for torpedoes, the first half for the player"
+submar,D_8013660C,enemy_model_packets,packets of the enemies' models for each picture buffer
+submar,D_8015730C,sea_ground_packets,packets of the ground for each picture buffer
+submar,D_801B730C,sub_order_tables,order table of each picture buffer
+submar,D_801BA30C,sub_view_change,the turn of the view when a stage is over
+submar,D_801BA348,player_model_packets,packets of the player's model for each picture buffer
+submar,D_801BCF08,panel_order_table,order table of the panel's parts
+submar,D_801BCF58,warning_order_table,order table of the warnings
+submar,D_801C2880,enemy_line_packets,packets of the enemies' depth lines for each picture buffer
+submar,D_801C5700,enemy_frame_packets,packets of the enemies' frames for each picture buffer

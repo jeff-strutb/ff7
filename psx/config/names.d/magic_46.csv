@@ -1,0 +1,184 @@
+segment,token,name,meaning
+m_vahamut2,func_801B0E54,DrawNeoBahamutBlockPieces,draws a mesh whose faces each have a matrix of their own
+m_vahamut2,func_801B2AAC,CutNeoBahamutBlock,makes every face of the piece of ground ready to fly away
+m_vahamut2,func_801B2E54,MoveNeoBahamutBlockPieces,moves the faces of the piece of ground one frame further and works out their matrices
+m_vahamut2,func_801B3028,RunNeoBahamutGroundBlock,draws the piece of ground from the frame it is torn out until its last faces are gone
+m_vahamut2,func_801B33C0,RunNeoBahamutLightning,draws one flash of lightning at the edge of the piece of ground
+m_vahamut2,func_801B34C8,PickNeoBahamutEdgePlace,finds a random place on the edge of the piece of ground
+m_vahamut2,func_801B3600,StartNeoBahamutLightning,lets lightning flash round the edge of the piece of ground for 45 frames
+m_vahamut2,func_801B3754,RunNeoBahamutDust,draws one cloud of dust at the edge of the piece of ground
+m_vahamut2,func_801B3804,StartNeoBahamutDust,throws up dust round the edge of the piece of ground for four frames
+m_vahamut2,func_801B3904,RunNeoBahamutCrumblingStone,draws one stone that falls from the piece of ground
+m_vahamut2,func_801B3B84,StartNeoBahamutCrumblingStones,lets stones crumble from the piece of ground while it rises
+m_vahamut2,func_801B3E50,RunNeoBahamutFirstClouds,draws the clouds that hang still in the sky before they part
+m_vahamut2,func_801B3F90,RunNeoBahamutPartingClouds,draws the clouds that part
+m_vahamut2,func_801B4570,RunNeoBahamutSkyMask,draws the dark cover in front of the camera that leaves only the opening between the clouds free
+m_vahamut2,func_801B4708,RunNeoBahamutLightLine,draws one line of light between the clouds
+m_vahamut2,func_801B48E8,StartNeoBahamutLightLines,lets lines of light come through between the clouds for 30 frames
+m_vahamut2,func_801B4AE4,RunNeoBahamutCloudSea,"draws the sea of clouds, and the sun over it, for 260 frames"
+m_vahamut2,func_801B4DD4,RunNeoBahamutSky,draws the sky over the sea of clouds for 370 frames
+m_vahamut2,func_801B5238,RunNeoBahamutGatheringLight,draws one light that flies to the summon's mouth
+m_vahamut2,func_801B5390,StartNeoBahamutGatheringLights,lets lights gather at the summon's mouth for 22 frames
+m_vahamut2,func_801B5604,RunNeoBahamutBreathGlow,draws the glow at the summon's mouth
+m_vahamut2,func_801B57F4,RunNeoBahamutBlueRay,draws one blue ray that turns round the glow at the summon's mouth
+m_vahamut2,func_801B5A48,StartNeoBahamutBlueRays,sends out blue rays from the glow at the summon's mouth for 27 frames
+m_vahamut2,func_801B5BD8,RunNeoBahamutBreathRing,draws one ring round the beam
+m_vahamut2,func_801B5D80,RunNeoBahamutBreath,draws the beam from the summon's mouth to the piece of ground
+m_vahamut2,func_801B606C,RunNeoBahamutBlownStone,draws one stone that is pulled to the summon's mouth and blown back
+m_vahamut2,func_801B6334,StartNeoBahamutBlownStones,pulls stones up to the summon's mouth for 40 frames
+m_vahamut2,func_801B66C8,RunNeoBahamutFlash,draws the flash high over the ground after the blast
+m_vahamut2,func_801B6828,SlantNeoBahamutFall,tells how far to the side something is that falls down from the sky
+m_vahamut2,func_801B6868,RunNeoBahamutFallingStone,draws one stone that falls from the sky
+m_vahamut2,func_801B6A2C,StartNeoBahamutFallingStones,lets stones fall from the sky for ten frames
+m_vahamut2,func_801B6C18,RunNeoBahamutTargetRide,moves one target through the summon: up with the piece of ground and down again
+m_vahamut2,func_801B6EF4,RunNeoBahamutYellowRay,draws one yellow ray from the sky
+m_vahamut2,func_801B712C,StartNeoBahamutYellowRays,sends yellow rays down from the sky for 40 frames
+m_vahamut2,func_801B7254,ToggleNeoBahamutTargetShadows,"takes the targets' shadows away; when it is called again, gives them back"
+m_vahamut2,func_801B7340,MoveNeoBahamut,moves the summon through its flight
+m_vahamut2,func_801B7610,RunNeoBahamutSummon,the timetable of the summon: starts every part of it at its frame
+m_vahamut2,func_801B7C4C,SetUpNeoBahamutScene,starts the summon
+m_veget,func_801B0000,StartGysahlGreensEffect,starts the throw of Gysahl Greens
+m_veget,func_801B0030,StartKrakkaGreensEffect,starts the throw of Krakka Greens
+m_veget,func_801B0060,StartTantalGreensEffect,starts the throw of Tantal Greens
+m_veget,func_801B0090,StartPahsanaGreensEffect,starts the throw of Pahsana Greens
+m_veget,func_801B00C0,StartCurielGreensEffect,starts the throw of Curiel Greens
+m_veget,func_801B00F0,StartMimettGreensEffect,starts the throw of Mimett Greens
+m_veget,func_801B0120,StartReaganGreensEffect,starts the throw of Reagan Greens
+m_veget,func_801B0150,StartSylkisGreensEffect,starts the throw of Sylkis Greens
+m_veget,func_801B0180,RunThrownGreens,moves and draws the greens that fly to one target
+m_veget,func_801B06C4,ThrowGreensToTarget,starts the greens on their way to one target
+m_wall,func_801B0020,DrawWall,draws the barrier in front of a target
+m_wall,func_801B0200,DrawWallEcho,draws one echo of the barrier
+m_wall,func_801B03B4,RunWall,the timetable of the spell on one target
+m_wall,func_801B056C,StartWallOnTarget,starts the timetable of the spell on one target
+m_wall,func_801B06D0,StartDarkWallTasks,"starts a barrier of the model's own size, nearly all dark, on the targets"
+m_wall,func_801B074C,StartWallTasks,"starts the spell Wall: a barrier of one and a half times the model's size and half dark, on the targets"
+m_wall,func_801B07C8,StartBrightWallTasks,"starts a bright barrier of twice the model's size on the targets, without a sound"
+m_wep3,func_801B048C,AddEmeraldBeamTailPoint,adds a place to the tail of a shot
+m_wep3,func_801B0510,DrawEmeraldBeamFlash,draws the flash at the eye when the first shot is near
+m_wep3,func_801B067C,DrawEmeraldBeamExplosion,draws one explosion
+m_wep3,func_801B0774,DrawEmeraldBeamShotBall,moves one shot and draws it with its tail
+m_wep3,func_801B096C,DrawEmeraldBeamRing,draws one ring of light that grows out of the eye
+m_wep3,func_801B0B4C,DrawEmeraldBeamLine,draws one line of light that shoots out of the eye
+m_wep3,func_801B0D34,DrawEmeraldBeamBall,draws one of the balls of light that gather at the eye
+m_wep3,func_801B10EC,RunEmeraldBeamShot,"the timetable of one shot: it leaves the eye, and explosions follow where it hits"
+m_wep3,func_801B1514,StartEmeraldBeamLines,starts the lines of light around the eye
+m_wep3,func_801B16EC,RunEmeraldBeam,the timetable of the attack
+m_wep3,func_801B21F8,PrepareEmeraldBeam,starts the timetable of the attack
+m_vahamut2,D_801B7DD4,neo_bahamut_textures,the archive with the summon's textures
+m_vahamut2,D_801CD0F0,ground_block_points_size,bytes of the points of the piece of ground; its faces follow them
+m_vahamut2,D_801CD0F4,ground_block_points,the points of the piece of ground
+m_vahamut2,D_801D8C28,lightning_animation,the pictures of the lightning
+m_vahamut2,D_801D8DD8,dust_animation,the pictures of the dust
+m_vahamut2,D_801D8EA0,stone_models,three models of stones
+m_vahamut2,D_801EEDD0,neo_bahamut_turn,how the summon's own space is turned
+m_vahamut2,D_801EEDD8,neo_bahamut_space,turn and place of the summon's own space
+m_vahamut2,D_801EEDF8,neo_bahamut_mouth,the place of the summon's mouth
+m_vahamut2,D_801EEE68,block_piece_work,"working memory of the flying pieces, in the fast RAM"
+m_vahamut2,D_801EEE6C,first_camera_script,one of the two ways the camera moves
+m_vahamut2,D_801EEFC0,second_camera_script,the other way the camera moves
+m_vahamut2,D_801EF15C,mesh_matrix_work,"the matrix of one face of a mesh, in the fast RAM"
+m_vahamut2,D_801EF160,ground_block_request,how the piece of ground is drawn
+m_vahamut2,D_801EF170,ground_block_matrix,turn and place of the piece of ground
+m_vahamut2,D_801EF190,ground_block_work,"working memory of the piece of ground, in the fast RAM"
+m_vahamut2,D_801EF194,lightning_request,how the lightning is drawn
+m_vahamut2,D_801EF1A0,dust_request,how the dust is drawn
+m_vahamut2,D_801EF1AC,crumbling_stone_request,how a stone that crumbles from the ground is drawn
+m_vahamut2,D_801EF1BC,crumbling_stone_work,"working memory of those stones, in the fast RAM"
+m_vahamut2,D_801EF1C0,crumbling_stone_place,"where such a stone begins, in the fast RAM"
+m_vahamut2,D_801EF1C4,first_clouds_request,how the clouds that hang still are drawn
+m_vahamut2,D_801EF1D4,first_clouds_matrix,turn and place of the clouds that hang still
+m_vahamut2,D_801EF1F4,first_clouds_work,"working memory of those clouds, in the fast RAM"
+m_vahamut2,D_801EF1F8,left_clouds_request,how one half of the parting clouds is drawn
+m_vahamut2,D_801EF208,right_clouds_request,how the other half of the parting clouds is drawn
+m_vahamut2,D_801EF218,cloud_tile_side,which of the two packets of the parting clouds' tile is next
+m_vahamut2,D_801EF21C,cloud_tiles,the tile behind the parting clouds
+m_vahamut2,D_801EF23C,parting_clouds_work,"working memory of the parting clouds, in the fast RAM"
+m_vahamut2,D_801EF240,sky_mask_request,how the dark cover is drawn
+m_vahamut2,D_801EF250,sky_mask_matrix,size and place of the dark cover
+m_vahamut2,D_801EF270,light_line_request,how a line of light is drawn
+m_vahamut2,D_801EF280,neo_bahamut_light_line_work,"working memory of the lines of light, in the fast RAM"
+m_vahamut2,D_801EF284,cloud_sea_request,how the sea of clouds is drawn
+m_vahamut2,D_801EF294,cloud_sea_sun_request,how the sun over the sea of clouds is drawn
+m_vahamut2,D_801EF2A4,cloud_sea_sun_matrix,place of that sun
+m_vahamut2,D_801EF2C4,cloud_sea_work,"working memory of the sea of clouds, in the fast RAM"
+m_vahamut2,D_801EF2C8,horizon_sky_tiles,the plain colour of the sky
+m_vahamut2,D_801EF308,horizon_upper_shades,the shaded area over the horizon
+m_vahamut2,D_801EF350,horizon_lower_shades,the shaded area under the horizon
+m_vahamut2,D_801EF398,horizon_sky_colour,the colour of the sky
+m_vahamut2,D_801EF39C,horizon_light_colour,the colour of the light at the horizon
+m_vahamut2,D_801EF3A0,horizon_side,which of the two packets of the sky is next
+m_vahamut2,D_801EF3A4,horizon_middle,a point on the horizon
+m_vahamut2,D_801EF3AC,horizon_top,a point where the light over the horizon ends
+m_vahamut2,D_801EF3B4,horizon_bottom,a point where the light under the horizon ends
+m_vahamut2,D_801EF3BC,horizon_work,"working memory of the sky, in the fast RAM"
+m_vahamut2,D_801EF3C0,gathering_light_request,how a light that flies to the mouth is drawn
+m_vahamut2,D_801EF3CC,gathering_light_colour,the colour of those lights
+m_vahamut2,D_801EF3D0,neo_bahamut_gathering_light_work,"working memory of those lights, in the fast RAM"
+m_vahamut2,D_801EF3D4,breath_glow_request,how the glow at the mouth is drawn
+m_vahamut2,D_801EF3FC,blue_ray_work,"working memory of the blue rays, in the fast RAM"
+m_vahamut2,D_801EF400,breath_ring_request,how a ring round the beam is drawn
+m_vahamut2,D_801EF410,breath_ring_work,"working memory of the rings, in the fast RAM"
+m_vahamut2,D_801EF414,breath_beam_request,how the beam is drawn
+m_vahamut2,D_801EF424,breath_beam_matrix,size and place of the beam
+m_vahamut2,D_801EF444,breath_beam_work,"the beam's matrix as the camera sees it, in the fast RAM"
+m_vahamut2,D_801EF448,blown_stone_request,how a stone that is blown away is drawn
+m_vahamut2,D_801EF458,blown_stone_work,"working memory of those stones, in the fast RAM"
+m_vahamut2,D_801EF45C,blown_stone_shape,"shape of the stone that is made ready, in the fast RAM"
+m_vahamut2,D_801EF460,blown_stone_way,"the way from such a stone to the mouth, in the fast RAM"
+m_vahamut2,D_801EF464,neo_bahamut_blast_flash_request,how the flash after the blast is drawn
+m_vahamut2,D_801EF474,blast_flash_place,where that flash stands
+m_vahamut2,D_801EF47C,falling_stone_request,how a stone that falls from the sky is drawn
+m_vahamut2,D_801EF48C,falling_stone_work,"working memory of those stones, in the fast RAM"
+m_vahamut2,D_801EF490,target_ride_place,"a target's place on its ride, in the fast RAM"
+m_vahamut2,D_801EF494,yellow_ray_work,"working memory of the yellow rays, in the fast RAM"
+m_vahamut2,D_801EF498,target_shadows_hidden,1 while the targets' shadows are taken away
+m_vahamut2,D_801EF49C,neo_bahamut_flight_place,the summon's place in its own space
+m_vahamut2,D_801EF4A4,neo_bahamut_actor,the summon's record among the actors
+m_vahamut2,D_801EF4A8,neo_bahamut_flight_work,"working memory of the flight, in the fast RAM"
+m_vahamut2,D_801EF568,cloud_order_lists,two drawing lists of the sea of clouds' own
+m_vahamut2,D_801F1768,cloud_sea_matrix,turn and place of the sea of clouds
+m_vahamut2,D_801F1788,blue_ray_angle,the angle of the last blue ray
+m_vahamut2,D_801F1AB0,kept_display_flags,the targets' flags while their shadows are taken away
+m_vahamut2,D_801F1ABC,neo_bahamut_targets,the targets as bits
+m_vahamut2,D_801F1AC0,neo_bahamut_view,the summon's space as the camera sees it
+m_vahamut2,D_801F1AE0,breath_space,turn and place of the beam's own space
+m_vahamut2,D_801F1B14,block_pieces,how each piece of the ground flies
+m_vahamut2,D_801F4A8C,block_piece_matrices,turn and place of each piece of the ground
+m_veget,D_801B6A50,gysahl_greens_model,model of Gysahl Greens
+m_veget,D_801B94D4,krakka_greens_model,model of Krakka Greens
+m_veget,D_801BAF38,tantal_greens_model,model of Tantal Greens
+m_veget,D_801BC99C,pahsana_greens_model,model of Pahsana Greens
+m_veget,D_801BF240,curiel_greens_model,model of Curiel Greens
+m_veget,D_801C06A4,mimett_greens_model,model of Mimett Greens
+m_veget,D_801C2050,reagan_greens_model,model of Reagan Greens
+m_veget,D_801C36AC,sylkis_greens_model,model of Sylkis Greens
+m_veget,D_801C45D0,greens_request,how the thrown greens are drawn
+m_veget,D_801C45E0,greens_shadow_request,how their shadow is drawn
+m_veget,D_801C45F0,greens_shadow_matrix,place of their shadow
+m_veget,D_801C4610,greens_work,working memory of the thrown greens
+m_veget,D_801C4614,greens_way,where the throw begins and ends
+m_veget,D_801C4618,greens_model,the model of the greens that are thrown
+m_veget,D_801E461C,greens_packets,where the next drawing command goes
+m_wall,D_801B16EC,wall_request,how the barrier is drawn
+m_wall,D_801B16FC,wall_echo_request,how an echo of the barrier is drawn
+m_wall,D_801D170C,wall_packets,where the next drawing command goes
+m_wall,D_801D1710,wall_size,"size of the barrier, 0x1000 is 1"
+m_wall,D_801D1714,wall_darkness,"how dark the barrier is at least, 0x1000 is all dark"
+m_wep3,D_801D266C,emerald_flash_model,model of the flash at the eye
+m_wep3,D_801D2C28,emerald_ring_model,model of a ring
+m_wep3,D_801D2FFC,emerald_ball_model,model of a ball of light
+m_wep3,D_801D3660,emerald_ring_axis,the way a ring's model looks
+m_wep3,D_801D3670,emerald_line_axis,the way a line's picture points
+m_wep3,D_801D3680,emerald_explosion_request,how an explosion is drawn
+m_wep3,D_801D368C,emerald_shot_request,how a shot is drawn
+m_wep3,D_801D3698,emerald_line_request,how a line of light is drawn
+m_wep3,D_801EB6B0,emerald_beam_packets,where the next drawing command goes
+m_wep3,D_801EB6B8,emerald_beam_targets,the targets as bits
+m_wep3,D_801EB6BC,emerald_beam_user,the actor who attacks
+m_wep3,D_801EB6C0,emerald_beam_target_center,the middle of the targets
+m_wep3,D_801EB6C8,emerald_beam_eye,the place of the eye; its last number is a little more than the reach of the body
+m_wep3,D_801EB6D0,emerald_ball_center,the place the balls of light lie around
+m_wep3,D_801EB6D8,emerald_beam_direction,the way from the eye to the targets
+m_wep3,D_801EB6E8,emerald_shot_tails,"the last places of each shot, as a ring"
+m_wep3,D_801EB8E8,emerald_shot_places,room for the places of the tails

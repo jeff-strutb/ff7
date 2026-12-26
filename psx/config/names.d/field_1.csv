@@ -1,0 +1,81 @@
+segment,token,name,meaning
+field,func_800A1368,FieldFilesRead,reads the pictures and the file of the field that begins
+field,func_800A1498,NextFieldDrop,drops the pictures that are read ahead
+field,func_800A14D8,NextFieldRead,reads the pictures of the field the nearest exit leads to
+field,func_800A16CC,EnterField,makes the drawing areas and runs field after field until another program is due
+field,func_800A2314,UpdateField,runs one field picture after picture until it asks for something else
+field,func_800A2D5C,FieldPicturesSend,puts the palettes and the two pictures of the background into video memory
+field,func_800A2F78,FieldButtonsRead,reads the buttons for one picture
+field,func_800A3020,BackgroundTilesMake,makes the sprites of all tiles of the background
+field,func_800A364C,BackgroundTilesList,lists the tiles that lie on the screen for drawing
+field,func_800A4094,InterpolateLinear,gives the value between two values after a number of even steps
+field,func_800A4134,InterpolateSmooth,gives the value between two values with a slow start and a slow end
+field,func_800A41CC,ProjectFieldPoint,turns a point of the field into a place on the screen and gives its depth
+field,func_800A424C,UpdateFieldShake,moves the shaking of the screen on by one picture
+field,func_800A4430,StartFieldScroll,begins the scroll a script asked for
+field,func_800A45D4,ViewKeepOnDiagonal,keeps the view on a diagonal of the picture
+field,func_800A47F8,ViewKeepInPicture,keeps the view inside the camera's limits
+field,func_800A48B8,ViewModelPlace,gives the place on the screen of the model the view goes to
+field,func_800A496C,UpdateFieldScroll,moves the view toward the model or the place a script chose
+field,func_800A4BEC,PlaceFieldLayers,works out where the view stands and places the layers by it
+field,func_800A5FB4,PlacePlayerOnWalkmesh,puts the player at the entry point and finds the height there
+field,func_800A635C,PlayerTurnByShoulder,turns the player's directions an eighth while a shoulder button is held
+field,func_800A6418,ModelAnimationStep,moves a model's animation on
+field,func_800A65A4,UpdateFieldModels,moves every model of the field on by one picture
+field,func_800A82A0,FieldExitAsk,asks for the field that an exit leads to
+field,func_800A8304,CheckTalkToModel,finds the model the player faces and speaks to
+main,D_80071A48,layer2_view,the lower right corner of the screen in layers 1 and 2
+main,D_80071A4C,layer3_view,the lower right corner of the screen in layer 3
+main,D_80071A50,layer4_view,the lower right corner of the screen in layer 4
+main,D_80071C0C,playerSlideOff,1 while the player does not slide along walls
+main,D_80071E38,fieldScrollX,place of the view across the field
+main,D_80071E3C,fieldScrollY,place of the view down the field
+main,D_80075CF8,scroll_step,the step a script's scroll is at
+main,D_8009C558,scroll_steps,the number of steps of a script's scroll
+main,D_80075E14,scroll_from_x,where a script's scroll began across
+main,D_80075E1C,scroll_from_y,where a script's scroll began down
+main,D_80075E18,scroll_to_x,where a script's scroll ends across
+main,D_80075E20,scroll_to_y,where a script's scroll ends down
+main,D_8007EB90,screenCentreX,middle of the screen across
+main,D_8007EB94,screenCentreY,middle of the screen down
+main,D_8007EBC8,randomBattlePending,1 when a battle by chance has to start
+main,D_8007EBD0,shown_scene_area,the drawing area of the scene in the picture that is shown
+main,D_8007EBD8,shown_display,how the picture that is shown lies in video memory
+main,D_8007EBD4,big_tile_source,the next tile of layers 3 and 4 in the field file
+main,D_8008357C,model_entries,the entries of the field's model list
+main,D_80095DD0,preloadField,field that is read ahead
+main,D_800965E8,preloadState,how far the reading ahead is: 0 none and 1 begun
+main,D_8009A044,walkmeshSection,walkmesh section of the field file
+main,D_8009A100,scriptScrolls,1 while a script moves the view
+main,D_8009C6D8,encounterStepCount,steps that count for the next battle
+main,D_8009D70B,rainSetting,bit 0x80 is set while it rains
+main,D_8009D848,tile_section,the part of the field file with the background's tiles
+field,D_800DA5B8,field_file_places,sector and size on the disc of the file of each field
+field,D_800DA5C0,field_picture_places,sector and size on the disc of the pictures of each field
+field,D_800DEF80,other_picture_sector,sector of the file read ahead when the exit leaves the fields
+field,D_800DEF84,other_picture_size,size of the file read ahead when the exit leaves the fields
+field,D_800E48E4,player_screen_place,the player's place on the screen before the view is kept inside the picture
+field,D_800E48EC,player_screen_depth,the player's depth on the screen
+field,D_800E4D90,palette_block,where the palettes of the background lie and go
+field,D_800E4DA4,first_picture_block,where the first picture of the background lies and goes
+field,D_800E4DD4,second_picture_block,where the second picture of the background lies and goes
+field,D_800E4DF0,field_buffers,what is drawn in each of the two pictures
+field,D_80113F2C,scene_areas,the drawing area of the scene for each of the two pictures
+field,D_80113FE4,layer3_areas,the drawing area of layer 3 for each of the two pictures
+field,D_8011409C,layer4_areas,the drawing area of layer 4 for each of the two pictures
+field,D_80114154,after_layer3_areas,the scene's drawing area again after layer 3
+field,D_8011420C,after_layer4_areas,the scene's drawing area again after layer 4
+field,D_80114454,buttons_held,the buttons that are held in this picture
+field,D_80114464,pointerScreenX,place of the pointing hand across the screen
+field,D_80114468,pointerScreenY,height of the pointing hand on the screen
+field,D_80114478,drawing_wait_start,the line of the screen when the wait for the drawing begins
+field,D_8011447C,drawing_wait_end,the line of the screen when the wait for the drawing ends
+field,D_80114488,moviePlaying,1 while a movie plays in the field
+field,D_8011448C,layer2_mode_shift,what is taken from the number of a tile of layer 2 to get its drawing mode
+field,D_801144C8,smallTileCount,number of tiles of 16 pixels
+field,D_801144D0,layer2_mode_count,number of drawing modes of layer 2
+main,D_8007EB64,script_section,the part of the field file with the scripts
+main,D_80083578,fieldCameraSection,camera section of the field file
+main,D_8009AD28,trigger_section,the part of the field file with the gateways and layer lines
+main,D_8009C55C,encounter_section,the part of the field file with the tables of battles
+main,D_80070784,model_section,the part of the field file with the list of models

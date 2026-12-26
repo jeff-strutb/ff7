@@ -1,0 +1,63 @@
+segment,token,name,meaning
+m_vahamut,func_801B14F8,SkyLightTask,draws one light in the sky
+m_vahamut,func_801B1634,SkyLightsTask,lets lights flash in the sky for 41 frames
+m_vahamut,func_801B1804,SkyOpenPrepare,works out how far each point of the sky moves in a frame while it opens
+m_vahamut,func_801B18F0,SkyTask,draws the sky above the summon and opens it
+m_vahamut,func_801B1C48,FlashTask,draws one flash of an explosion
+m_vahamut,func_801B1D60,RotMatrixYThenXZ,"makes a matrix from three angles, round y first, then x, then z"
+m_vahamut,func_801B1DC0,BlastWaveTask,draws and grows the blast wave of an explosion
+m_vahamut,func_801B1F70,FireballTask,draws and grows the ball of fire of an explosion
+m_vahamut,func_801B2170,BurstTask,"shows one animated burst, over sixteen frames"
+m_vahamut,func_801B2238,BurstsTask,lets bursts go off for fifteen frames
+m_vahamut,func_801B2464,MouthLightTask,draws the light that gathers before the summon's mouth
+m_vahamut,func_801B25E4,MouthLineTask,draws one line that runs into the light before the mouth
+m_vahamut,func_801B2810,MouthLinesTask,sends lines into the light before the mouth for 30 frames
+m_vahamut,func_801B2970,WhirlTask,draws the whirl the summon comes down in
+m_vahamut,func_801B2BEC,BeamRingTask,draws one ring round the beam
+m_vahamut,func_801B2DA8,BeamTask,shoots the beam from the summon's mouth at the targets
+m_vahamut,func_801B31D8,BahamutTimetableTask,starts every part of the summon at its frame
+m_vahamut,func_801B37F8,BahamutFlightTask,moves the summon through its flight
+m_vahamut,func_801B3AB8,StartBahamutSummon,starts the summon Bahamut
+m_vahamut,D_801B3BF8,bahamut_textures,the textures of the summon's effects
+m_vahamut,D_801D3FF8,sky_light_animation,the animated sprite of a light in the sky
+m_vahamut,D_801D4018,sky_light_other_animation,"a second one, for a light whose state is not 0; none is started"
+m_vahamut,D_801D4038,sky_model,the model of the sky; its points are changed as it opens
+m_vahamut,D_801D5D54,sky_open_shape,the points of the sky when it is open
+m_vahamut,D_801DB950,mouth_place,where the light before the mouth stands in the summon's space
+m_vahamut,D_801DB958,bahamut_data,the summon's data the battle gets back
+m_vahamut,D_801EEE78,summon_turn,the turn summon_space is made of
+m_vahamut,D_801EEE80,summon_space,"where the summon stands and which way it faces, as a matrix"
+m_vahamut,D_801EEEC0,bahamut_camera_script_a,one of the two camera scripts
+m_vahamut,D_801EEFF0,bahamut_camera_script_b,the other camera script
+m_vahamut,D_801EF124,sky_request,how the sky is drawn
+m_vahamut,D_801EF134,sky_turn,how far the sky has turned
+m_vahamut,D_801EF13C,flash_request,how a flash is drawn
+m_vahamut,D_801EF14C,blast_wave_request,how a blast wave is drawn
+m_vahamut,D_801EF15C,fireball_request,how a ball of fire is drawn
+m_vahamut,D_801EF16C,fireball_work,"working memory of the balls of fire, in the fast RAM"
+m_vahamut,D_801EF170,burst_frames,the sixteen pictures of a burst
+m_vahamut,D_801EF1B0,burst_request,how a burst is drawn
+m_vahamut,D_801EF1BC,mouth_light_request,how the light before the mouth is drawn
+m_vahamut,D_801EF1CC,mouth_line_work,"working memory of the lines, in the fast RAM"
+m_vahamut,D_801EF1D0,whirl_request,how the first model of the whirl is drawn
+m_vahamut,D_801EF1E0,whirl_flicker_request,"how the second, flickering model of the whirl is drawn"
+m_vahamut,D_801EF1F0,whirl_turn,how far the whirl's first model has turned
+m_vahamut,D_801EF1F8,whirl_flicker_matrix,turn and size of the whirl's second model
+m_vahamut,D_801EF218,whirl_scale,size of the whirl's first model; its height is worked out
+m_vahamut,D_801EF228,whirl_flicker,changes between 0 and 1 in every frame the whirl is drawn
+m_vahamut,D_801EF22C,beam_ring_request,how a ring round the beam is drawn
+m_vahamut,D_801EF23C,beam_ring_matrix,puts a ring at its distance along the beam
+m_vahamut,D_801EF25C,beam_ring_work,"working memory of the rings, in the fast RAM"
+m_vahamut,D_801EF260,beam_tip_request,how the beam's tip is drawn
+m_vahamut,D_801EF270,beam_request,how the beam's body is drawn
+m_vahamut,D_801EF280,beam_matrix,where the beam starts and which way it points in the summon's space
+m_vahamut,D_801EF2A0,beam_tip_matrix,puts the tip at the end of the beam
+m_vahamut,D_801EF2C0,beam_tip_scale,size of the beam's tip
+m_vahamut,D_801EF2D0,beam_scale,size of the beam's body; its length is worked out
+m_vahamut,D_801EF2E0,beam_work,"working memory of the beam, in the fast RAM"
+m_vahamut,D_801EF2F0,flight_place,the summon's place in its own space
+m_vahamut,D_801EF2F8,flight_work,"the summon's place turned into the battle's space, in the fast RAM"
+m_vahamut,D_801EF35C,sky_light_request,"how a light in the sky is drawn, in the fast RAM"
+m_vahamut,D_801EF360,sky_point_steps,how far each point of the sky moves in a frame
+m_vahamut,D_801EFC68,summon_view,the summon's space as the camera sees it
+m_vahamut,D_801EFC88,summon_targets,the targets as bits

@@ -1,0 +1,109 @@
+segment,token,name,meaning
+m_odin1,func_801B1758,RunOdinLanceCamera,moves the camera's eye and the point it looks at by a script
+m_odin1,func_801B27DC,ClearOdinLancePuffs,empties the list of puffs
+m_odin1,func_801B2800,TakeOdinLancePuff,starts a puff with the routine that runs it
+m_odin1,func_801B2854,RunOdinLancePuffs,runs all puffs once in each frame
+m_odin1,func_801B2A60,DrawOdinLanceRainDrop,draws one drop of the rain and lets it fall on
+m_odin1,func_801B2BE0,RunOdinLanceRain,lets it rain
+m_odin1,func_801B3070,DrawOdinLanceWhirlPuff,draws and moves one puff of the whirl
+m_odin1,func_801B32BC,RunOdinLanceWhirl,blows the whirl out of one point in the air
+m_odin1,func_801B3660,DrawOdinLanceVapour,draws and moves one puff of the vapour from Odin and his horse
+m_odin1,func_801B379C,StartOdinLanceVapour,lets vapour rise from Odin and his horse
+m_odin1,func_801B3A24,DrawOdinLanceDust,draws and moves one puff of the dust round the horse
+m_odin1,func_801B3BAC,StartOdinLanceDust,throws up dust round the middle of the summon's space
+m_odin1,func_801B3DC0,DrawOdinLanceSky,"draws the two halves of the sky, which part in the end"
+m_odin1,func_801B41C4,DrawOdinLanceWind,draws a wind that turns round the place of the impact
+m_odin1,func_801B43C4,DrawOdinLanceRing,draws the ring that grows out of the place of the impact
+m_odin1,func_801B4538,DrawOdinLanceFlash,draws the flash of the impact
+m_odin1,func_801B4654,DrawOdinLanceCentreModel,draws the model in the middle of the summon's place
+m_odin1,func_801B47E0,DrawOdinLanceSkyRay,draws one ray of light out of the open sky
+m_odin1,func_801B4A38,DrawOdinLanceFallRay,draws one ray of light round the falling lance
+m_odin1,func_801B4C8C,DrawOdinLanceImpactSmoke,draws one puff of smoke that flies away from the impact
+m_odin1,func_801B4DBC,FlashOdinLanceLightning,lets lightning light up the whole view at the frames of a table
+m_odin1,func_801B4F30,LightOdinLanceStage,brings the stage from the dark through white back to its own colours
+m_odin1,func_801B5088,RunOdinLanceZoom,takes the distance of the screen from one value to another
+m_odin1,func_801B5148,StartOdinLanceZoom,starts the task that changes the distance of the screen
+m_odin1,func_801B51AC,MoveOdinLance,draws the lance and the trail behind it on its whole way
+m_odin1,func_801B5A74,MoveOdinLanceRider,brings Odin on his horse in
+m_odin1,func_801B5D14,RunOdinLanceScene,starts every part of the summon at its frame
+m_odin1,func_801B65A0,StartOdinLanceScene,starts the summon Odin with his lance on one target
+m_odin1,func_801B01C0,DrawOdinLanceDarkeningMesh,draws the mesh that takes light away from the picture
+m_odin1,func_801B0E60,DrawOdinLanceFlatSprite,"draws a frame of a sprite at a place without a turn, nothing is known to call it"
+m_odin1,func_801B11C8,DrawOdinLanceStretchedSprite,"draws a frame of a sprite between two places, nothing is known to call it"
+m_odin1,D_801B67C8,odin_lance_textures,textures of the summon
+m_odin1,D_801D6BC8,odin_lance_left_sky_mesh,mesh of one half of the sky
+m_odin1,D_801D819C,odin_lance_right_sky_mesh,mesh of the other half of the sky
+m_odin1,D_801DBD9C,odin_lance_puff_animation,animation of the puffs
+m_odin1,D_801DBF24,odin_lance_smoke_animation,animation of the smoke
+m_odin1,D_801DD618,odin_lance_summon_turn,turn of the summon's own space
+m_odin1,D_801DD620,odin_lance_summon_matrix,the summon's own space
+m_odin1,D_801F254C,odin_lance_flat_sprite_work,working memory for a flat sprite
+m_odin1,D_801F2550,odin_lance_stretched_sprite_work,working memory for a stretched sprite
+m_odin1,D_801F27EC,odin_lance_puff_list,list of the puffs that is in use
+m_odin1,D_801F283C,odin_lance_rain_work,working memory for the rain
+m_odin1,D_801F2840,odin_lance_next_drop,place in the list the next drop gets
+m_odin1,D_801F2844,odin_lance_whirl_request,request that draws a puff of the whirl
+m_odin1,D_801F2850,odin_lance_whirl_matrix,the space the whirl is in
+m_odin1,D_801F2870,odin_lance_whirl_work,working memory for the whirl
+m_odin1,D_801F2874,odin_lance_vapour_request,request that draws the vapour
+m_odin1,D_801F2880,odin_lance_vapour_matrix,matrix of a puff of vapour
+m_odin1,D_801F28A0,odin_lance_vapour_work,working memory for the vapour
+m_odin1,D_801F28A4,odin_lance_dust_request,request that draws the dust
+m_odin1,D_801F28B0,odin_lance_dust_matrix,matrix of a puff of dust
+m_odin1,D_801F28D0,odin_lance_dust_work,working memory for the dust
+m_odin1,D_801F28D4,odin_lance_left_sky_request,request that draws one half of the sky
+m_odin1,D_801F28E4,odin_lance_right_sky_request,request that draws the other half of the sky
+m_odin1,D_801F28F4,odin_lance_left_sky_matrix,matrix of one half of the sky
+m_odin1,D_801F2914,odin_lance_right_sky_matrix,matrix of the other half of the sky
+m_odin1,D_801F2934,odin_lance_sky_tiles,"tiles behind the sky, one for each buffer"
+m_odin1,D_801F2954,odin_lance_sky_colour,colour of the sky
+m_odin1,D_801F295C,odin_lance_sky_side,which buffer the sky uses
+m_odin1,D_801F2960,odin_lance_wind_request,request that draws the wind at the impact
+m_odin1,D_801F2970,odin_lance_ring_request,request that draws the ring of the impact
+m_odin1,D_801F2980,odin_lance_ring_matrix,matrix of the ring
+m_odin1,D_801F29A0,odin_lance_flash_request,request that draws the flash
+m_odin1,D_801F29B0,odin_lance_centre_request,request that draws the model in the middle
+m_odin1,D_801F29C0,odin_lance_centre_matrix,matrix of the model in the middle
+m_odin1,D_801F29E0,odin_lance_centre_work,working matrix of the model in the middle
+m_odin1,D_801F29E4,odin_lance_sky_ray_corners,corners of a ray out of the sky
+m_odin1,D_801F2A04,odin_lance_sky_ray_work,working memory for the rays out of the sky
+m_odin1,D_801F2A08,odin_lance_fall_ray_corners,corners of a ray round the lance
+m_odin1,D_801F2A20,odin_lance_fall_ray_work,working memory for the rays round the lance
+m_odin1,D_801F2A24,odin_lance_smoke_request,request that draws the smoke of the impact
+m_odin1,D_801F2A30,odin_lance_lightning_times,frames the lightning comes at
+m_odin1,D_801F2A40,odin_lance_lightning_tiles,"tiles of the lightning, one for each buffer"
+m_odin1,D_801F2A60,odin_lance_lightning_side,which buffer the lightning uses
+m_odin1,D_801F2A64,odin_lance_lightning_brightness,brightness of the lightning
+m_odin1,D_801F2A88,odin_lance_matrix,matrix of the lance
+m_odin1,D_801F2AA8,odin_lance_shift_matrix,moves the lance along its own axis
+m_odin1,D_801F2AC8,odin_lance_trail_ends,the two ends the trail starts from
+m_odin1,D_801F2AD8,odin_lance_trail_side,which edge of the trail is the newest
+m_odin1,D_801F2ADC,odin_lance_trail_begun,set when the trail has its first edge
+m_odin1,D_801F2AE0,odin_lance_work,working memory for the lance
+m_odin1,D_801F2AE4,odin_lance_rider_place,place of Odin in the summon's space
+m_odin1,D_801F2AEC,odin_lance_rider_work,working memory for Odin's place
+m_odin1,D_801F2AF0,odin_lance_wind_places,places of the four winds
+m_odin1,D_801F2B10,odin_lance_wind_sizes,sizes of the four winds
+m_odin1,D_801F2B18,odin_lance_ray_angle,angle the next ray gets
+m_odin1,D_801F2B1C,odin_lance_camera_eye,script state of the camera's eye
+m_odin1,D_801F2B48,odin_lance_camera_aim,script state of the point the camera looks at
+m_odin1,D_801F2B74,odin_lance_camera_point,the point the script works on
+m_odin1,D_801F2B78,odin_lance_camera_other_point,the other one of the two points
+m_odin1,D_801F2B7C,odin_lance_whirl_angle,angle of the whirl
+m_odin1,D_801F2B80,odin_lance_whirl_jets,the jets that make the whirl
+m_odin1,D_801F2C34,odin_lance_sky_bands,"bands of colour behind the sky, for each buffer"
+m_odin1,D_801F3534,odin_lance_trail_edges,the two edges of the trail
+m_odin1,D_801F3554,odin_lance_view_matrix,the summon's own space as it is seen
+m_odin1,D_801F3574,odin_lance_target,the target
+m_odin1,D_801F76F8,odin_lance_ray_tilt,tilt of the rays
+m_odin1,D_801F76FC,odin_lance_sky_opening,how far the sky is open
+m_odin1,D_801F7714,odin_lance_puff_routines,routines of the puffs
+m_odin1,D_801F7EE4,odin_lance_rain_drops,the drops of rain
+m_odin1,D_801DAE94,odin_lance_left_sky_shape,the shape one half of the sky changes into
+m_odin1,D_801DB554,odin_lance_right_sky_shape,the shape the other half of the sky changes into
+m_odin1,D_801F3578,odin_lance_left_sky_ways,the way each corner goes in one half of the sky
+m_odin1,D_801F3C38,odin_lance_right_sky_ways,the way each corner goes in the other half of the sky
+m_odin1,D_801F2554,odin_lance_camera_script_1,first of the two camera scripts
+m_odin1,D_801F26A0,odin_lance_camera_script_2,second of the two camera scripts
+m_odin1,D_801F2A68,odin_lance_first_request,request that draws the first model of the lance
+m_odin1,D_801F2A78,odin_lance_second_request,"request that draws the second model of the lance, sorted by itself"

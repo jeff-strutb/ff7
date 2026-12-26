@@ -1,0 +1,8 @@
+segment,token,name,meaning
+snobo2,D_80105378,cleared_with_saucer_actors,set to 0 when all actors are taken off the slope for a new race; nothing reads it
+snobo2,SlopeThing.unk24,drawMode,"the way its model is drawn, as the number of a routine: 0 in its own colours, 1 tinted towards white, 2 with a picture, 3 see-through"
+snobo2,SlopeThing.unk28,drawValue,"a value for that way: how far a model is tinted, the palette and command bits of one with a picture, or how a see-through one is mixed"
+snobo2,SlopeWork.unk03,clearedEachPart,set to 0 before the pieces of a way are drawn; nothing reads it
+snobo2,Rider.unk1C,landingSwitch,the first word: he reaches the ground only while it is not below 0; nothing here sets it
+snobo2,Rider.unk8C,animationUnread,set to 0 when the step that only runs the animation begins; nothing reads it
+snobo2,func_800B2794,WaitForHitOnCourse2Tree,"waits until the rider hits a tree of the second course; a hard hit fells it"

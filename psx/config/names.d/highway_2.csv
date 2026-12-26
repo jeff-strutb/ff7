@@ -1,0 +1,171 @@
+segment,token,name,meaning
+highway,func_800A8ADC,MoveHighwayEnemy,moves an enemy
+highway,func_800A8B48,PoseHighwayActors,puts all riders in their places and chooses their animations
+highway,func_800A8C0C,PoseHighwayActor,"puts a rider in its place, turns it and chooses its animations"
+highway,func_800A9658,DrawChaseRiders,draws all riders that are there
+highway,func_800A971C,DrawHighwayActor,draws a rider's wheels and other parts and steps its two animated models
+highway,func_800A9A9C,DrawChaseBursts,draws the flames and dust of all riders
+highway,func_800A9B60,DrawHighwayActorBursts,"draws a rider's bursts, models that stand for a few frames"
+highway,func_800A9DE8,AngleToHighwayActor,gives the direction from one rider to another
+highway,func_800A9E1C,DistanceToHighwayActor,gives how far two riders are apart
+highway,func_800A9E88,PlaceHighwayCircles,gives the two points round which a rider takes up room
+highway,func_800AA03C,CollideHighwayActors,finds the riders that touch and lets them bump
+highway,func_800AA438,BumpHighwayActors,pushes two riders apart and gives each its harm
+highway,func_800AA7FC,HitHighwayActor,hits a rider
+highway,func_800AA9E4,HitHighwayTruck,a rider has bumped into the truck
+highway,func_800AAACC,SendChaseRiderOnPath,sends a rider along a path of the path file
+highway,func_800AAB3C,SteerHighwayEnemy,steers an enemy
+highway,func_800AB12C,SetUpThingRows,sets up the ten rows of things beside the road
+highway,func_800AB348,StepThingRow,gives out what a row puts beside the next piece of road
+highway,func_800AB634,ReadThingStep,reads a step of a pattern of things
+highway,func_800AB674,SetUpChaseCamera,sets up the camera for the start of the chase
+highway,func_800AB738,AimHighwayCamera,works out the camera for the frame and how loud the riders are
+highway,func_800AC2FC,DoNothingInChase,does nothing
+highway,func_800AC304,StartHighwayCameraPath,sends the camera along a path
+highway,func_800AC374,FindHighwayPath,finds a path in the path file
+highway,func_800AC3C4,HighwayPathPoint,works out where on a path something stands
+highway,func_800AC518,ClearChasePad,clears what the pad does
+highway,func_800AC540,ReadHighwayButtons,reads the pad for the player
+highway,func_800AC680,MakeChaseViewPlanes,works out the two side planes of the view
+highway,func_800AC9C0,IsInChaseView,says whether a point lies between the two side planes
+highway,func_800ACAF0,IsShortPointInChaseView,the same for a point with short values
+highway,func_800ACC34,ChaseFirstPlaneSide,says on which side of the first plane a point lies
+highway,func_800ACC88,ChaseSecondPlaneSide,says on which side of the second plane a point lies
+highway,func_800ACCDC,IsNearChaseView,says whether a point lies between the planes or near to them
+highway,func_800ACED4,IsNearChaseFirstPlane,says whether a point is inside the first plane or near to it
+highway,func_800ACFBC,IsNearChaseSecondPlane,says whether a point is inside the second plane or near to it
+highway,func_800AD0A4,ShareChaseFastRam,gives out the fast RAM and sets up the camera's matrices
+highway,func_800AD374,MakeHighwayBackdrop,makes the four things that stand far away
+highway,func_800AD47C,DrawChaseBackdrop,draws the things far away that are to be seen
+highway,func_800AD534,ResetHighwayGame,sets the values a new chase begins with
+highway,func_800AD7AC,LoadChaseFiles,loads the chase's three files
+highway,func_800AD854,FadeOutHighwaySounds,lets the music and the sounds fade out
+highway,func_800AD8C8,StartHighwayMusic,begins the chase's music at full volume
+highway,func_800AD94C,PlayHighwaySound,plays a sound on one of four channels
+highway,func_800ADB20,SetHighwaySoundPitch,changes the pitch of a sound channel
+highway,func_800ADBA0,SetHighwaySoundVolume,sets how loud a sound channel is
+highway,func_800ADC24,SetHighwaySoundSide,sets from which side a sound channel is heard
+highway,func_800ADCB4,AdvanceHighwayRoad,moves the chase on along the road
+highway,func_800ADD6C,RunHighwayEvents,lets the next event happen and plays the chase's end
+highway,func_800AE6B4,FadeChasePicture,fades the picture in or out
+highway,func_800AE98C,HurtHighwayParty,takes strength from one of the five
+highway,func_800AEB88,DrawStrengthGauges,draws the five gauges
+highway,func_800AECE4,DrawStrengthGauge,draws one gauge
+highway,func_800AF41C,DrawChaseLargeNumber,draws a number of five large digits
+highway,func_800AF640,DrawChaseSmallNumber,draws a number of five small digits
+highway,func_800AF858,DrawChasePicture,draws one of the loaded pictures over the chase
+highway,func_800AF990,SetUpRiderModels,sets up the models that move
+highway,func_800AFC28,DrawRiderModels,"poses, lights and draws the models that move"
+highway,func_800AFE98,ResetHighwayEffects,empties the pool of effects
+highway,func_800AFF0C,AddHighwayEffect,takes a free effect and gives it what it is to be
+highway,func_800B00DC,RemoveHighwayEffect,takes an effect away
+highway,func_800B01AC,RunHighwayEffects,moves and draws all effects
+highway,func_800B05E0,StartHighwayEffect,starts an effect
+highway,func_800B3BFC,DrawChasePlainMeshes,draws the triangles of a model without textures
+highway,func_800B3D28,DrawChaseFarPlainMeshes,the same for a model that stands far away
+highway,func_800B3E04,DrawChaseShadedMeshAtOrder,draws a triangle with texture and three colours at one place of the ordering table
+highway,func_800B3EC0,DrawChaseFarTexturedMesh,draws a triangle with a texture that stands far away
+highway,func_800B3F74,DrawChaseShadedMesh,draws a triangle with texture and three colours by its depth
+highway,func_800B404C,DrawChaseTexturedMesh,draws a triangle with a texture by its depth
+highway,func_800B4114,ProjectChaseCorners,puts three points on the screen
+highway,func_800B414C,GiveRoadPacketPicture,gives the packet of a piece of road its picture
+highway,D_800B41D8,chase_eye,where the camera stands
+highway,D_800B41E8,chase_look_at,what the camera looks at
+highway,D_800B41F8,fixed_camera_target,"fixed camera: what it looks at, from the player on"
+highway,D_800B4208,fixed_camera_eye,"fixed camera: where it stands, from the chase's place on"
+highway,D_800B4220,chase_no_turn,a turn of nothing
+highway,D_800B4228,chase_no_move,a move of nothing
+highway,D_800B4238,chase_pictures_sector,where the picture file begins on the disc
+highway,D_800B423C,chase_pictures_size,its size
+highway,D_800B4240,rider_models_sector,where the file of the moving models begins
+highway,D_800B4244,rider_models_size,its size
+highway,D_800B4248,chase_last_file_sector,where the third file begins
+highway,D_800B424C,chase_last_file_size,its size
+highway,D_800B4250,chase_song,the song
+highway,D_800B4260,thing_files,"patterns and rows of things, 0 to 10 the story's, 14 to 24 the arcade's"
+highway,D_800B4294,story_chase_events,the story's events
+highway,D_800B42CC,arcade_chase_events,the arcade's events
+highway,D_800B42D0,path_file_counts,path file: number of points of each path
+highway,D_800B42D4,path_file_starts,path file: where each path begins
+highway,D_800B42D8,path_file_points,path file: the points
+highway,D_800BC4E0,burst_first_models,first models of the riders' bursts
+highway,D_800BC670,chase_fade_level,how far the picture has faded
+highway,D_800BC674,view_first_inside,which side of the first plane is inside
+highway,D_800BC678,arcade_end_going,the arcade's end is going on
+highway,D_800BC67C,found_path,the path that was looked up
+highway,D_800BC680,pieces_this_frame,pieces of road that pass in this frame
+highway,D_800BC6AC,view_second_inside,which side of the second plane is inside
+highway,D_800BC6B0,chase_rider_poses,how each rider's model stands
+highway,D_800BD4C0,backdrop_first,the first of the four things far away
+highway,D_800BD4C4,backdrop_second,the second
+highway,D_800BD4C8,backdrop_third,the third
+highway,D_800BD4CC,backdrop_fourth,the fourth
+highway,D_800BD4D0,hit_tint,the light that a model gets after a hit
+highway,D_800BD534,chase_speed,0x100 is a piece of road in a frame
+highway,D_800BD550,found_path_points,points of the path that was looked up
+highway,D_800BD554,thing_pattern_count,number of patterns
+highway,D_800BD558,rider_order_shift,how far the riders are moved in the drawing order
+highway,D_800BD57C,thing_patterns,the file of patterns
+highway,D_800BD580,chase_pad_held,the buttons that are held
+highway,D_800BD588,nearest_enemy,"the enemy nearest to the camera, 0 for none"
+highway,D_800BD58C,nearest_enemy_distance,its distance
+highway,D_800BD63C,mist_start,where the mist begins
+highway,D_800BD644,thing_row_repeats,how often each row's pattern is still repeated
+highway,D_800BD7F0,chase_picture_pages,texture page of each loaded picture
+highway,D_800BDB00,thing_pattern_steps,where each pattern begins
+highway,D_800BDF00,current_animation_head,the head of the animation that is being read
+highway,D_800BDFA4,view_first_offset,the first plane's own value
+highway,D_800BDFA8,view_second_offset,the second plane's own value
+highway,D_800BDFAC,camera_path,the camera's path
+highway,D_800BDFC0,camera_path_end,its end
+highway,D_800BDFC8,camera_path_step,the way on it in a frame
+highway,D_800BE2F8,waiting_camera_offset,waiting camera: how far to the side and how high
+highway,D_800BE300,next_chase_event,the next event
+highway,D_800BE538,camera_path_place,place on the camera's path
+highway,D_800BE540,camera_path_point,the point of the path
+highway,D_800BE550,chase_path_starts,"where each path begins, as used in the chase"
+highway,D_800C4A9C,chase_end_frames,frames of the end that have passed
+highway,D_800C4C30,sound_first_kept,frames that sound channel 1 is kept
+highway,D_800C4C34,sound_second_kept,frames that sound channel 2 is kept
+highway,D_800C4C38,last_thing_line,the last line taken from a row's list
+highway,D_800C4C40,view_first_length,length of the first normal
+highway,D_800C4C48,view_second_length,length of the second normal
+highway,D_8010EA2C,camera_lift,how much higher the camera looks
+highway,D_8010EB84,chase_events,the events of this chase
+highway,D_8010EBDC,chase_camera_room,the camera's room
+highway,D_8010FBDC,thing_row_turns,rows of things: turn
+highway,D_8010FD30,thing_row_lengths,rows of things: steps of the pattern
+highway,D_8010FD40,nearest_rider_distance,distance of the rider nearest to the camera
+highway,D_8010FD44,thing_row_line_due,rows of things: a new line is to be taken
+highway,D_8010FD50,thing_row_lists,rows of things: the ten lists
+highway,D_8010FD78,camera_heading,the way the camera looks
+highway,D_8010FD80,thing_row_next_lines,rows of things: the next line
+highway,D_8010FD94,thing_row_sides,rows of things: side
+highway,D_8010FDB8,piece_part_passed,part of a piece of road that has passed
+highway,D_8010FDC0,rider_packet_room,room for the packets of the moving models
+highway,D_80110A8C,chase_camera_kind,the camera's kind
+highway,D_80110A98,view_first_normal,the first plane's normal
+highway,D_80110AAC,view_second_normal,the second plane's normal
+highway,D_80110AC0,next_free_effects,the free effect that follows each one
+highway,D_80110B8C,gauge_palette,palette of the gauges
+highway,D_80110B9C,thing_row_flags,rows of things: flags
+highway,D_80110BC4,motorcycle_volume,how loud the motorcycle is
+highway,D_80110BD0,nearest_enemy_volume,how loud the nearest enemy is
+highway,D_80110BDC,thing_row_steps,rows of things: step of the pattern
+highway,D_80110BEC,new_chase_effect,what a new effect is made from
+highway,D_80110CD4,chase_way_ridden,the way that has been ridden
+highway,D_80110D3C,chase_effects,the 100 effects
+highway,D_80116364,first_free_effect,the first free effect
+highway,D_80116368,gauge_texture_page,texture page of the gauges
+highway,D_801163A8,waiting_camera_place,waiting camera: its place on the road
+highway,D_801163AC,backdrop_first_shown,the first thing far away is shown
+highway,D_801163B0,backdrop_second_shown,the second is shown
+highway,D_801163B4,backdrop_third_shown,the third is shown
+highway,D_801163B8,backdrop_fourth_shown,the fourth is shown
+highway,D_801163F8,chase_path_counts,"number of points of each path, as used in the chase"
+highway,D_80116410,thing_row_patterns,rows of things: pattern
+highway,D_8011642C,thing_row_drops,rows of things: drop
+highway,D_80116680,story_end_going,the story's end is going on
+highway,D_80116684,chase_effect_count,number of effects
+highway,D_80116688,rider_model_file,"the file of the moving models, whose first byte is their number"
+highway,D_80116690,chase_picture_palettes,palette of each loaded picture

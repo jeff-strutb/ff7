@@ -1,0 +1,133 @@
+segment,token,name,meaning
+m_kujata,func_801B1348,DrawKjataLightningShell,draws the shell while the pieces of the lightning move into their places
+m_kujata,func_801B1AF4,DrawKjataClosingShell,draws the shell while its pieces come together
+m_kujata,func_801B2250,DrawKjataBurstingShell,"draws the shell while it bursts, with lights on every second piece"
+m_kujata,func_801B292C,DrawKjataGatheringLights,draws the lights of the burst shell on their way to the middle
+m_kujata,func_801B3878,DrawKjataGroundPicture,draws the stage's ground and what lies under the summon into the texture memory
+m_kujata,func_801B3C60,RunKjataStageColour,moves the stage's colour from one to another
+m_kujata,func_801B3D20,StartKjataStageColour,starts a change of the stage's colour
+m_kujata,func_801B3DE4,RunKjataSpark,shows one spark where a bolt strikes
+m_kujata,func_801B3EA8,DrawKjataLightning,draws all pieces of the lightning
+m_kujata,func_801B42B8,SwingKjataLightning,lets the lightning swing
+m_kujata,func_801B4570,GrowKjataLightning,lets one bolt grow and fork
+m_kujata,func_801B4B88,StartKjataLightning,"starts the bolts, two in a frame"
+m_kujata,func_801B4D10,CutKjataLightning,cuts the lightning into triangles that will fly to the shell
+m_kujata,func_801B500C,RunKjataLightning,shows the lightning and then how the shell is made of it
+m_kujata,func_801B521C,RunKjataFlash,"shows one flash on the picture, behind everything else"
+m_kujata,func_801B536C,StartKjataFlashes,lets flashes appear all over the picture
+m_kujata,func_801B54CC,MeasureKjataShell,measures the way out for every triangle of the shell
+m_kujata,func_801B575C,RunKjataShell,"shows the shell: it comes together, stands and bursts"
+m_kujata,func_801B5AE0,RunKjataRay,shows one ray that shoots out of the shell
+m_kujata,func_801B5C98,StartKjataRays,starts the rays of the shell
+m_kujata,func_801B5D88,RunKjataShellFlash,shows the big flash in the middle of the shell
+m_kujata,func_801B5EDC,RunKjataGatheringLights,draws the lights of the burst shell in over 25 frames
+m_kujata,func_801B6034,RunKjataGroundGlow,shows the glow on the ground in the middle
+m_kujata,func_801B62C0,RunKjataGroundBurst,shows one burst of light on the ground
+m_kujata,func_801B6500,StartKjataGroundBursts,starts the bursts on the ground
+m_kujata,func_801B6644,ClearKjataTrailLights,empties the trail of lights
+m_kujata,func_801B666C,AddKjataTrailLight,leaves a light of the trail at a place
+m_kujata,func_801B66F8,RunKjataTrailLights,draws the trail of lights
+m_kujata,func_801B68C4,RunKjataJumpingLight,moves one light in three jumps to the summon's place
+m_kujata,func_801B6C18,StartKjataJumpingLights,starts the jumping lights
+m_kujata,func_801B6CE0,RunKjataCircle,shows the circles on the ground at the summon's place
+m_kujata,func_801B7028,RunKjataCircleRay,shows one ray at the edge of the circles
+m_kujata,func_801B7208,StartKjataCircleRays,starts the rays of the circles
+m_kujata,func_801B731C,RunKjataGlint,shows one glint
+m_kujata,func_801B7438,StartKjataGlints,starts the glints
+m_kujata,func_801B7668,BuildKjataWaveMesh,builds the round mesh of the wave
+m_kujata,func_801B794C,PushKjataWave,moves the wave one ring out
+m_kujata,func_801B79C0,RunKjataGroundWave,lets the ground go up and down in waves
+m_kujata,func_801B7CFC,RunKjataWaveRider,lets one actor go up and down with the ground
+m_kujata,func_801B811C,FlashKjataScreenWhite,makes the screen white at the start and brings it back
+m_kujata,func_801B81A8,RunKjataStillModel,draws one still model for 105 frames while Kjata is there
+m_kujata,func_801B8280,RunKjataSummon,runs the summon: starts every part of it at its frame
+m_kujata,func_801B88A4,SetUpKjataScene,sets the scene for the summon and starts it
+m_kujata,D_801B89E0,kjata_textures,"the textures of the summon's effects; the shell's tables are written over them"
+m_kujata,D_801B92A0,shell_ways,"the second table over the textures: first the ways out of the shell's pieces, then where the lightning's pieces are"
+m_kujata,D_801DBAF0,shell_points_size,the size of the points of the shell's mesh in bytes
+m_kujata,D_801DBAF4,shell_points,the points of the shell's mesh
+m_kujata,D_801DDC54,lightning_spark_animation,the animated sprite of a spark
+m_kujata,D_801EFC48,trail_light_pictures,"the sprite of a light in the trail, for each of its sixteen frames"
+m_kujata,D_801EFC88,summon_space,"where the summon stands and which way it faces, as a matrix"
+m_kujata,D_801EFCA8,summon_turn,the turn summon_space is made of
+m_kujata,D_801EFCB0,shell_request,how the shell is drawn
+m_kujata,D_801EFCC0,shell_place,where the shell stands in the summon's space
+m_kujata,D_801EFD00,shell_burst_light_sprite,the request for the lights on the bursting shell
+m_kujata,D_801EFD0C,picture_ground_request,how the stage's ground is drawn into the picture
+m_kujata,D_801EFD1C,picture_model_request,how the model over the ground is drawn into the picture
+m_kujata,D_801EFD2C,picture_clear_rectangle,the rectangle that clears the picture
+m_kujata,D_801EFD3C,picture_summon_place,the summon's place in the picture of the ground
+m_kujata,D_801EFD84,kjata_camera_script_a,one of the two camera scripts
+m_kujata,D_801EFF08,kjata_camera_script_b,the other camera script
+m_kujata,D_801F0090,lightning_piece_count,how many pieces the lightning has
+m_kujata,D_801F0094,lightning_trunk_count,how many bolts there are
+m_kujata,D_801F0098,lightning_spark_request,how a spark is drawn
+m_kujata,D_801F00B4,lightning_pictures,the corners in the texture of each picture of a piece
+m_kujata,D_801F01B4,lightning_draw_work,"working memory for drawing the lightning, in the fast RAM"
+m_kujata,D_801F01B8,lightning_grow_work,"working memory for growing a bolt, in the fast RAM"
+m_kujata,D_801F01BC,lightning_cut_corners,the corners in the texture of the two triangles a piece is cut into
+m_kujata,D_801F01D4,lightning_shell_work,"working memory for the shell the lightning makes, in the fast RAM"
+m_kujata,D_801F01D8,screen_flash_request,how a flash on the picture is drawn
+m_kujata,D_801F01E8,screen_flash_matrix,the size and place of a flash on the picture
+m_kujata,D_801F0208,shell_normal_work,"working memory for the normals of the shell, in the fast RAM"
+m_kujata,D_801F020C,shell_work,"working memory for the shell, in the fast RAM"
+m_kujata,D_801F0210,shell_ray_request,how a ray of the shell is drawn
+m_kujata,D_801F0220,shell_ray_work,"working memory for a ray of the shell, in the fast RAM"
+m_kujata,D_801F0224,shell_flash_request,how the flash in the shell is drawn
+m_kujata,D_801F0234,gathering_light_sprite,the request for the lights that are drawn in
+m_kujata,D_801F0240,gathering_light_work,"working memory for the lights that are drawn in, in the fast RAM"
+m_kujata,D_801F0244,ground_glow_request,how the glow on the ground is drawn
+m_kujata,D_801F0254,ground_glow_work,"working memory for the glow on the ground, in the fast RAM"
+m_kujata,D_801F0258,ground_burst_request,how a burst on the ground is drawn
+m_kujata,D_801F0268,ground_burst_work,"working memory for a burst on the ground, in the fast RAM"
+m_kujata,D_801F026C,next_trail_light,which light of the trail is written next
+m_kujata,D_801F0274,trail_light_work,"working memory for the trail of lights, in the fast RAM"
+m_kujata,D_801F0278,jumping_light_sprite,the request for a jumping light
+m_kujata,D_801F0284,jumping_light_work,"working memory for a jumping light, in the fast RAM"
+m_kujata,D_801F0288,circle_rings_request,how the two rings that turn are drawn
+m_kujata,D_801F0298,circle_still_request,how the part of the circles that lies still is drawn
+m_kujata,D_801F02A8,circle_ring_place,the place and turn of the first ring
+m_kujata,D_801F02C8,circle_other_ring_place,"the place and turn of the second ring, which turns the other way"
+m_kujata,D_801F02E8,circle_still_place,the place of the part that lies still
+m_kujata,D_801F0308,circle_work,"working memory for the circles, in the fast RAM"
+m_kujata,D_801F030C,circle_ray_request,how a ray of the circles is drawn
+m_kujata,D_801F031C,circle_ray_work,"working memory for a ray of the circles, in the fast RAM"
+m_kujata,D_801F0320,glint_request,how a glint is drawn
+m_kujata,D_801F0330,wave_mesh,the mesh of the wave
+m_kujata,D_801F037C,wave_packet_set,which of the two sets of the wave's packets is filled next
+m_kujata,D_801F0380,wave_colour,the colour of the wave before the stage's fading
+m_kujata,D_801F0384,wave_work,"working memory for the wave, in the fast RAM"
+m_kujata,D_801F0388,wave_rider_work,"working memory for an actor on the wave, in the fast RAM"
+m_kujata,D_801F038C,still_model_request,how the still model is drawn
+m_kujata,D_801F039C,still_model_place,where the still model stands in the summon's space
+m_kujata,D_801F03BC,still_model_view,"the still model as the camera sees it, in the fast RAM"
+m_kujata,D_801F03C0,stage_shell_colour,the stage's colour as the shell comes together
+m_kujata,D_801F03C4,stage_gathering_colour,the stage's colour as the lights are drawn in
+m_kujata,D_801F03C8,stage_jump_colour,the stage's colour as the lights jump
+m_kujata,D_801F03CC,kjata_place,where Kjata stands in the summon's space
+m_kujata,D_801F03D4,kjata_place_work,"working memory for Kjata's place, in the fast RAM"
+m_kujata,D_801F0454,picture_end_commands,the commands that bring the normal drawing settings back after the picture
+m_kujata,D_801F0494,picture_area_command,the command that sets the picture's area
+m_kujata,D_801F04A0,picture_corner_command,the command that sets the picture's corner
+m_kujata,D_801F04AC,picture_corner,the corner of the picture in the texture memory
+m_kujata,D_801F04B0,lightning_direction,the direction the last bolt went out in
+m_kujata,D_801F04C8,summon_view,the summon's space as the camera sees it
+m_kujata,D_801F04E8,summon_targets,the targets as bits
+m_kujata,D_801F04EC,shell_normals,the way out for each triangle of the shell
+m_kujata,D_801F04F0,shell_piece_ways,how far out each piece of the lightning ends in the shell
+m_kujata,D_801F04F4,lightning_piece_places,where each piece of the lightning comes from
+m_kujata,D_801F04F8,lightning_cuts,the corners of each cut piece in the lightning's texture
+m_kujata,D_801F0510,lightning_pieces,the pieces of the lightning
+m_kujata,D_801F10C8,lightning_trunks,how the first piece of each bolt swings
+m_kujata,D_801F1140,trail_lights,the lights of the trail
+m_kujata,D_801F18C0,circle_size,the size of the circles; 0x1000 is 1
+m_kyogiri,func_801B0000,DrawCrossSlashEcho,shows one echo of a stroke as it bursts
+m_kyogiri,func_801B0168,DrawCrossSlashStroke,shows one stroke of the slash
+m_kyogiri,func_801B0348,RunCrossSlash,runs the slash on one target
+m_kyogiri,func_801B059C,StartCrossSlash,starts the slash on one target
+m_kyogiri,func_801B069C,CrossSlashEntry,the way into the program; gives its data back
+m_kyogiri,D_801B0714,cross_slash_data,the program's data the battle gets back
+m_kyogiri,D_801B14CC,cross_slash_textures,the textures of the slash
+m_kyogiri,D_801B350C,cross_slash_stroke_a,the animated sprite of the first stroke
+m_kyogiri,D_801B352C,cross_slash_stroke_b,the animated sprite of the second stroke
+m_kyogiri,D_801B3588,cross_slash_stroke_c,the animated sprite of the third stroke

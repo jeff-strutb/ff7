@@ -1,0 +1,136 @@
+segment,token,name,meaning
+m_napalm,D_801D8868,napalm_ring_request,how the ring is drawn
+m_napalm,func_801B0000,StartNapalmEffect,the way into the program: calls StartNapalmOnTargets
+m_napalm,func_801B1884,StartNapalmOnTargets,"starts Napalm at every target, one after the other"
+m_netsu,D_801D61A8,heat_wave_dust_cloud_request,how a cloud of dust that the ring throws up is drawn
+m_netsu,func_801B0000,PlayHeatWave,the way into the program: starts Heat Wave
+m_night,D_801C3EE0,nightmare_first_packet_buffer,one of the two buffers for drawing commands
+m_night,D_801CFEE0,nightmare_second_packet_buffer,the other buffer for drawing commands
+m_night,func_801B0000,NightmarePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_night,func_801B0054,StartNightmare,the way into the program: calls StartNightmareTasks
+m_night,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_night,func_801B03A8,DistanceDownToPlane,tells how far a point must go straight up or down to reach a plane; nothing here is known to call it
+m_nonoshi,D_801C5B9C,curse_hit_spark_request,how a spark at the target is drawn
+m_odin1,D_801F27F0,odin_lance_billboard_matrix,the matrix of a sprite that faces the camera
+m_odin2,D_801F1C3C,odin_sword_billboard_matrix,the matrix of a sprite that faces the camera
+m_odin2,BattleFrame.unk4070,layers,"the short drawing lists before and after what has a depth, as in the battle; here counted in bytes, four for each list"
+m_oil,D_801D472C,oil_jet_scale,the size of the jet of oil; its length grows by quarters of the way
+m_onsen,D_801B0D2C,hot_spring_drop_request,how a drop of the hot water is drawn
+m_otsunami,D_801C0F74,big_wave_splash_request,how a splash of the wave is drawn
+m_otsunami,func_801B0000,StartBigWaveEffect,the way into the program: calls StartBigWaveTask
+m_pink,D_801C9B50,pink_hearts_splash_request,how a splash is drawn; nothing in this program starts the routine that uses it
+m_q_ketsu,D_801BDA90,blood_suck_attacker_spark_request,how a spark near the attacker is drawn
+m_q_ketsu,D_801BDABC,blood_suck_ball_spark_request,how a spark that a ball of light leaves behind is drawn
+m_q_shu,D_801BD644,absorbing_model,the model that is drawn round the attacker
+m_q_shu,D_801BDA90,absorbing_attacker_spark_request,how a spark near the attacker is drawn
+m_q_shu,D_801BDA9C,absorbing_drop_request,how a drop is drawn
+m_q_shu,D_801BDAB0,absorbing_whirl_request,how a light of the whirl is drawn
+m_q_shu,D_801BDABC,absorbing_ball_spark_request,how a spark that a ball of light leaves behind is drawn
+m_q_shu,D_801BDAC8,absorbing_ball_request,how a ball of light is drawn
+m_quasar,D_801D7408,kueisa_explosion_request,how an explosion is drawn; nothing in this program starts the routine that uses it
+m_queig,D_801CB460,quake3_sine_less_three_quarters,"the quarter wave, moved back so that an angle in the last quarter of a turn is the index"
+m_queig,D_801CBC60,quake3_sine_less_half,"the quarter wave, moved back so that an angle in the third quarter of a turn is the index"
+m_queig,D_801CC460,quake3_sine_less_quarter,"the quarter wave, moved back so that an angle in the second quarter of a turn is the index"
+m_queig,D_801CD54C,quake3_first_packet_buffer,one of the two buffers for drawing commands
+m_queig,D_801D954C,quake3_second_packet_buffer,the other buffer for drawing commands
+m_queig,func_801B0000,Quake3PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_queik,D_801B8AE8,quake1_first_packet_buffer,one of the two buffers for drawing commands
+m_queik,D_801C4AE8,quake1_second_packet_buffer,the other buffer for drawing commands
+m_queik,func_801B0000,Quake1PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_queir,D_801C246C,quake2_sine_less_three_quarters,"the quarter wave, moved back so that an angle in the last quarter of a turn is the index"
+m_queir,D_801C2C6C,quake2_sine_less_half,"the quarter wave, moved back so that an angle in the third quarter of a turn is the index"
+m_queir,D_801C346C,quake2_sine_less_quarter,"the quarter wave, moved back so that an angle in the second quarter of a turn is the index"
+m_queir,D_801C4470,quake2_stone_request,how a stone is drawn
+m_queir,D_801C44A0,quake2_first_packet_buffer,one of the two buffers for drawing commands
+m_queir,D_801D04A0,quake2_second_packet_buffer,the other buffer for drawing commands
+m_queir,func_801B0020,Quake2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_queir,LightTask.unk1A,severalTargets,"1 for several targets, 0 for one; nothing reads it"
+m_raise,D_801C3D08,revive_first_packet_buffer,one of the two buffers for drawing commands
+m_raise,D_801CFD08,revive_second_packet_buffer,the other buffer for drawing commands
+m_raise,func_801B0000,RevivePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_rakuseki,D_801C2980,falling_rock_spark_request,how a spark where the rock strikes is drawn
+m_re_do,D_801D5260,blue_energy_unused_burst_animation,the pictures of a burst that nothing in this program starts
+m_re_do,D_801D5624,blue_energy_unused_burst_request,how the burst that nothing in this program starts is drawn
+m_re_do,D_801D5498,blue_energy_explosion_animation,the pictures of an explosion at a target
+m_re_do,D_801D569C,blue_energy_explosion_request,how an explosion at a target is drawn
+m_re_do,D_801D5630,blue_energy_fragment_request,how a glowing piece is drawn
+m_re_do,D_801D564C,blue_energy_stone_request,how a rock is drawn
+m_re_do,D_801D5674,blue_energy_charge_ring_request,how the flash at the attacker is drawn when the power begins to gather
+m_re_do,D_801D568C,blue_energy_shell_request,how a ring that the ball leaves behind is drawn
+m_re_do,D_801D56B8,blue_energy_wave_request,how the wave that shoots out from the attacker is drawn
+m_re_do,D_801D56E4,blue_energy_ball_request,how the models of the ball are drawn
+m_re_do,D_801D56F4,blue_energy_ball_light_request,how the light over the ball is drawn
+m_re_do,func_801B0000,StartBlueEnergyBallEffect,the way into the program: starts the ball of blue energy
+m_shaku,D_801D5290,wave_artillery_unused_burst_animation,the pictures of a burst that nothing in this program starts
+m_shaku,D_801D5654,wave_artillery_unused_burst_request,how the burst that nothing in this program starts is drawn
+m_shaku,D_801D54C8,wave_artillery_explosion_animation,the pictures of an explosion at a target
+m_shaku,D_801D56CC,wave_artillery_explosion_request,how an explosion at a target is drawn
+m_shaku,D_801D5660,wave_artillery_fragment_request,how a glowing piece is drawn
+m_shaku,D_801D567C,wave_artillery_rock_request,how a rock is drawn
+m_shaku,D_801D56A4,wave_artillery_muzzle_flash_request,how the flash at the attacker is drawn when the power begins to gather
+m_shaku,D_801D56BC,wave_artillery_trail_ring_request,how a ring that the ball leaves behind is drawn
+m_shaku,D_801D56D8,wave_artillery_muzzle_light_request,how the light where the power gathers is drawn
+m_shaku,D_801D56E8,wave_artillery_wave_request,how the wave that shoots out from the attacker is drawn
+m_shaku,D_801D5714,wave_artillery_ball_request,how the models of the ball are drawn
+m_shaku,D_801D5724,wave_artillery_ball_light_request,how the light over the ball is drawn
+m_shaku,func_801B0000,StartWaveArtilleryEffect,the way into the program: starts Wave Artillery
+m_reazer,func_801B0034,LaserSkillPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns; nothing starts it, SwapLaserSkillPacketBuffer does this work"
+m_reazer,func_801B0088,StartLaserSkillEffect,the way into the program: starts the attack
+m_reazer,func_801B0300,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_reazer,func_801B03DC,DistanceDownToPlane,tells how far a point must go straight up or down to reach a plane; nothing here is known to call it
+m_reiki,D_801D6200,cold_wave_ball_light_request,how the sprite over the ball is drawn
+m_reiki,D_801D6210,cold_wave_dust_request,how a cloud that the ring of cold throws up is drawn
+m_reiki,D_801D623C,cold_wave_fragment_request,how a piece of mist is drawn
+m_reito,D_801D4A68,freeze_muzzle_light_animation,the pictures of the shine where the ray leaves the attacker
+m_reito,D_801D4AD0,freeze_muzzle_light_request,how the shine where the ray leaves the attacker is drawn
+m_reito,D_801D4B00,freeze_hit_burst_request,how a puff of mist at the target is drawn
+m_reito,func_801B0000,StartFreezeRayEffect,the way into the program: calls StartFreezeRayOnTargets
+m_renbaku,D_801C116C,chain_explosion_first_packet_buffer,one of the two buffers for drawing commands
+m_renbaku,D_801CD16C,chain_explosion_second_packet_buffer,the other buffer for drawing commands
+m_riva,D_801F3518,leviathan_billboard_matrix,the matrix of a sprite that faces the camera
+m_riva,func_801B122C,PlaceLeviathanBillboard,sets the view for something flat that faces the camera at a place
+m_rmissile,D_801D4634,missile_volley_smoke_animation,the pictures of a cloud of dust round the dome of light
+m_rmissile,D_801D47D0,missile_volley_smoke_request,how a cloud of dust round the dome of light is drawn
+m_rmissile,D_801D47C4,missile_volley_unused_explosion_request,how the explosion that nothing in this program starts is drawn
+m_rmissile,func_801B0000,StartMissileVolleyEffect,the way into the program: calls StartMissileVolleyOnTargets
+m_rmissile,func_801B1720,StartMissileVolleyOnTargets,"starts the volley at every target, one after the other"
+m_rocket,D_801D8538,rocket_black_smoke_request,how a cloud of dark dust round the dome of light is drawn
+m_rocket,D_801D8578,rocket_fragment_request,how a glowing fragment is drawn
+m_rocket,D_801D858C,rocket_ring_request,how the ring is drawn
+m_rocket,func_801B0000,StartRocketEffect,the way into the program: starts the attack
+m_rollfire,func_801B0000,StartFourFlamesEffect,the way into the program: calls BeginFourFlames
+m_rollfire,func_801B08C4,BeginFourFlames,loads the textures and starts the four streams of flames
+m_s_beam,D_801C563C,satellite_aiming_frames,"23 frames and 5 more for each target after the first; set at the start, nothing reads it"
+m_saikyo,D_801D6074,sonic_blast_dust_request,how a cloud of dust that a ring throws up is drawn
+m_saikyo,D_801D60A0,sonic_blast_fragment_request,how a glowing piece that a ring throws up is drawn
+m_sailess,D_801B8E7C,silence_first_packet_buffer,one of the two buffers for drawing commands
+m_sailess,D_801C4E7C,silence_second_packet_buffer,the other buffer for drawing commands
+m_sailess,func_801B0000,SilencePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_satan,func_801B008C,SatanSlamPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns; nothing starts it, ChooseSatanSlamPackets does this work"
+m_satan,func_801B0104,ContinueSatanSlam,the way into the program: lets the second part of Satan Slam run
+m_satan,func_801B0380,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_satan,func_801B045C,DistanceDownToPlane,tells how far a point must go straight up or down to reach a plane; the actors stand on the breaking ground with it
+m_scope,D_801BD5F8,scorpion_laser_hit_first_animation,the first of two sets of pictures of the smoke where a beam ends
+m_scope,D_801BD6C0,scorpion_laser_hit_second_animation,the second of two sets of pictures of the smoke where a beam ends
+m_sdust,D_801B95F8,stardust_ray_first_packet_buffer,one of the two buffers for drawing commands
+m_sdust,D_801CD5F8,stardust_ray_second_packet_buffer,the other buffer for drawing commands
+m_sdust,func_801B0000,SwapStardustRayBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_seald,D_801C33AC,shield_first_packet_buffer,one of the two buffers for drawing commands
+m_seald,D_801CF3AC,shield_second_packet_buffer,the other buffer for drawing commands
+m_seald,func_801B0000,ShieldPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_search,D_801B540C,search_beam_spark_request,how a light where a beam ends is drawn
+m_seed,D_801B3E4C,seed_shot_hit_mark_request,how the mark where the seeds hit is drawn
+m_seed,func_801B0810,StartSeedShotOnTarget,starts the shot at one target from a body part of the attacker
+m_sekika,D_801CD460,petrify_ray_hit_first_animation,the first of two sets of pictures of a spark where a beam ends
+m_sekika,D_801CD528,petrify_ray_hit_second_animation,the second of two sets of pictures of a spark where a beam ends
+m_sekika,D_801CD7B4,petrify_light_request,how the light is drawn
+m_sennkoku,D_801B559C,roulette_first_packet_buffer,one of the two buffers for drawing commands
+m_sennkoku,D_801C159C,roulette_second_packet_buffer,the other buffer for drawing commands
+m_sennkoku,func_801B0000,RoulettePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns; nothing here is known to start it"
+m_sflea,D_801D3C78,shadow_flare_flicker_request,how a flickering spark is drawn
+m_sflea,D_801D3D50,shadow_flare_first_packet_buffer,one of the two buffers for drawing commands
+m_sflea,D_801DFD50,shadow_flare_second_packet_buffer,the other buffer for drawing commands
+m_sflea,func_801B0000,ShadowFlarePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_shield,D_801B0F38,arm_shot_image_request,how an image of a flying shot is drawn
+m_shower,func_801B0000,StartPoisonShowerEffect,the way into the program: calls StartPoisonShowerOnTargets
+m_shower,func_801B0D58,StartPoisonShowerOnTargets,"starts the shower at every target, one after the other"

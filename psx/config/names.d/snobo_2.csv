@@ -1,0 +1,163 @@
+segment,token,name,meaning
+snobo,func_800A8CB4,UpdateBoardSound,lets the snowboard sound as the rider's step and the ground ask for
+snobo,func_800A8E20,AddRiderBody,puts the rider's body in its present pose on the list of what is drawn
+snobo,func_800A9DB4,InitFigurePage,makes the packet that sets the texture page with the figures
+snobo,func_800A9DFC,AdvanceRaceTime,lets the race's clock run on by a sixtieth of a second
+snobo,func_800A9FF8,DrawClockFigures,draws the figures and marks of the race's clock
+snobo,func_800AA15C,DrawRaceFigure,"draws one figure, 11 pixels high"
+snobo,func_800AA1D0,DrawRaceSpeed,"draws the speed, with the signs before and behind it"
+snobo,func_800AA44C,DrawRacePause,darkens the picture and shows the word for a pause
+snobo,func_800AA574,ConvertToDecimal,turns a number into one with a decimal digit in four bits
+snobo,func_800AA5E4,AddDecimals,adds two numbers that have a decimal digit in four bits
+snobo,func_800AA66C,ClearSnowPuffs,takes all puffs of snow away
+snobo,func_800AA69C,AddSnowPuff,makes a new puff of snow behind the rider
+snobo,func_800AA7FC,DrawSnowPuffs,draws the puffs of snow and moves them on
+snobo,func_800AAB88,DrawSnowSpray,draws the snow that flies up at the rider's feet
+snobo,func_800AAE1C,PrepareSnowboardModels,makes the addresses in a file of models real ones
+snobo,func_800AAE98,DrawSlopeThings,draws all things on the list of this frame and empties the list
+snobo,func_800AAFE8,DrawSnowboardModel,draws a model with the matrix that is set
+snobo,func_800AB154,DrawShadedFaces,draws the shaded triangles of a model in their own colours
+snobo,func_800AB350,DrawTintedFaces,draws the shaded triangles of a model tinted towards white
+snobo,func_800AB5A0,DrawPictureFaces,draws the triangles of a model that carry a picture
+snobo,func_800AB7E4,DrawSeeThroughFaces,draws the shaded triangles of a model see-through
+snobo,func_800ABA64,UpdateStorySnowman,lets a snowman stand until the rider hits him
+snobo,func_800ABAFC,ThrowStorySnowman,lets a snowman fly who was hit
+snobo,func_800ABB94,FadeStorySnowman,lets a snowman flicker and go
+snobo,func_800ABBE0,HopStorySnowman,the hopping of a snowman
+snobo,func_800ABCE4,UpdateStoryBigSnowman,lets a big snowman stand until the rider hits him
+snobo,func_800ABD74,WobbleStoryBigSnowman,lets a big snowman wobble who was hit
+snobo,func_800ABDFC,FadeStoryBigSnowman,lets a big snowman flicker and go
+snobo,func_800ABE74,SwayStoryBigSnowman,lets a big snowman sway
+snobo,func_800ABEC8,UpdateStoryLog,the routine of a log
+snobo,func_800ABF74,BreakStoryDome,lets a dome of snow break when the rider hits it
+snobo,func_800AC218,ThrowStoryDomePiece,"lets a piece of a dome fly, then flicker and go"
+snobo,func_800AC2A8,FadeStoryDome,lets a dome of snow flicker and go
+snobo,func_800AC2F4,UpdateStoryCrystalGroup,"lets a group of crystals glow until the rider hits it, and breaks it"
+snobo,func_800AC458,ThrowStoryCrystal,"lets a crystal fly that was hit, until it is below the ground"
+snobo,func_800AC518,FadeStoryCrystal,lets a crystal flicker and go
+snobo,func_800AC598,AddStoryCrystalShard,makes a crystal that flies off from a group
+snobo,func_800AC704,UpdateStoryCrystal,lets a crystal glow until the rider hits it
+snobo,func_800AC7BC,UpdateStoryRock,the routine of a rock
+snobo,func_800AC820,FadeStoryRock,lets a rock flicker and go
+snobo,func_800AC86C,UpdateStoryBalloon,"lets a balloon float until the rider touches it, and gives him its points"
+snobo,func_800AC950,ReleaseStoryBalloon,"lets a balloon rise, then flicker and go"
+snobo,func_800AC9DC,UpdateStoryTree,lets a tree stand until the rider hits it
+snobo,func_800ACA48,FellStoryTree,lets a tree fall that was hit
+snobo,func_800ACAB8,FadeStoryTree,lets a tree flicker and go
+snobo,func_800ACB04,PatrolStoryMoogle,lets a moogle walk to and fro between two places
+snobo,func_800ACC24,TurnStoryPatrol,turns a moogle round at the end of its way
+snobo,func_800ACCFC,ThrowStoryMoogle,lets a moogle fly that was hit
+snobo,func_800ACDE4,FadeStoryMoogle,lets a moogle flicker and go
+snobo,func_800ACE30,WaitStoryMoogle,lets a moogle wait before it crosses the way
+snobo,func_800ACE88,CrossStoryMoogle,lets a moogle cross the way
+snobo,func_800ACF80,TurnStoryMoogle,turns a moogle
+snobo,func_800AD068,HopStoryMoogle,lets a moogle hop
+snobo,func_800AD174,HoldStoryMoogle,leaves a moogle where it is until the rider hits it
+snobo,func_800AD1BC,LookRoundStoryMoogle,lets a moogle look round
+snobo,func_800AD2C0,AddStoryDomeMoogle,lets a moogle fly out of a dome of snow that broke
+snobo,func_800AD3F8,DropStoryStalactite,lets a stalactite fall to the ground
+snobo,func_800AD4FC,FadeStoryStalactite,"leaves a stalactite on the ground for its time, lets it flicker and go"
+snobo,func_800AD584,PlaceStoryStalactite,puts a stalactite on a piece of the course
+snobo,func_800AD70C,BounceStorySnowball,lets a ball of snow bounce
+snobo,func_800AD8F0,PlaceStoryBouncingBall,puts a ball of snow that bounces on a piece of the course
+snobo,func_800ADA8C,PlaceStoryCrossingBall,puts a ball of snow that crosses the way on a piece of the course
+snobo,func_800ADC20,StartStoryCrossingBall,starts a ball of snow that crosses the way
+snobo,func_800ADCC0,RollStoryCrossingBall,lets a ball of snow roll across the way
+snobo,func_800ADDD8,PlaceStoryPiece8Balloon,puts a balloon worth one point on piece 8 of the course
+snobo,func_800ADF34,PlaceStoryPiece16Balloon,puts a balloon worth one point on piece 16 of the course
+snobo,func_800AE090,PlaceStoryPiece20Balloon,puts a balloon worth one point on piece 20 of the course
+snobo,func_800AE1EC,PlaceStoryPiece26Balloon,puts a balloon worth one point on piece 26 of the course
+snobo,func_800AE348,PlaceStoryPiece31Snowmen,puts two snowmen on piece 31 of the course
+snobo,func_800AE5E4,PlaceStoryPiece32Balloon,puts a balloon worth one point on piece 32 of the course
+snobo,func_800AE740,PlaceStoryPiece40Snowmen,puts a balloon worth one point and two snowmen on piece 40 of the course
+snobo,func_800AEB2C,PlaceStoryPiece48Snowmen,puts two snowmen and a balloon worth one point on piece 48 of the course
+snobo,func_800AEF18,PlaceStoryPiece56Balloon,puts a balloon worth one point on piece 56 of the course
+snobo,func_800AF074,PlaceStoryPiece58Balloon,puts a balloon worth one point on piece 58 of the course
+snobo,func_800AF1D0,PlaceStoryPiece66Balloon,puts a balloon worth one point on piece 66 of the course
+snobo,func_800AF32C,PlaceStoryPiece73Snowman,puts a snowman of the second kind on piece 73 of the course
+snobo,func_800AF480,PlaceStoryPiece74Snowman,puts a snowman of the second kind on piece 74 of the course
+snobo,func_800AF5D4,PlaceStoryPiece75Snowman,puts a snowman of the second kind on piece 75 of the course
+snobo,func_800AF728,PlaceStoryPiece76Snowman,puts a snowman of the second kind on piece 76 of the course
+snobo,func_800AF87C,PlaceStoryPiece79Balloon,puts a balloon worth one point on piece 79 of the course
+snobo,func_800AF9D8,PlaceStoryPiece85Balloon,puts a balloon worth one point on piece 85 of the course
+snobo,func_800AFB34,PlaceStoryPiece132Balloons,"puts two balloons, worth one and three points, on piece 132 of the course"
+snobo,func_800AFDE4,PlaceStoryPiece133Balloon,puts a balloon worth five points on piece 133 of the course
+snobo,func_800AFF44,PlaceStoryPiece138Balloon,puts a balloon worth one point on piece 138 of the course
+snobo,func_800B01FC,PlaceStoryPiece148Balloon,puts a balloon worth three points on piece 148 of the course
+snobo,func_800B04B8,PlaceStoryPiece161JumpSigns,puts two signs for a jump on piece 161 of the course
+snobo,func_800B072C,PlaceStoryPiece163Balloon,"puts a balloon worth five points on piece 163 of the course, and catches the rider who flies over the piece too low"
+snobo,func_800B0948,PlaceStoryPiece173JumpSign,"puts a sign for a jump on piece 173 of the course, and on every eighth after it up to 213"
+snobo,func_800B0ACC,PlaceStoryPiece177JumpSign,"puts a sign for a jump on piece 177 of the course, and on every eighth after it up to 217"
+snobo,func_800B0C50,PlaceStoryPiece174Balloon,"puts a balloon worth one point on pieces 174, 182, 190 and 198 of the course"
+snobo,func_800B0DF0,PlaceStoryPiece178Balloon,"puts a balloon worth one point on pieces 178, 186, 194 and 202 of the course"
+snobo,func_800B0F90,PlaceStoryPiece206Balloon,puts a balloon worth three points on pieces 206 and 214 of the course
+snobo,func_800B1134,PlaceStoryPiece210Balloon,puts a balloon worth three points on pieces 210 and 218 of the course
+snobo,func_800B12D8,PlaceStoryPiece175BigSnowman,"puts a big snowman with a balloon worth three points above him on pieces 175, 179, 183, 187, 191 and 195 of the course"
+snobo,func_800B15C4,PlaceStoryPiece199BigSnowman,"puts a big snowman with a balloon worth five points above him on pieces 199, 203, 207, 211, 215 and 219 of the course"
+snobo,func_800B00A0,PlaceStoryPiece146Balloon,puts a balloon worth one point on piece 146 of the course
+snobo,func_800B035C,PlaceStoryPiece156Balloon,puts a balloon worth one point on piece 156 of the course
+snobo,D_800FFC04,board_sound,"the sound of the snowboard that is on, 0 for none"
+snobo,D_800FFC08,board_sound_volume,how loud the sound of the snowboard is
+snobo,D_800FFC34,figure_page_packet,the packet that sets the texture page with the figures
+snobo,D_800FFC40,snow_puffs,the eight puffs of snow
+snobo,D_800FFD40,next_snow_puff,the puff that is made next
+snobo,D_800DB4C4,step_board_sounds,the sound of the snowboard for each of the rider's steps
+snobo,D_800DB504,rider_joints,the 19 joints of the rider's body
+snobo,D_800DB9C4,rider_body_parts,the 15 parts of the rider's body that are drawn
+snobo,D_800DBA3C,clock_digit_places,"distances of the clock's digits from its left edge, from the hundredths up"
+snobo,D_800DBA48,clock_mark_pictures,places in the page of the marks between the clock's digits
+snobo,D_800DBA50,clock_mark_widths,widths of the marks between the clock's digits
+snobo,D_800DBA5C,clock_mark_places,distances of the clock's marks from its left edge
+snobo,D_800DBA64,decimal_powers,the powers of two with a decimal digit in four bits
+snobo,D_800DBA84,snow_spray_step,counts the frames for the picture of the snow at the rider's feet
+snobo,D_800DBA88,face_drawers,"the routines that draw the faces of a model, one for each way of drawing"
+snobo,D_800DBD20,balloon_values,the points for each kind of balloon
+snobo,D_800DBDBC,story_moogle_steps,"the models of a moogle that walks, in turn"
+snobo,D_800DBE10,dome_moogle_template,what a moogle from a dome of snow begins with
+snobo,D_800DBE58,stalactite_template,what a stalactite begins with
+snobo,D_800DBEA0,bounce_sound_frame,the frame of the last sound of a ball that bounced
+snobo,D_800DBEA2,bounce_sound_volume,how loud the last sound of a ball that bounced was
+snobo,D_800DBEA8,bouncing_ball_template,what a ball of snow that bounces begins with
+snobo,D_800DBEF0,bouncing_ball_speeds,the movement of each kind of ball that bounces
+snobo,D_800DBEF8,crossing_ball_template,what a ball of snow that crosses the way begins with
+snobo,D_800DBF40,crossing_ball_movements,the movement of each kind of ball that crosses the way
+snobo,D_800DBF70,crossing_ball_turns,the way each kind of ball that crosses the way faces
+snobo,D_800DBF78,crossing_ball_times,"times of the balls that cross the way, for each two kinds"
+snobo,D_800DBF7C,crossing_ball_rolls,how far each kind of ball that crosses the way rolls in a frame
+snobo,D_800DBF84,jump_sign_template,what a sign for a jump begins with
+snobo,D_800DBFCC,jump_sign_models,the models of the signs for a jump
+snobo,D_800DBFD0,piece_8_balloon_place,the place of the balloon on piece 8
+snobo,D_800DBFE8,piece_16_balloon_place,the place of the balloon on piece 16
+snobo,D_800DBFF4,piece_20_balloon_place,the place of the balloon on piece 20
+snobo,D_800DC000,piece_26_balloon_place,the place of the balloon on piece 26
+snobo,D_800DC00C,piece_31_snowman_places,the places of the snowmen on piece 31
+snobo,D_800DC024,piece_32_balloon_place,the place of the balloon on piece 32
+snobo,D_800DC048,piece_40_balloon_place,the place of the balloon on piece 40
+snobo,D_800DC054,piece_40_snowman_places,the places of the snowmen on piece 40
+snobo,D_800DC06C,piece_48_snowman_places,the places of the snowmen on piece 48
+snobo,D_800DC084,piece_48_balloon_place,the place of the balloon on piece 48
+snobo,D_800DC09C,piece_56_balloon_place,the place of the balloon on piece 56
+snobo,D_800DC0A8,piece_58_balloon_place,the place of the balloon on piece 58
+snobo,D_800DC0CC,piece_66_balloon_place,the place of the balloon on piece 66
+snobo,D_800DC0D8,piece_73_snowman_place,the place of the snowman on piece 73
+snobo,D_800DC0E4,piece_74_snowman_place,the place of the snowman on piece 74
+snobo,D_800DC0F0,piece_75_snowman_place,the place of the snowman on piece 75
+snobo,D_800DC0FC,piece_76_snowman_place,the place of the snowman on piece 76
+snobo,D_800DC108,piece_79_balloon_place,the place of the balloon on piece 79
+snobo,D_800DC114,piece_85_balloon_place,the place of the balloon on piece 85
+snobo,D_800DC12C,piece_132_balloon_places,the places of the balloons on piece 132
+snobo,D_800DC144,piece_133_balloon_place,the place of the balloon on piece 133
+snobo,D_800DC150,piece_138_balloon_place,the place of the balloon on piece 138
+snobo,D_800DC15C,piece_146_balloon_place,the place of the balloon on piece 146
+snobo,D_800DC168,piece_148_balloon_place,the place of the balloon on piece 148
+snobo,D_800DC174,piece_156_balloon_place,the place of the balloon on piece 156
+snobo,D_800DC180,piece_161_jump_sign_places,the places of the signs for a jump on piece 161
+snobo,D_800DC198,piece_163_balloon_place,the place of the balloon on piece 163
+snobo,D_800FFD44,piece_173_jump_sign_place,the place worked out for the sign for a jump on piece 173 and the others like it
+snobo,D_800FFD50,piece_177_jump_sign_place,the place worked out for the sign for a jump on piece 177 and the others like it
+snobo,D_800FFD5C,piece_174_balloon_place,the place worked out for the balloon on piece 174 and the others like it
+snobo,D_800FFD68,piece_178_balloon_place,the place worked out for the balloon on piece 178 and the others like it
+snobo,D_800FFD74,piece_206_balloon_place,the place worked out for the balloon on piece 206 and the others like it
+snobo,D_800FFD80,piece_210_balloon_place,the place worked out for the balloon on piece 210 and the others like it
+snobo,D_800FFD8C,piece_175_big_snowman_place,the place worked out for the big snowman on piece 175 and the others like it
+snobo,D_800FFD98,piece_199_big_snowman_place,the place worked out for the big snowman on piece 199 and the others like it

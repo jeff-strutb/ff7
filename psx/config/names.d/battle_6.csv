@@ -1,0 +1,134 @@
+segment,token,name,meaning
+battle,func_800CD400,ActorMovementStep,shows the next picture of the movement a unit makes with its weapon
+battle,func_800CD558,ReadScriptWord,reads two bytes of a unit's script as one value
+battle,func_800CD5E4,PlaceActorBeforeTarget,sets a unit in front of what it attacks
+battle,func_800CD798,ReturnActorToStartPlace,sets a unit back to where it stood when the battle began
+battle,func_800CD82C,HoldCameraScriptsTask,a task that halts the scripts of the camera
+battle,func_800CD860,StartActorMoveToTarget,sends a unit on its way to a place in front of what it attacks
+battle,func_800CDD44,RestartActorScript,lets a unit's script begin again
+battle,func_800CDDA4,UpdateScriptGaugeHold,holds the gauges of the party while a script asks for it
+battle,func_800CDDE8,StartCommandAuraTask,a task that starts the glow around the one who gives a command
+battle,func_800CDE78,StartHitMarkTask,a task that starts the mark of a blow on the unit that is hit
+battle,func_800CDF6C,StartPlainHit,shows a plain hit on the one target of an action
+battle,func_800CDFC4,FlashScreenTask,a task that lets the screen flash white after a wait
+battle,func_800CE058,ResetActorOwnScale,"gives a unit a scale of its own in each direction, beginning at 1"
+battle,func_800CE0C8,StartActorVanish,lets a unit vanish in a given way
+battle,func_800CE21C,StartActorDeathVanish,lets a unit vanish in the way it dies
+battle,func_800CE384,ScrollActorTextureTask,a task that moves the picture on a unit's model
+battle,func_800CE638,UpdateGaugesTask,a task that lets the menu show the HP and MP that a hit leaves
+battle,func_800CE75C,StartTargetGuardEffect,shows that a barrier or a guard takes a part of a hit
+battle,func_800CE7E0,ShowHitNumberTask,a task that shows the number of a hit after a wait
+battle,func_800CE970,ShowHitTask,"a task that shows a hit after a wait: its flash, its number and how the target takes it"
+battle,func_800CEB48,StartHitReaction,"lets a unit take a hit: the sound, the mark, and its hurt movement or its death"
+battle,func_800CF2F0,RaiseActorTask,a task that moves a unit in height for some pictures
+battle,func_800CF3CC,TurnActorTask,a task that turns a unit for some pictures
+battle,func_800CF4A8,SlideActorTask,a task that slides a unit over the ground for some pictures
+battle,func_800CF5BC,MoveActorTask,a task that moves a unit to its target
+battle,func_800CF8C0,StartActorReturn,sends a unit back to where it stood when the battle began
+battle,func_800CFB14,ReturnActorTask,a task that moves a unit back to its place
+battle,func_800CFCB0,HopActorTask,a task that moves a unit over the ground in a hop
+battle,func_800CFE60,RiseThenMoveActorTask,a task that lets a unit rise first and then move to its target
+battle,func_800D01C0,MoveThenDropActorTask,a task that moves a unit to its target and then lets it drop
+battle,func_800D0578,StartHitMarkAfterDelayTask,a task that starts the mark of a blow after a wait
+battle,func_800D061C,PlaySoundAfterDelayTask,a task that plays a sound after a wait
+battle,func_800D06B8,StartActionEffectTask,a task that starts the effect of an action after a wait
+battle,func_800D0760,ShowActionNameTask,a task that shows the name of an action
+battle,func_800D088C,LoadEffectProgram,has the program of an effect read from the disc
+battle,func_800D08B8,LimitMovementsHang,puts the movements of a limit attack into a model
+battle,func_800D0958,LimitMovementsKeep,keeps the movements of a model that a limit attack writes over
+battle,func_800D09D0,LimitMovementsRestore,gives a model back the movements that a limit attack wrote over
+battle,func_800D0A44,EffectNothing,does nothing
+battle,func_800D0A4C,StartLastBossScene,starts the scene of the last battle
+battle,func_800D0AD4,FadeMusicAfterDelayTask,a task that lets the music fade after a wait
+battle,func_800D0B4C,StartItemEffect,"starts the effect of an item, of a thrown weapon or of thrown money"
+battle,func_800D0C80,StartActionEffect,starts the effect of an action
+battle,func_800D1110,PreloadActionEffect,has the program of an action's effect read before it is needed
+battle,func_800D2530,ImageQueueNothing,does nothing
+battle,func_800D2538,ImageQueueLoad,asks for a picture to be loaded into the picture memory
+battle,func_800D2564,ImageQueueStore,asks for a part of the picture memory to be copied to the main memory
+battle,func_800D2590,ImageQueueMove,asks for a part of the picture memory to be copied to another place in it
+battle,func_800D25C0,ImageQueueClear,asks for a part of the picture memory to be cleared
+battle,func_800D25E8,ImageQueueRun,carries out the transfers that were asked for
+battle,func_800D26F8,ImageQueueReset,forgets the transfers that were asked for
+battle,func_800D2710,TimPaletteLoad,asks for the palette of a picture file to be loaded at another place
+battle,func_800D2828,TimPictureLoad,asks for the picture of a picture file to be loaded some texture pages further on
+battle,func_800D32B4,TriangleIsOffScreen,tells whether a triangle lies outside the battle's picture
+battle,func_800D3354,QuadIsOffScreen,tells whether a quad lies outside the battle's picture
+battle,func_800D3418,MirrorModelX,mirrors the model that is drawn from left to right
+battle,func_800D3474,MirrorModelY,mirrors the model that is drawn upside down
+battle,func_800D34C8,MirrorModelZ,mirrors the model that is drawn from front to back
+battle,func_800D3520,ModelMovePage,gives a model another texture page
+battle,func_800D3548,ReadRootStep,reads a step of a model's place from a packed movement
+battle,func_800D35D8,ReadSignedBits,reads a number with a sign from some bits
+battle,func_800D3658,ReadAngleStep,reads a step of an angle from a packed movement
+battle,func_800D376C,ReadAnimationFrame,puts the next picture of a movement into the parts of a model
+battle,func_800D3A6C,ViewMatrixToWorldPos,gives the place in the battle that a matrix as seen by the camera stands for
+battle,func_800D3AF0,DustPuffTask,a task that draws a puff of dust at a point
+battle,func_800D3BF0,FootPuffTask,a task that draws a puff of dust at a foot
+battle,func_800D3D88,FootDustTask,a task that lets dust rise from a unit's feet
+battle,func_800D3F8C,ActorDustPuffTask,a task that waits and then starts a puff of dust beside a unit
+battle,func_800D415C,StartActorDustPuff,starts a puff of dust beside a unit after a wait
+battle,func_800D461C,OrthonormalizeFromSecondColumn,makes a turn right again from its second axis
+battle,func_800D4710,DrawHitMarkPart,a task that draws one picture of a mark
+battle,func_800D491C,StartHitMarkPart,starts one picture of a mark
+battle,func_800D4A64,RunHitMark,a task that runs the script of a mark
+battle,func_800D4C08,StartHitMarkScript,starts the script of a mark at a point
+battle,func_800D4CBC,StartHitMarkScaled,starts a mark of a given size on a unit
+battle,func_800D4D4C,StartHitMark,starts a mark on a unit
+battle,func_800D4D6C,StartHitMarkAt,starts a mark at a point
+battle,func_800D4FF0,ReadEffectMessage,reads the oldest message that an effect has sent
+battle,func_800D508C,FadeScreenTask,a task that lays white over the screen and changes how strong it is
+battle,func_800D5230,FadeStageTask,a task that changes the light of the stage
+battle,func_800D5350,EachTargetTask,a task that calls a routine for one target after the other
+battle,func_800D55A4,GetActorScaledRadius,gives the radius of a unit's body times 16 with its scale
+battle,func_800D57C0,HitMessagesTask,a task that tells the battle of one target after the other that it is hit
+battle,func_800D58D0,StartHitMessages,has the battle told of several targets that they are hit
+battle,func_800D5938,HitListMessagesTask,a task that tells the battle of the units in a list that they are hit
+battle,func_800D5A68,StartHitListMessages,has the battle told of the units in a list that they are hit
+battle,func_800D5AC0,DivideColourChannels,"divides red, green and blue of a colour by a number"
+battle,func_800D5B6C,DrawTrailPieceTask,a task that draws a piece of a trail and lets it fade
+battle,func_800D5D28,LeaveWeaponTrailTask,a task that lays the trail behind a bone
+battle,D_800D3544,model_faces_read,"how many faces the models had, a quad for two"
+battle,D_800D3546,model_faces_drawn,"how many of those faces were drawn, a quad for two"
+battle,D_800EEB28,hop_curves,"the heights of the hops, eight steps each"
+battle,D_800EEBB8,effect_program_files,sector and size of the program of each effect
+battle,D_800EF5B0,item_effect_programs,the number of the effect program of each item
+battle,D_800EF63C,magic_effect_programs,the number of the effect program of each spell
+battle,D_800EF6A8,enemy_skill_effect_programs,the number of the effect program of each enemy skill
+battle,D_800EF6D8,summon_effect_programs,the number of the effect program of each summon
+battle,D_800EF6FC,enemy_attack_effect_programs,the number of the effect program of each attack of the enemies
+battle,D_800EF838,limit_effect_programs,the number of the effect program of each limit attack
+battle,D_800EF8D8,thrown_weapon_effect_programs,the number of the effect program of each thrown weapon
+battle,D_800EF9D8,item_effect_starts,the routine that starts the effect of each item
+battle,D_800EFAF0,magic_effect_starts,the routine that starts the effect of each spell
+battle,D_800EFBC8,enemy_skill_effect_starts,the routine that starts the effect of each enemy skill
+battle,D_800EFC28,enemy_attack_effect_starts,the routine that starts the effect of each attack of the enemies
+battle,D_800EFEA0,limit_effect_starts,the routine that starts the effect of each limit attack
+battle,D_800EFFE0,thrown_weapon_effect_starts,the routine that starts the effect of each thrown weapon
+battle,D_800F01DC,image_queue_end,the next free place in the list of picture transfers
+battle,D_800F01E0,tim_palette_place,the next place in the ring of palette areas
+battle,D_800F01E4,tim_picture_place,the next place in the ring of picture areas
+battle,D_800F01E8,dust_puff_picture,the picture of a puff of dust at a point
+battle,D_800F01F8,dust_puff_matrix,the matrix a puff of dust is drawn with
+battle,D_800F0218,foot_puff_picture,the picture of a puff of dust at a foot
+battle,D_800F0228,billboard_matrix,the matrix of the last scaled picture that faces the camera
+battle,D_800F0B14,hit_mark_animations,the moving pictures the marks of blows are made of
+battle,D_800F0C44,hit_mark_shared_scripts,lists that several scripts of marks use
+battle,D_800F0F98,hit_mark_scripts,the script of each mark
+battle,D_800F10B8,hit_mark_matrix,the matrix a picture of a mark is drawn with
+battle,D_800F10D8,effect_message_next,the next place to write in the ring of effect messages
+battle,D_800F10DC,effect_message_read,the next place to read in the ring of effect messages
+battle,D_800F10E0,screen_fade,"the task that lays white over the screen, 0 for none"
+battle,D_800F10E4,stage_fade,"the task that changes the light of the stage, 0 for none"
+battle,D_800F10E8,trail_edge_turn,which of the two kept edges of a trail is written next
+battle,D_800F4B2C,tim_palette_areas,where the last eight palettes go
+battle,D_800F4B6C,tim_picture_areas,where the last eight pictures go
+battle,D_800F4BAC,image_queue,the picture transfers that wait to be carried out
+battle,D_800F4CEC,effect_message_kinds,what each message of the ring says
+battle,D_800F4D2C,effect_messages,the ring of messages that effects send to the battle
+battle,D_800F4E6C,trail_edges,the last two edges of the trail
+battle,D_800F9984,kept_body_movements,the movements of the body that a limit attack wrote over
+battle,D_801679BC,kept_weapon_movements,the movements of the weapon that a limit attack wrote over
+battle,D_800FA9C0,fallen_actor,the unit whose fall was shown last
+battle,D_80166F68,script_switches,values that the scripts of the camera and of the units set by number; the first holds the gauges
+battle,D_80163A98,hakou_actor_not_third_target,set when the unit that uses limit attack 2 is not the one in D_800FA9E8

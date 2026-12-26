@@ -1,0 +1,158 @@
+segment,token,name,meaning
+m_deadsef,func_801B0040,DeadSephirothEntry,the way into the program: starts the scene of Sephiroth's end
+m_deadsef,func_801B0060,DrawDeadSephirothPart,draws one part of the body from faces that move on their own
+m_deadsef,func_801B0DE4,ReadDeadSephirothScript,reads the next number of a script
+m_deadsef,func_801B0E20,BendDeadSephirothMove,bends an even move so that it begins or ends softly
+m_deadsef,func_801B0F18,GetDeadSephirothScenePlace,gives the place of an actor or of one of its parts as a matrix sees it
+m_deadsef,func_801B1014,RunDeadSephirothCameraScript,runs a camera script: moves the eye and the point looked at
+m_deadsef,func_801B1F6C,StartDeadSephirothCameraScript,starts the task that runs a camera script
+m_deadsef,func_801B1FD0,CutDeadSephirothPart,takes one part's model apart into faces
+m_deadsef,func_801B2748,CutDeadSephiroth,takes the whole body apart as it stands
+m_deadsef,func_801B2908,MoveDeadSephirothFaces,moves all faces that have come off by one frame
+m_deadsef,func_801B2C30,DissolveDeadSephirothTask,draws the body while its faces fly away
+m_deadsef,func_801B2DFC,FlashDeadSephirothTask,flashes the screen by a list of frames
+m_deadsef,func_801B2EFC,DrawDeadSephirothRay,draws one ray of light at the matrix that is set
+m_deadsef,func_801B2F64,DrawDeadSephirothRayTask,runs one ray of light
+m_deadsef,func_801B3108,StartDeadSephirothRaysTask,sends rays of light out of the body
+m_deadsef,func_801B3274,DrawDeadSephirothGlintTask,draws one glint on the body
+m_deadsef,func_801B338C,StartDeadSephirothGlintsTask,lets glints show on the body
+m_deadsef,func_801B3568,WhitenDeadSephirothScreenTask,makes the screen go white at the end
+m_deadsef,func_801B361C,LeadDeadSephirothScene,runs the scene by its timetable
+m_deadsef,func_801B384C,StageDeadSephirothScene,starts the scene of Sephiroth's end
+m_deadsef,D_801B42B8,dead_sephiroth_scene_matrix,the matrix the camera script's places are in: the middle of the body
+m_deadsef,D_801B42D8,dead_sephiroth_face_corners,"corners of the face that is being drawn, in the fast RAM"
+m_deadsef,D_801B42DC,dead_sephiroth_camera_script,the camera script of the scene
+m_deadsef,D_801B4314,dead_sephiroth_cut_work,"working memory for taking the body apart, in the fast RAM"
+m_deadsef,D_801B4318,dead_sephiroth_move_work,"working memory for moving the faces, in the fast RAM"
+m_deadsef,D_801B431C,dead_sephiroth_body_matrix,where the loose faces are as a whole; it drifts along z
+m_deadsef,D_801B433C,dead_sephiroth_part_request,how a part of the body is drawn
+m_deadsef,D_801B434C,dead_sephiroth_body_view,"the matrix of the loose faces in the view, in the fast RAM"
+m_deadsef,D_801B4350,dead_sephiroth_flash_frames,the frames of the flashes
+m_deadsef,D_801B4374,dead_sephiroth_ray_request,how a ray is drawn
+m_deadsef,D_801B4384,dead_sephiroth_ray_view,the matrix at the body's middle that faces the camera
+m_deadsef,D_801B43A4,dead_sephiroth_ray_shape,the width of a ray and how far from the middle it begins
+m_deadsef,D_801B43C4,dead_sephiroth_ray_work,"working memory of a ray, in the fast RAM"
+m_deadsef,D_801B43C8,dead_sephiroth_ray_count,the rays that are due in 256ths
+m_deadsef,D_801B43CC,dead_sephiroth_glint_request,how a glint is drawn
+m_deadsef,D_801B43DC,dead_sephiroth_glint_count,the glints that are due in 256ths
+m_deadsef,D_801B43E0,dead_sephiroth_camera_eye,the camera's eye and how it moves
+m_deadsef,D_801B440C,dead_sephiroth_camera_target,the point the camera looks at and how it moves
+m_deadsef,D_801B4438,dead_sephiroth_camera_point,the camera point a command is for
+m_deadsef,D_801B443C,dead_sephiroth_camera_other,the other of the two camera points
+m_deadsef,D_801B4440,dead_sephiroth_ray_angle,the angle of the last ray
+m_deadsef,D_801B4444,dead_sephiroth_middle,the middle of the body
+m_deadsef,D_801B444C,dead_sephiroth_light_place,where the rays come from; it drifts with the faces
+m_deadsef,D_801B4454,dead_sephiroth_faces,the corners of each face as ways from its middle
+m_deadsef,D_801C73D4,dead_sephiroth_face_middles,the middle of each face
+m_deadsef,D_801CBFB4,dead_sephiroth_face_whiteness,how white each face is
+m_deadsef,D_801CD2AC,dead_sephiroth_face_moves,when each face comes off and its speed
+m_death,func_801B0000,DeathPacketBufferTask,gives the effect its buffer for drawing commands
+m_death,func_801B0054,DeathEntry,the way into the program: starts Death
+m_death,func_801B007C,GetDeathTurnBetween,finds the axis and the angle that turn one direction into another
+m_death,func_801B0158,MakeDeathAxisTurn,makes the matrix that turns by an angle round any axis
+m_death,func_801B02D4,PutPointOnDeathPlane,puts a point onto a plane
+m_death,func_801B03B0,GetDeathPlaneHeight,tells how far a point must go straight up to reach a plane
+m_death,func_801B0494,DrawDeathSweepQuads,draws the eight quads between two edges of the sweep
+m_death,func_801B05A4,ProjectDeathSweepEdge,projects the nine points of one edge of the sweep
+m_death,func_801B07A8,DrawDeathTrailQuadReversed,draws one quad of the trail with its corners the other way round; not used
+m_death,func_801B0858,DrawDeathTrailQuad,draws one quad of the blade's trail
+m_death,func_801B0978,ProjectDeathTrailEdge,projects the two ends of the blade
+m_death,func_801B09EC,DrawDeathLine,draws a line between two points in the battle; not used
+m_death,func_801B0B1C,GetDeathBonePoint,gives the place in the battle of a point on a part of an actor
+m_death,func_801B0C20,DrawDeathScytheTrail,draws the trail of the blade
+m_death,func_801B0EFC,DrawDeathSweep,draws the wide sweep of the scythe round the reaper
+m_death,func_801B1AF4,RunDeathReaperOnOne,leads the reaper against one target
+m_death,func_801B1D20,RunDeathReaperOnAll,leads the reaper against several targets
+m_death,func_801B1F14,DrawDeathSmokeSpreading,draws four puffs that spread out from the reaper
+m_death,func_801B2228,DrawDeathSmokeSinking,draws one puff that circles down round the reaper
+m_death,func_801B2478,DrawDeathSmokeGathering,draws four puffs that gather at the reaper's place
+m_death,func_801B278C,RunDeathSmoke,runs the smoke and the dark and lets the reaper come
+m_death,func_801B2E14,PlaceDeathReaper,finds the place of the reaper and starts all that shows it
+m_death,func_801B31B4,StartDeathOnTargets,starts the magic Death
+m_death,D_801B3248,death_textures,the textures of the smoke
+m_death,D_801BE614,death_blade_inner_point,one end of the blade on the scythe's part
+m_death,D_801BE61C,death_blade_outer_point,the other end of the blade
+m_death,D_801BE624,death_straight_way,the direction the reaper's angle is counted from
+m_death,D_801BE634,death_spreading_request,how a puff that spreads out is drawn
+m_death,D_801BE640,death_sinking_request,how a puff that circles down is drawn
+m_death,D_801BE64C,death_gathering_request,how a puff that gathers is drawn
+m_death,D_801BE658,death_packet_buffer_a,one of the two buffers for drawing commands
+m_death,D_801CA658,death_packet_buffer_b,the other buffer
+m_death,D_801D6658,death_packet_pointer,where the next drawing command goes
+m_death,D_801D665C,death_buffer_task,the task that changes the buffers
+m_death,D_801D6660,death_targets,the targets as bits
+m_death,D_801D6664,death_actor,the actor that casts the magic
+m_death,D_801D6668,death_reaper_place,where the reaper stands
+m_death,D_801D6670,death_trail_newest,where the next entry of the trail goes
+m_death,D_801D6674,death_trail_oldest,the oldest entry of the trail
+m_death,D_801D6678,death_trail_count,how many entries the trail has
+m_death,D_801D667C,death_trail,where the scythe has been in the last frames
+m_death,D_801D687C,death_next_puff,the place the next puff of smoke gets
+m_death,D_801D6880,death_puffs,places and sizes of the puffs
+m_death,D_801D6D00,death_way,the way from the actor to the targets' middle
+m_death,D_801D6D10,death_targets_middle,the middle of the targets
+m_death,D_801D6D18,death_sweep_edges,the edges between two entries of the sweep
+m_death,D_801D7518,death_edge_points,the nine points of one edge
+m_debaria,func_801B0000,DeBarrierPacketBufferTask,gives the effect its buffer for drawing commands
+m_debaria,func_801B0054,BreakDeBarrierTriangles,readies a loose piece for every triangle of the barrier's model
+m_debaria,func_801B0314,SetUpDeBarrierPieces,readies the pieces of the whole model
+m_debaria,func_801B036C,DrawDeBarrierTriangles,draws and moves the triangles that have broken off
+m_debaria,func_801B0A18,GetDeBarrierSine,the sine of an angle
+m_debaria,func_801B0ABC,GetDeBarrierCosine,the cosine of an angle
+m_debaria,func_801B0B58,BuildDeBarrierPieceTurn,makes the matrix of a tumbling piece
+m_debaria,func_801B0CD4,DrawDeBarrierPieces,draws the whole barrier in its pieces
+m_debaria,func_801B0D4C,DeBarrierEntry,the way into the program: starts DeBarrier
+m_debaria,func_801B0D6C,RunDeBarrierWall,runs the barrier that breaks in front of one target
+m_debaria,func_801B0F30,RunDeBarrierFlash,runs the flash before the barrier breaks
+m_debaria,func_801B112C,StartDeBarrierOnTarget,starts the barrier of one target
+m_debaria,func_801B12F8,StartDeBarrierOnTargets,starts DeBarrier
+m_debaria,D_801B136C,debarrier_wall_model,the model of the barrier that breaks
+m_debaria,D_801B19C8,debarrier_flash_model,the model of the flash
+m_debaria,D_801B2AF0,debarrier_piece_fades,how far a loose piece has gone to the far colour in each frame
+m_debaria,D_801B2B18,debarrier_packet_buffer_a,one of the two buffers for drawing commands
+m_debaria,D_801BEB18,debarrier_packet_buffer_b,the other buffer
+m_debaria,D_801CAB18,debarrier_packet_pointer,where the next drawing command goes
+m_debaria,D_801CAB1C,debarrier_buffer_task,the task that changes the buffers
+m_debaria,D_801CAB20,debarrier_next_set,the set of pieces the next target gets
+m_debaria,D_801CAB24,debarrier_pieces,"the loose pieces, 64 for each target"
+m_debucho,func_801B0040,FatChocoboEntry,the way into the summon
+m_debucho,func_801B0068,MakeFatChocoboBillboard,readies a scaled picture that faces the camera at a point
+m_debucho,func_801B0184,ReadFatChocoboScript,reads the next number of a script
+m_debucho,func_801B01C0,RunFatChocoboCamera,runs a camera script: moves the eye and the point looked at
+m_debucho,func_801B11DC,StartFatChocoboCamera,starts the task that runs a camera script
+m_debucho,func_801B1240,RunFatChocoboShadow,draws the shadow of the falling chocobo on the ground
+m_debucho,func_801B1414,RunFatChocoboRing,draws the ring that runs out over the ground
+m_debucho,func_801B1584,RunFatChocoboSmoke,draws and moves one puff of smoke
+m_debucho,func_801B16BC,StartFatChocoboSmoke,starts the smoke as the chocobo lands
+m_debucho,func_801B18B0,ShakeFatChocoboCamera,shakes the camera after the landing
+m_debucho,func_801B1980,DropFatChocobo,lets the chocobo fall
+m_debucho,func_801B19EC,DrawFatChocoboSky,draws a tile of one colour behind the battle while the chocobo falls
+m_debucho,func_801B1A98,RunFatChocoboScene,runs the summon by its timetable
+m_debucho,func_801B1D64,StartFatChocoboScene,starts the summon
+m_debucho,D_801B1E80,fat_chocobo_textures,the textures of the summon
+m_debucho,D_801C4030,fat_chocobo_space,"where the summon stands and which way it faces, as a matrix"
+m_debucho,D_801C4050,fat_chocobo_turn,the turn fat_chocobo_space is made of
+m_debucho,D_801C4078,fat_chocobo_camera_script_a,one of the two camera scripts
+m_debucho,D_801C40F4,fat_chocobo_camera_script_b,the other camera script
+m_debucho,D_801C4170,fat_chocobo_shadow_request,how the shadow is drawn
+m_debucho,D_801C4180,fat_chocobo_shadow_matrix,the size of the shadow
+m_debucho,D_801C41A0,fat_chocobo_shadow_view,"the shadow's matrix in the view, in the fast RAM"
+m_debucho,D_801C41A4,fat_chocobo_ring_request,how the ring is drawn
+m_debucho,D_801C41B4,fat_chocobo_ring_matrix,the size of the ring
+m_debucho,D_801C41D4,fat_chocobo_ring_view,"the ring's matrix in the view, in the fast RAM"
+m_debucho,D_801C41D8,fat_chocobo_smoke_pictures,the sixteen pictures of a puff
+m_debucho,D_801C4218,fat_chocobo_smoke_request,how a puff is drawn
+m_debucho,D_801C4224,fat_chocobo_sky_tiles,"the tile behind the battle, twice"
+m_debucho,D_801C4244,fat_chocobo_sky_side,which of the two tiles is in use
+m_debucho,D_801C4248,fat_chocobo_camera_eye,the camera's eye and how it moves
+m_debucho,D_801C4270,fat_chocobo_camera_target,the point the camera looks at and how it moves
+m_debucho,D_801C4298,fat_chocobo_camera_point,the camera point a command is for
+m_debucho,D_801C429C,fat_chocobo_camera_other,the other of the two camera points
+m_debucho,D_801C42A0,fat_chocobo_view,the summon's space as the camera sees it
+m_debucho,D_801C42C0,fat_chocobo_targets,the targets as bits
+m_deadsef,D_801CF89A,dead_sephiroth_script_numbers,"numbers a script takes when its own number is below 0, counted from 1"
+m_death,D_801B9658,death_battle_data,the program's data the battle gets back
+m_debaria,D_801B22EC,debarrier_sine_table,the sines of the first quarter turn
+m_debucho,D_801BAC54,fat_chocobo_data,the summon's data the battle gets back
+m_debucho,D_801C4058,fat_chocobo_billboard_matrix,size and place of a picture that faces the camera
+m_debucho,D_801C42C2,fat_chocobo_script_numbers,"numbers a script takes when its own number is below 0, counted from 1"

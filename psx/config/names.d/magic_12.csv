@@ -1,0 +1,178 @@
+segment,token,name,meaning
+m_dokufuki,func_801B006C,DrawPoisonBreathCloud,draws one cloud of the poison breath
+m_dokufuki,func_801B01E8,DrawPoisonBreathPuff,draws one puff of the poison breath and moves it on
+m_dokufuki,func_801B07F8,StartPoisonBreathOnTarget,starts the poison breath on one target
+m_dokufuki,func_801B08C4,StartPoisonBreath,starts the attack Poison Breath
+m_dokufuki,func_801B096C,StartPoisonBreathFromOtherPart,starts Poison Breath for an attacker whose breath leaves another body part
+m_dokufuki,D_801B0A20,poison_breath_textures,textures of the poison breath
+m_dokufuki,D_801C8AA4,poison_puff_picture_count,how many pictures the puff has
+m_dokufuki,D_801C8E78,poison_breath_part,which body part of the attacker the breath leaves
+m_dokufuki,D_801C8E7C,poison_cloud_request,how a cloud of the poison breath is drawn
+m_dokufuki,D_801C8E88,poison_cloud_sprites,animated sprites of the clouds
+m_dokufuki,D_801C8E90,poison_puff_request,how a puff of the poison breath is drawn
+m_dokufuki,D_801E0E9C,poison_breath_packets,next free packet of the poison breath
+m_dragonn,func_801B0074,DrawDragonForceFlatLight,draws the turning light as a flat sprite; nothing is known to use it
+m_dragonn,func_801B01D8,DrawDragonForceLight,draws the turning light in the target's middle
+m_dragonn,func_801B037C,DrawDragonForceShrinking,draws a ring of light that closes in on the target
+m_dragonn,func_801B054C,DrawDragonForceGrowing,draws a ring of light that opens round the target
+m_dragonn,func_801B0720,RunDragonForce,runs Dragon Force frame by frame
+m_dragonn,func_801B08E0,SetUpDragonForce,sets up the rings and the light
+m_dragonn,func_801B0A54,BeginDragonForce,starts Dragon Force
+m_dragonn,D_801B0B20,dragon_force_textures,textures of Dragon Force
+m_dragonn,D_801C26FC,dragon_force_light_model,model of the turning light
+m_dragonn,D_801C2918,dragon_force_light_request,how the flat light is drawn
+m_dragonn,D_801C2924,dragon_force_closing_models,models of the rings that close in
+m_dragonn,D_801C2934,dragon_force_opening_models,models of the rings that open
+m_dragonn,D_801C2944,dragon_force_ring_starts,the frame each ring starts at
+m_dragonn,D_801DA954,dragon_force_packets,next free packet of Dragon Force
+m_dragonn,D_801DA958,dragon_force_buffer_task,the task that changes the packet buffers
+m_dragonn,D_801DA95C,dragon_force_target,the target of Dragon Force
+m_dynamite,func_801B04D0,DrawDynamiteFuseSparks,draws the sparks of the burning fuse
+m_dynamite,func_801B0898,DrawThrownDynamiteTask,draws the thrown stick of dynamite and moves it on
+m_dynamite,func_801B0A30,DrawHeldDynamiteTask,draws the stick of dynamite in the attacker's hand
+m_dynamite,func_801B0DB4,DrawDynamitePieceTask,draws one glowing piece of the burst stick
+m_dynamite,func_801B0FD0,DrawDynamiteBlastTask,draws the blast of the dynamite
+m_dynamite,func_801B111C,DirectDynamiteTask,runs the limit break Dynamite frame by frame
+m_dynamite,func_801B13F8,StartDynamite,starts the limit break Dynamite
+m_dynamite,D_801B1484,dynamite_textures,textures of Dynamite
+m_dynamite,D_801C4858,dynamite_fuse_end,the end of the fuse seen from the stick
+m_dynamite,D_801C4860,dynamite_spark_reach,how far a spark flies from the fuse
+m_dynamite,D_801C4868,dynamite_thrown_scale,size of the thrown stick
+m_dynamite,D_801C4878,dynamite_thrown_request,how the thrown stick is drawn
+m_dynamite,D_801C4888,dynamite_thrown_turn,turn of the thrown stick
+m_dynamite,D_801C4890,dynamite_held_scale,size of the stick in the hand
+m_dynamite,D_801C48A0,dynamite_held_request,how the stick in the hand is drawn
+m_dynamite,D_801C48B0,dynamite_piece_request,how a piece of the burst stick is drawn
+m_dynamite,D_801C48C0,dynamite_blast_request,how the blast is drawn
+m_dynamite,D_801DC8D0,dynamite_packets,next free packet of Dynamite
+m_dynamite,D_801DC8D4,dynamite_targets,a bit for each target of Dynamite
+m_echoes,func_801B0020,DrawEchoScreenSprite,draws one sprite of the Echo Screen
+m_echoes,func_801B0108,RunEchoScreen,runs the Echo Screen on one target
+m_echoes,func_801B02BC,StartEchoScreenOnTarget,starts the Echo Screen on one target
+m_echoes,D_801B64B4,echo_screen_sprite,animated sprite of the Echo Screen
+m_echoes,D_801B6870,echo_screen_request,how a sprite of the Echo Screen is drawn
+m_echoes,D_801D687C,echo_screen_packets,next free packet of the Echo Screen
+m_elecball,func_801B0020,DrawElectricShockBoltSpark,draws one spark that the flying bolt leaves behind
+m_elecball,func_801B00E8,RunElectricShockBolt,moves the bolt to the target
+m_elecball,func_801B01C0,DrawElectricShockGlow,draws the glow on the target
+m_elecball,func_801B02FC,DrawElectricShockSparkRing,draws a ring of 16 sparks that turns round the target
+m_elecball,func_801B0518,DrawElectricShockCrackle,draws the electricity that crackles on the target
+m_elecball,func_801B0694,RunElectricShockOnTarget,runs the attack on one target frame by frame
+m_elecball,func_801B0BD0,DrawElectricShockCharge,draws the charge that gathers on the attacker
+m_elecball,func_801B0D4C,RunElectricShock,runs Electric Shock frame by frame
+m_elecball,func_801B0E98,StartElectricShock,starts the attack Electric Shock
+m_elecball,D_801B0F18,electric_shock_textures,textures of Electric Shock
+m_elecball,D_801D11A0,electric_shock_bolt_request,how a spark of the bolt is drawn
+m_elecball,D_801D11AC,electric_shock_glow_request,how the glow is drawn
+m_elecball,D_801D11BC,electric_shock_ring_request,how a spark of the ring is drawn
+m_elecball,D_801D11CC,electric_shock_crackle_request,how the crackle is drawn
+m_elecball,D_801D11D8,electric_shock_charge_request,how the charge is drawn
+m_elecball,D_801EF1E4,electric_shock_packets,next free packet of Electric Shock
+m_elevator,func_801B0020,DrawWallShotShard,draws one shard of glass and moves it on
+m_elevator,func_801B0418,RunWallShotShards,draws all shards that fly
+m_elevator,func_801B04E0,TakeWallShotShard,finds a free place for a shard and takes it
+m_elevator,func_801B0528,DrawWallShotPuff,draws the puff where a shot hit
+m_elevator,func_801B05E4,DrawWallShotMark,draws the bright star where a shot goes through the glass
+m_elevator,func_801B0854,StartWallShotShards,breaks 20 shards out of the glass
+m_elevator,func_801B0A10,CutShotWithRoundWall,finds the two places where a shot goes through the round wall
+m_elevator,func_801B0BC0,RunWallShots,lets the shots sweep along the wall
+m_elevator,func_801B0EF0,StartWallShots,starts the shots on the wall of the lift
+m_elevator,D_801B10EC,wall_shot_circle_middle,middle of the round wall
+m_elevator,D_801B10F4,wall_shot_shard_corner_1,first corner of a shard
+m_elevator,D_801B10FC,wall_shot_shard_corner_2,second corner of a shard
+m_elevator,D_801B1104,wall_shot_shard_corner_3,third corner of a shard
+m_elevator,D_801B110C,wall_shot_puff_request,how a puff is drawn
+m_elevator,D_801B1118,wall_shot_star_middle,middle of the star
+m_elevator,D_801B1120,wall_shot_shard_turn,random turn of a shard's way off the shot
+m_elevator,D_801B1128,wall_shot_shard_speed,scale that gives the speed of a shard
+m_elevator,D_801B113C,wall_shot_sound_given,set when the first hit has given its sound
+m_elevator,D_801B1140,wall_shot_near_hit,the near place where a shot goes through
+m_elevator,D_801B1148,wall_shot_far_hit,the far place where a shot goes through
+m_elevator,D_801B1150,wall_shot_way,the way of the shot
+m_elevator,D_801B1158,wall_shot_missed,not 0 when the shot misses the round wall
+m_elevator,D_801B115C,wall_shot_shards,the 600 places for shards
+m_elevator,D_801D65BC,wall_shot_packets,next free packet of the shots
+m_elevator,D_801D65C0,wall_shot_shooter,the place the shots come from
+m_elevator,D_801D65C8,wall_shot_equation_b,middle number of the square equation of shot and circle
+m_elevator,D_801D65CC,wall_shot_equation_c,last number of the square equation of shot and circle
+m_elevator,D_801D65D0,wall_shot_shooter_x,the shooter seen from the circle's middle along x
+m_elevator,D_801D65D4,wall_shot_shooter_z,the shooter seen from the circle's middle along z
+m_energy,func_801B0584,DrawEnergyShotFragment,draws one glowing fragment and moves it on
+m_energy,func_801B07A0,DrawEnergyShotRing,draws the ring that spreads from the hit
+m_energy,func_801B08E8,DrawEnergyShotDome,draws the dome of light where the shot hits
+m_energy,func_801B0D04,DrawEnergyShotExplosion,draws one explosion near the target
+m_energy,func_801B0DC0,DrawEnergyShotMuzzleLight,draws the light at the place the shot leaves from
+m_energy,func_801B0EF8,DrawEnergyShotBeam,draws the beam between the attacker and the ball
+m_energy,func_801B10F0,DrawEnergyShotBall,draws the ball of energy on its flight
+m_energy,func_801B13F4,RunEnergyShot,runs the energy shot on one target frame by frame
+m_energy,func_801B1850,StartEnergyShotOnTarget,starts the energy shot on one target
+m_energy,func_801B1990,StartEnergyShot,starts the energy shot
+m_energy,D_801B19FC,energy_shot_textures,textures of the energy shot
+m_energy,D_801D2160,energy_shot_beam_model_1,first model of the beam
+m_energy,D_801D26C4,energy_shot_beam_model_2,second model of the beam
+m_energy,D_801D2C28,energy_shot_ball_model_1,first model of the ball
+m_energy,D_801D3BCC,energy_shot_ball_model_2,second model of the ball
+m_energy,D_801D4B70,energy_shot_ball_model_3,third model of the ball
+m_energy,D_801D4EA8,energy_shot_dome_model,model of the dome
+m_energy,D_801D6C4C,energy_shot_dome_shade_model,model of the dome that is drawn with its own shade
+m_energy,D_801D6FD4,energy_shot_explosion_picture_count,how many pictures the explosion has
+m_energy,D_801D7164,energy_shot_fragment_request,how a fragment is drawn
+m_energy,D_801D7170,energy_shot_ring_turn,turn of the ring
+m_energy,D_801D7178,energy_shot_ring_request,how the ring is drawn
+m_energy,D_801D7188,energy_shot_dome_light,light of the dome
+m_energy,D_801D718C,energy_shot_dome_request,how the dome is drawn
+m_energy,D_801D719C,energy_shot_explosion_request,how an explosion is drawn
+m_energy,D_801D71A8,energy_shot_muzzle_request,how the light at the attacker is drawn
+m_energy,D_801D71B4,energy_shot_beam_light,light of the beam
+m_energy,D_801D71B8,energy_shot_beam_request,how the beam is drawn
+m_energy,D_801D71C8,energy_shot_beam_turn,turn of the beam's models
+m_energy,D_801D71D0,energy_shot_ball_light,light of the ball
+m_energy,D_801D71D4,energy_shot_ball_scale,size of the ball
+m_energy,D_801D71E4,energy_shot_ball_request,how the models of the ball are drawn
+m_energy,D_801D71F4,energy_shot_ball_light_request,how the sprite over the ball is drawn
+m_energy,D_801D7200,energy_shot_ball_turn,turn of the ball's models
+m_energy,D_801D7208,energy_shot_ball_place,place of the ball
+m_energy,D_801D7214,energy_shot_matrix,matrix that points from the attacker to the target
+m_energy,D_801EF234,energy_shot_packets,next free packet of the energy shot
+m_erave,func_801B0494,EarthRaveLavaTask,throws up the lava of one blow and draws it
+m_erave,func_801B0AB0,DrawEarthRaveSmokeTask,draws one cloud of smoke that a blow drives out
+m_erave,func_801B0C9C,DrawEarthRaveWhirlTask,draws the whirl on the ground of a strong blow
+m_erave,func_801B0E58,DrawEarthRaveRockTask,draws one rock broken out of the ground
+m_erave,func_801B1074,EarthRaveBurstTask,runs what shows of one blow
+m_erave,func_801B1784,PlaceEarthRaveAttacker,finds where the attacker stands for a later blow
+m_erave,func_801B1904,PlaceEarthRaveFirstBlow,finds where the attacker stands for the first blow
+m_erave,func_801B1AD0,DirectEarthRaveTask,runs Earth Rave frame by frame
+m_erave,func_801B2200,StartEarthRaveTimetableTask,starts the timetable of Earth Rave one frame later
+m_erave,func_801B226C,StartEarthRave,starts the limit break Earth Rave
+m_erave,D_801B22F8,earth_rave_textures,textures of Earth Rave
+m_erave,D_801CACD0,earth_rave_whirl_model,model of the whirl
+m_erave,D_801D1340,earth_rave_smoke_up,the way the smoke's sprite points before it is turned
+m_erave,D_801D1360,earth_rave_rock_models,the four models of the rocks
+m_erave,D_801D1370,earth_rave_lava_request,how a drop of lava is drawn
+m_erave,D_801D137C,earth_rave_smoke_request,how a cloud of smoke is drawn
+m_erave,D_801D1388,earth_rave_step_frames,frames in which the attacker goes to the next target
+m_erave,D_801D139C,earth_rave_blow_frames,frames in which a blow lands
+m_erave,D_801D13B0,earth_rave_dust_frames,frames in which dust rises at the attacker's feet
+m_erave,D_801D13D8,earth_rave_sound_frames,frames in which a sound comes
+m_erave,D_801D13F8,earth_rave_sounds,the sounds that go with those frames
+m_erave,D_801E9418,earth_rave_packets,next free packet of Earth Rave
+m_erave,D_801E941C,earth_rave_buffer_task,the task that changes the packet buffers
+m_erave,D_801E9420,earth_rave_targets,a bit for each target of Earth Rave
+m_erave,D_801E9424,earth_rave_attacker,the actor who does Earth Rave
+m_erave,D_801E9428,earth_rave_lava_drops,100 drops of lava for each blow
+m_erave,D_801EC308,earth_rave_place,where the attacker is now
+m_erave,D_801EC310,earth_rave_goal,where the attacker goes and how it is turned there
+m_erave,D_801EC318,earth_rave_step,the way of the attacker in one frame
+m_erave,D_801EC320,earth_rave_home,the attacker's place before the attack
+m_erave,D_801EC328,earth_rave_home_turn,the attacker's turn before the attack
+m_escape,func_801B0020,CopyEscapePicture,copies the picture that is shown into the textures
+m_escape,func_801B009C,SetupEscapeTiles,makes the tiles of the picture ready
+m_escape,func_801B063C,EscapeTilesTask,lets the picture swim and then fall to pieces
+m_escape,func_801B0E00,HideEscapeBattle,takes the battle off the screen under the tiles
+m_escape,func_801B0E60,SetupEscapeEffect,starts the effect of the escape
+m_escape,D_801B0EB8,escape_buffer,which of the two packet buffers is in use
+m_escape,D_801B0EBC,escape_wave_strength,strength of the wave
+m_escape,D_801B0EC0,escape_tile_scale,size of the flying tiles
+m_escape,D_801B0ED4,escape_grid,the corners of the tiles on the screen
+m_escape,D_801B391C,escape_tiles,the tiles of the picture
+m_escape,D_801CDD1C,escape_black_faces,two black faces that cover the battle

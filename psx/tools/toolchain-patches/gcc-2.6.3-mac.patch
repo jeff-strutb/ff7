@@ -1,0 +1,415 @@
+--- a/c-decl.c
++++ b/c-decl.c
+@@ -5284,7 +5284,9 @@
+ field_decl_cmp (x, y)
+      tree *x, *y;
+ {
+-  return (long)DECL_NAME (*x) - (long)DECL_NAME (*y);
++  char *a = (char *) DECL_NAME (*x), *b = (char *) DECL_NAME (*y);
++
++  return a < b ? -1 : a > b;
+ }
+ 
+ /* Fill in the fields of a RECORD_TYPE or UNION_TYPE node, T.
+--- a/c-typeck.c
++++ b/c-typeck.c
+@@ -1164,7 +1164,8 @@
+ 	      continue;
+ 	    }
+ 
+-	  cmp = (HOST_WIDE_INT) DECL_NAME (field) - (HOST_WIDE_INT) component;
++	  cmp = ((char *) DECL_NAME (field) < (char *) component ? -1
++		 : (char *) DECL_NAME (field) > (char *) component);
+ 	  if (cmp == 0)
+ 	    break;
+ 	  if (cmp < 0)
+--- a/cccp.c
++++ b/cccp.c
+@@ -9636,10 +9636,10 @@
+     if (total > 100)
+       bzero (ptr, total);
+     else {
+-      /* It's not too long, so loop, zeroing by longs.
++      /* It's not too long, so loop, zeroing by words.
+ 	 It must be safe because malloc values are always well aligned.  */
+-      register long *zp = (long *) ptr;
+-      register long *zl = (long *) (ptr + total - 4);
++      register int *zp = (int *) ptr;
++      register int *zl = (int *) (ptr + total - 4);
+       register int i = total - 4;
+       while (zp < zl)
+ 	*zp++ = 0;
+--- a/cexp.c
++++ b/cexp.c
+@@ -129,6 +129,11 @@
+    number with SUM's sign, where A, B, and SUM are all C integers.  */
+ #define possible_sum_sign(a, b, sum) ((((a) ^ (b)) | ~ ((a) ^ (sum))) < 0)
+ 
++/* #if works in the 32 bits of a long.  */
++#ifdef HOST_POINTERS_64
++#define long int
++#endif
++
+ static void integer_overflow ();
+ static long left_shift ();
+ static long right_shift ();
+--- a/config/mips/mips.c
++++ b/config/mips/mips.c
+@@ -75,11 +75,8 @@
+  
+ extern rtx    adj_offsettable_operand ();
+ extern rtx    copy_to_reg ();
+-extern void   error ();
+-extern void   fatal ();
+ extern tree   lookup_name ();
+ extern void   pfatal_with_name ();
+-extern void   warning ();
+ 
+ extern tree   current_function_decl;
+ extern FILE  *asm_out_file;
+@@ -540,7 +537,9 @@
+       return TRUE;
+ 
+     case CONST_INT:
+-      return SMALL_INT (op);
++      /* The original tests OP, the MEM, so it reads the low half of a pointer.
++	 That is never a small number on a 32-bit host.  */
++      return FALSE;
+ 
+     case PLUS:
+       plus0 = XEXP (addr, 0);
+--- /dev/null
++++ b/config/mips/psx.h
+@@ -0,0 +1,51 @@
++/* The PlayStation as the target: an R3000 without a floating point unit, little
++   endian, for an assembler that takes GNU as's directives.  What it sets was
++   read from the cc1 of the PSX Linux build of 2.6.3.  */
++
++#define SGI_TARGET 1
++
++#define CPP_PREDEFINES "-Dmips -DMIPSEL"
++
++#define CPP_SPEC "\
++%{!ansi:-D__EXTENSIONS__} -D_MIPSEL \
++%{.S:	-D_LANGUAGE_ASSEMBLY %{!ansi:-DLANGUAGE_ASSEMBLY}} \
++%{.s:	-D_LANGUAGE_ASSEMBLY %{!ansi:-DLANGUAGE_ASSEMBLY}} \
++%{.cc:	-D_LANGUAGE_C_PLUS_PLUS} \
++%{.cxx:	-D_LANGUAGE_C_PLUS_PLUS} \
++%{.C:	-D_LANGUAGE_C_PLUS_PLUS} \
++%{.m:	-D_LANGUAGE_OBJECTIVE_C} \
++%{!.S: %{!.s: %{!.cc: %{!.cxx: %{!.C: %{!.m: -D_LANGUAGE_C %{!ansi:-DLANGUAGE_C}}}}}}} \
++%{mlong64:-D__SIZE_TYPE__=long\\ unsigned\\ int -D__PTRDIFF_TYPE__=long\\ int} \
++%{!mlong64:-D__SIZE_TYPE__=unsigned\\ int -D__PTRDIFF_TYPE__=int} \
++%{mips3:-U__mips -D__mips=3}"
++
++#define STARTFILE_SPEC	"%{pg:gcrt1.o%s}%{!pg:%{p:mcrt1.o%s}%{!p:crt1.o%s}}"
++#define LIB_SPEC	\
++	"%{!p:%{!pg:%{!static:%{!g*:-lc_s}} -lc}}%{p:-lc_p}%{pg:-lc_p} crtn.o%s"
++
++#define MACHINE_TYPE	"Sony Playstation"
++
++#define BYTES_BIG_ENDIAN 0
++#define WORDS_BIG_ENDIAN 0
++
++#define TARGET_DEFAULT	(MASK_GAS | MASK_SOFT_FLOAT)
++
++/* A label of its own after each .loc.  */
++#define LABEL_AFTER_LOC(STREAM) fprintf (STREAM, "LM%d:\n", ++sym_lineno)
++
++#define DOLLARS_IN_IDENTIFIERS 0
++#define NO_DOLLAR_IN_LABEL 1
++
++#define WCHAR_TYPE	"unsigned char"
++#define WCHAR_TYPE_SIZE BITS_PER_UNIT
++
++#define TARGET_MEM_FUNCTIONS
++
++/* A plain char is unsigned.  */
++#define DEFAULT_SIGNED_CHAR 0
++
++#include "mips/mips.h"
++
++/* The section attribute.  */
++#define ASM_OUTPUT_SECTION_NAME(FILE, NAME) \
++  fprintf (FILE, "\t.section %s,\"aw\",@progbits\n", NAME)
+--- /dev/null
++++ b/config/xm-mac.h
+@@ -0,0 +1,44 @@
++/* The Mac as the machine the compiler runs on: 64 bit pointers, clang.
++   The compiler was written for hosts whose long has 32 bits, and what it
++   writes depends on that: constants are held in a HOST_WIDE_INT.  So the long
++   is said to have 32 bits here.  That makes HOST_WIDE_INT an int, as it is on
++   a 32 bit host.  No code may take a long for a pointer or the reverse.  */
++
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
++#include <fcntl.h>
++#include <sys/types.h>
++#include <sys/stat.h>
++#include <sys/time.h>
++#include <sys/resource.h>
++#include <alloca.h>
++
++#define FALSE 0
++#define TRUE 1
++
++#define HOST_BITS_PER_CHAR 8
++#define HOST_BITS_PER_SHORT 16
++#define HOST_BITS_PER_INT 32
++#define HOST_BITS_PER_LONG 32
++#define HOST_BITS_PER_LONGLONG 64
++
++/* Tells the few places whose types differ that a pointer has 64 bits.  */
++#define HOST_POINTERS_64 1
++#define HOST_PTR_PRINTF "%lx"
++
++#define SUCCESS_EXIT_CODE 0
++#define FATAL_EXIT_CODE 33
++
++#define HAVE_VPRINTF
++#define HAVE_PUTENV
++#define HAVE_STRERROR
++#define NO_SYS_SIGLIST
++
++/* The order of equal elements shows in the output.  The C library of the
++   hosts of old kept it, the Mac's does not.  */
++#define qsort stable_sort
++extern void stable_sort (void *, size_t, size_t, int (*) ());
++
++#include "tm.h"
+--- a/cse.c
++++ b/cse.c
+@@ -2441,6 +2441,19 @@
+   return rtx_addr_varies_p (x);
+ }
+ 
++/* Nonzero if INSN's pattern has a MATCH_DUP.  An insn that is not recognized
++   has code -1.  The original read the word in front of insn_n_dups for it,
++   which is 0 on the usual hosts.  */
++
++static int
++insn_has_dups (insn)
++     rtx insn;
++{
++  int code = recog_memoized (insn);
++
++  return code >= 0 && insn_n_dups[code] > 0;
++}
++
+ /* Canonicalize an expression:
+    replace each register reference inside it
+    with the "oldest" equivalent register.
+@@ -2513,7 +2526,7 @@
+ 	      && GET_CODE (new) == REG && GET_CODE (XEXP (x, i)) == REG
+ 	      && (((REGNO (new) < FIRST_PSEUDO_REGISTER)
+ 		   != (REGNO (XEXP (x, i)) < FIRST_PSEUDO_REGISTER))
+-		  || insn_n_dups[recog_memoized (insn)] > 0))
++		  || insn_has_dups (insn)))
+ 	    validate_change (insn, &XEXP (x, i), new, 1);
+ 	  else
+ 	    XEXP (x, i) = new;
+@@ -6165,7 +6178,7 @@
+       if ((GET_CODE (new) == REG && GET_CODE (src) == REG
+ 	   && ((REGNO (new) < FIRST_PSEUDO_REGISTER)
+ 	       != (REGNO (src) < FIRST_PSEUDO_REGISTER)))
+-	  || insn_n_dups[recog_memoized (insn)] > 0)
++	  || insn_has_dups (insn))
+ 	validate_change (insn, &SET_SRC (sets[i].rtl), new, 1);
+       else
+ 	SET_SRC (sets[i].rtl) = new;
+--- a/emit-rtl.c
++++ b/emit-rtl.c
+@@ -3321,7 +3321,8 @@
+ 	  bzero ((char *) &u, sizeof u);  /* Zero any holes in a structure.  */
+ 	  u.d = i == 0 ? dconst0 : i == 1 ? dconst1 : dconst2;
+ 
+-	  bcopy ((char *) &u, (char *) &CONST_DOUBLE_LOW (tem), sizeof u);
++	  CONST_DOUBLE_LOW (tem) = u.i[0];
++	  CONST_DOUBLE_HIGH (tem) = u.i[1];
+ 	  CONST_DOUBLE_MEM (tem) = cc0_rtx;
+ 	  PUT_MODE (tem, mode);
+ 
+--- /dev/null
++++ b/host-mac.c
+@@ -0,0 +1,45 @@
++/* What the compiler needs from the host and the Mac's library lacks.  */
++
++#include <stdlib.h>
++#include <string.h>
++
++/* Merge sort.  Equal elements keep their order.  */
++
++static void
++merge (char *base, size_t n, size_t size, int (*cmp) (const void *, const void *),
++       char *room)
++{
++  size_t half = n / 2;
++  char *a, *a_end, *b, *b_end, *to;
++
++  if (n < 2)
++    return;
++  merge (base, half, size, cmp, room);
++  merge (base + half * size, n - half, size, cmp, room);
++
++  a = base, a_end = b = base + half * size, b_end = base + n * size;
++  to = room;
++  while (a < a_end && b < b_end)
++    {
++      char **from = cmp (a, b) <= 0 ? &a : &b;
++      memcpy (to, *from, size);
++      *from += size;
++      to += size;
++    }
++  memcpy (to, a, a_end - a);
++  memcpy (base, room, (to - room) + (a_end - a));
++}
++
++void
++stable_sort (void *base, size_t n, size_t size, int (*cmp) ())
++{
++  char *room;
++
++  if (n < 2)
++    return;
++  room = malloc (n * size);
++  if (room == 0)
++    abort ();
++  merge (base, n, size, (int (*) (const void *, const void *)) cmp, room);
++  free (room);
++}
+--- /dev/null
++++ b/host-protos.h
+@@ -0,0 +1,22 @@
++/* Prototypes for the functions that take a list of arguments of any length.
++   The files that call them declare them without one or not at all.  On the Mac
++   such a list is passed in another place than plain arguments, so a call must
++   see the prototype.  Included in front of every file of cc1.  */
++
++union tree_node;
++struct rtx_def;
++
++void error (char *, ...);
++void fatal (char *, ...);
++void warning (char *, ...);
++void pedwarn (char *, ...);
++void sorry (char *, ...);
++void really_sorry (char *, ...);
++void error_with_decl (union tree_node *, char *, ...);
++void warning_with_decl (union tree_node *, char *, ...);
++void pedwarn_with_decl (union tree_node *, char *, ...);
++void error_with_file_and_line (char *, int, char *, ...);
++void warning_with_file_and_line (char *, int, char *, ...);
++void pedwarn_with_file_and_line (char *, int, char *, ...);
++void error_for_asm (struct rtx_def *, char *, ...);
++void warning_for_asm (struct rtx_def *, char *, ...);
+--- a/obstack.h
++++ b/obstack.h
+@@ -338,7 +338,10 @@
+    if (__o->next_free + sizeof (void *) > __o->chunk_limit)		\
+      _obstack_newchunk (__o, sizeof (void *));				\
+    if (!__o->alloc_failed)						\
+-     *((void **)__o->next_free)++ = ((void *)datum);			\
++     {									\
++       *(void **) __o->next_free = (void *) datum;			\
++       __o->next_free += sizeof (void *);				\
++     }									\
+    (void) 0; })
+ 
+ #define obstack_int_grow(OBSTACK,datum)					\
+--- a/real.h
++++ b/real.h
+@@ -246,13 +246,20 @@
+ 
+ #if HOST_FLOAT_FORMAT == TARGET_FLOAT_FORMAT
+ 
++/* A word of 32 bits.  A long is one on the hosts this was written for.  */
++#ifdef HOST_POINTERS_64
++#define HOST_WORD32 unsigned int
++#else
++#define HOST_WORD32 long
++#endif
++
+ /* Convert a type `double' value in host format first to a type `float'
+    value in host format and then to a single type `long' value which
+    is the bitwise equivalent of the `float' value.  */
+ #ifndef REAL_VALUE_TO_TARGET_SINGLE
+ #define REAL_VALUE_TO_TARGET_SINGLE(IN, OUT)				\
+ do { float f = (float) (IN);						\
+-     (OUT) = *(long *) &f;						\
++     (OUT) = *(HOST_WORD32 *) &f;						\
+    } while (0)
+ #endif
+ 
+@@ -263,14 +270,14 @@
+ #if HOST_FLOAT_WORDS_BIG_ENDIAN == FLOAT_WORDS_BIG_ENDIAN
+ #define REAL_VALUE_TO_TARGET_DOUBLE(IN, OUT)				\
+ do { REAL_VALUE_TYPE in = (IN);  /* Make sure it's not in a register.  */\
+-     (OUT)[0] = ((long *) &in)[0];					\
+-     (OUT)[1] = ((long *) &in)[1];					\
++     (OUT)[0] = ((HOST_WORD32 *) &in)[0];					\
++     (OUT)[1] = ((HOST_WORD32 *) &in)[1];					\
+    } while (0)
+ #else
+ #define REAL_VALUE_TO_TARGET_DOUBLE(IN, OUT)				\
+ do { REAL_VALUE_TYPE in = (IN);  /* Make sure it's not in a register.  */\
+-     (OUT)[1] = ((long *) &in)[0];					\
+-     (OUT)[0] = ((long *) &in)[1];					\
++     (OUT)[1] = ((HOST_WORD32 *) &in)[0];					\
++     (OUT)[0] = ((HOST_WORD32 *) &in)[1];					\
+    } while (0)
+ #endif
+ #endif
+@@ -413,11 +420,18 @@
+    from a given integer constant.  */
+ REAL_VALUE_TYPE real_value_from_int_cst ();
+ 
++/* Copy the two halves of the CONST_DOUBLE X to the 8 bytes at P.
++   With 64-bit pointers they do not lie next to each other in the rtx.  */
++
++#define CONST_DOUBLE_COPY(X, P)				\
++  (((HOST_WIDE_INT *) (P))[0] = CONST_DOUBLE_LOW (X),	\
++   ((HOST_WIDE_INT *) (P))[1] = CONST_DOUBLE_HIGH (X))
++
+ /* Given a CONST_DOUBLE in FROM, store into TO the value it represents.  */
+ 
+ #define REAL_VALUE_FROM_CONST_DOUBLE(to, from)		\
+ do { union real_extract u;				\
+-     bcopy ((char *) &CONST_DOUBLE_LOW ((from)), (char *) &u, sizeof u); \
++     CONST_DOUBLE_COPY ((from), &u);			\
+      to = u.d; } while (0)
+ 
+ /* Return a CONST_DOUBLE with value R and mode M.  */
+--- a/unroll.c
++++ b/unroll.c
+@@ -3101,7 +3101,7 @@
+   HOST_WIDE_INT i;
+   int increment_dir;
+   int unsigned_compare, compare_dir, final_larger;
+-  unsigned long tempu;
++  unsigned HOST_WIDE_INT tempu;
+   rtx last_loop_insn;
+ 
+   /* First find the iteration variable.  If the last insn is a conditional
+--- a/varasm.c
++++ b/varasm.c
+@@ -2863,8 +2863,7 @@
+       value->kind = RTX_DOUBLE;
+       if (GET_MODE (x) != VOIDmode)
+ 	value->mode = GET_MODE (x);
+-      bcopy ((char *) &CONST_DOUBLE_LOW (x),
+-	     (char *) &value->un.du, sizeof value->un.du);
++      CONST_DOUBLE_COPY (x, &value->un.du);
+       break;
+ 
+     case CONST_INT:
+@@ -3258,7 +3257,7 @@
+ 	  if (GET_CODE (x) != CONST_DOUBLE)
+ 	    abort ();
+ 
+-	  bcopy ((char *) &CONST_DOUBLE_LOW (x), (char *) &u, sizeof u);
++	  CONST_DOUBLE_COPY (x, &u);
+ 	  assemble_real (u.d, pool->mode);
+ 	  break;
+ 

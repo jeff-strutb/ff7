@@ -1,0 +1,40 @@
+segment,from,to,options,why
+main,800110B8,80013C9B,old early,"indexed globals add the low half first; no return with a filled slot"
+main,80013C9C,80017237,new late G8,"battle rules and the packed files; indexed globals use the low half in the load; small globals through $gp"
+main,80017238,8001C0EB,old early G8,"the menu's own part of the kernel; small globals through $gp"
+main,8001C0EC,8001C433,new late G8,"indexed globals use the low half in the load"
+main,8001C434,80029A4F,old late G8,"menu windows, saves and text; small globals through $gp"
+main,80029A50,80036297,old early,"sound driver and disc reader"
+battle,800A0000,800B2FC7,new late,"battle rules; returns with a filled slot"
+battle,800B2FC8,800D8467,old early,"battle pictures and effects"
+battle,800D8468,800FFFFF,old late,"the battle's menu windows, as the other menus; returns with a filled slot, and the registers of its products"
+batini,801B0000,801CFFFF,new late,
+batres,801B0000,801CFFFF,new late,
+brom,800A0000,800BFFFF,new late,
+field,800A0000,800FFFFF,old early,
+dschange,800A0000,800FFFFF,old early,
+ending,800A0000,800FFFFF,old early,
+world,800A0000,800FFFFF,old early,
+chocobo,800A0000,800A162F,new late li unroll addr,"the race itself; small constants are loaded with addiu, loops are unrolled"
+chocobo,800A1630,800A2983,new late li,"the race: loading"
+chocobo,800A2984,800A7CA3,new late li unroll addr,"the race: racers"
+chocobo,800A7CA4,800AD91B,new late li unroll addr,"the race: the rest"
+chocobo,800AD91C,800FFFFF,old early,"the field's model routines, as in the field"
+condor,800A0000,800FFFFF,old early,
+highway,800A0000,800FFFFF,old early,
+jet,800A0000,800FFFFF,old early mem addr,"a global that is used twice goes through a register"
+snobo,800A0000,800FFFFF,new early,
+snobo2,800A0000,800FFFFF,new early,
+submar,800A0000,800FFFFF,old late addr,"by the registers of its products; a global that is used twice goes through a register"
+namemenu,801D14E8,801DFFFF,new late,"indexed globals use the low half in the load"
+menu,801D0000,801FFFFF,old late,"every menu program without a line of its own"
+m_beam,801B0000,801FFFFF,old late,"by the registers of its products"
+m_garyu,801B0000,801FFFFF,old late,"by the registers of its products"
+m_wep3,801B0000,801FFFFF,old late,"by the registers of its products"
+m_wep4,801B0000,801FFFFF,old late,"by the registers of its products"
+m_antlion,801B0000,801FFFFF,new early,"indexed globals use the low half in the load"
+m_choco0,801B0000,801FFFFF,new early,"indexed globals use the low half in the load"
+m_ifleet,801B0000,801FFFFF,new early,"indexed globals use the low half in the load"
+m_siva,801B0000,801FFFFF,new early,"indexed globals use the low half in the load"
+m_sting,801B0000,801FFFFF,new early,"indexed globals use the low half in the load"
+magic,801B0000,801FFFFF,old early,"every magic program without a line of its own"

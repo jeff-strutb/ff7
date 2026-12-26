@@ -1,0 +1,204 @@
+segment,token,name,meaning
+world,func_800A0B40,ReportWorldError,takes an error number and does nothing
+world,func_800A0B48,SwapWorldBuffers,goes over to the other picture buffer
+world,func_800A0BD4,GetWorldBufferIndex,gives which of the two picture buffers is in use
+world,func_800A0BE4,AllocWorldPrims,gives room for a number of triangles of 40 bytes
+world,func_800A0C54,ReadWorldFileSurely,reads from the disc and starts again until it is done
+world,func_800A0D2C,LoadWorldMap,"sets the picture buffers up, loads the file of a map and sets the globals of the main loop"
+world,func_800A12AC,InitWorldPrims,makes the packets of both picture buffers ready
+world,func_800A1370,BeginWorldPicture,"begins a frame: other buffer, middle of the picture, empty ordering table"
+world,func_800A141C,EndWorldPicture,ends a frame: shows the last picture and has the new one drawn
+world,func_800A16D0,SetWorldShake,shakes the picture
+world,func_800A16E0,GetWorldSkyEntry,gives the entry of the ordering table the sky goes into
+world,func_800A1710,CanStandOnWorldGround,says whether a model of a kind may stand on a ground
+world,func_800A19FC,FindWorldGround,finds the triangle under a place that a model may stand on
+world,func_800A1D04,GetWorldViewMode,gives the way the map is looked at
+world,func_800A1D14,GetWorldViewAngle,gives the angle the view is turned to
+world,func_800A1D24,SetWorldViewAngleTarget,sets the angle the view turns to
+world,func_800A1D38,SetWorldViewAngle,turns the view at once
+world,func_800A1D54,SetWorldCameraMode,"1 hands the camera to the scripts, 2 keeps the centre of the view where it is"
+world,func_800A1DB0,GetWorldCameraMode,gives whether scripts lead the camera or the centre is kept
+world,func_800A1DC0,GetWorldViewRoll,gives the roll of the view
+world,func_800A1DD0,SetWorldViewRoll,sets the roll of the view
+world,func_800A1DE0,GetWorldMapKind,"0 the overworld, 2 under water, 3 the snowfield"
+world,func_800A1DF0,UpdateWorldViewMatrix,works the matrices of the view out for this frame
+world,func_800A1FAC,SetWorldPointMatrix,loads the view matrix moved to a place
+world,func_800A2078,GetWorldViewSlope,gives the angle the view looks down at
+world,func_800A2088,SetWorldViewMode,chooses the way the map is looked at
+world,func_800A2108,SetWorldPlayerControl,gives or takes the player's control on behalf of one owner
+world,func_800A21A4,HasWorldPlayerControl,tells whether the player may move
+world,func_800A21B4,SteerWorldPlayer,moves the player from the buttons and turns the view
+world,func_800A31C0,SetWorldWalkAngle,remembers the walking angle relative to the view
+world,func_800A31E8,ShowsWorldPositionText,tells whether the text with the player's place is shown; nothing shows it here
+world,func_800A31F8,UpdateWorldLiftPicture,sets the picture for how far the airship is on its way up
+world,func_800A32F4,GetWorldCurveStart,gives the distance from which the ground curves down
+world,func_800A3304,UpdateWorldCamera,moves the camera for one frame and gives its slope
+world,func_800A368C,SetWorldLiftDirection,lets the airship take off with 1 or land with -1
+world,func_800A369C,GetWorldLiftDirection,tells whether the airship takes off or lands
+world,func_800A36AC,SetWorldModelMatrix,makes the matrix a model is drawn with
+world,func_800A38C8,RefreshWorldParty,brings the party's values up to date when its members have changed
+world,func_800A3964,UpdateWorldProgress,"takes what the map is doing one step on: opening, menu, dive, rise"
+world,func_800A3C74,LiftWorldViewOverGround,raises the camera when ground close to it hides the player
+world,func_800A3DFC,StartSubmarineRise,starts the way from under water up to the overworld
+world,func_800A3E4C,StartSubmarineDive,starts the way down under water
+world,func_800A3E9C,LeaveWorldForField,"leaves the map for a field at once, without a fade"
+world,func_800A3EC8,EnterFieldFromWorld,leaves the map for a field with a fade
+world,func_800A3F4C,StartWorldBattle,leaves the map for a battle
+world,func_800A4008,LeaveWorldByButtons,"leaves the map when select, start and the four shoulder buttons are held"
+world,func_800A4080,GetWorldMapOptions,gives the option bits that are saved with the map
+world,func_800A40B8,SetWorldMapOptions,sets the option bits that are saved with the map
+world,func_800A40F0,GetWorldMessageText,gives the text of a message number
+world,func_800A4138,InitWorldWaitPicture,makes the small picture ready that is shown while the disc is waited for
+world,func_800A41E8,SetWorldLoadWait,"darkens the picture and stops the player while blocks load too slowly, or ends that"
+world,func_800A4268,DrawWorldWaitPicture,draws the small picture for the wait
+world,func_800A4494,SetWorldViewTurnSpeed,sets how fast the view turns
+world,func_800A44A4,SetWorldViewPitchSpeed,sets how fast the view tilts
+world,func_800A44B4,SetWorldViewZoomSpeed,sets how fast the view moves nearer or farther
+world,func_800A44C4,UpdateWorldScriptCamera,moves the camera by the scripts' steps for one frame
+world,func_800A45C4,SetWorldViewDistance,sets a fixed distance for the view
+world,func_800A45D4,SetWorldViewPitch,sets a fixed slope for the view
+world,func_800A45E4,SetWorldChocoboColour,sets the colour of the chocobo that is ridden
+world,func_800A45F4,GetWorldChocoboColour,gives the colour of the chocobo that is ridden
+world,func_800A4604,DoNothingOnWorld,does nothing; nothing is known to call it
+world,func_800A460C,RunWorldMap,runs the world map from the moment it is entered until it is left
+world,func_800A4DDC,InitWorldSections,sets the lists of map sections up
+world,func_800A4F08,GetWorldSectionNumber,gives the number of the section at a column and row
+world,func_800A4F78,WantWorldSectionsNear,asks for the sections round a place that are not in memory
+world,func_800A5208,PlaceWantedSection,gives a wanted section its place in memory
+world,func_800A52A4,TakeWorldSectionPlace,finds a place in memory for a section
+world,func_800A5348,StartWantedSection,starts the reading of a wanted section and frees its record
+world,func_800A53A8,ReadNextWorldSection,chooses the next section to read
+world,func_800A54F0,ReadWorldSection,reads a section of the map from the disc
+world,func_800A57C8,UpdateWorldSectionRead,"looks after the read of a section, once a frame"
+world,func_800A5924,EndWorldSectionRead,marks the read of a section as done and gives the disc back
+world,func_800A5970,CountUnreadWorldSections,counts the sections that have a place and are not read yet
+world,func_800A59A0,InitWorldMeshRequests,sets the list of meshes to be unpacked up
+world,func_800A5A20,FindReadyWorldSection,finds a section among the ready ones and keeps it longest
+world,func_800A5A94,IsWorldSectionOnItsWay,tells whether a section has a place and is still to be read
+world,func_800A5AD8,RequestWorldMesh,asks for a mesh to be unpacked
+world,func_800A5B88,RequestMeshesOfSection,asks for the waiting meshes of a section that has just been read
+world,func_800A5C08,UnpackWorldData,"unpacks data: flags for eight parts, bytes and copies from the last 4096"
+world,func_800A5D00,UnpackWorldMesh,unpacks a mesh from its section
+world,func_800A5E28,UnpackRequestedMeshes,unpacks the meshes asked for whose section is ready
+world,func_800A5FB4,AgeWaitingWorldMeshes,counts the meshes that wait and gives up those that wait too long
+world,func_800A60D8,InitWorldMeshes,sets the lists of meshes up
+world,func_800A6168,FindWorldMeshesInView,finds which of the 25 meshes round a place the view can see
+world,func_800A63FC,GetWorldMeshDistance,"gives how far a mesh lies from a column and row, and whether within two"
+world,func_800A64AC,WantWorldMeshesInView,asks for the meshes in view that are not there
+world,func_800A67A8,TakeWorldMesh,finds a record for a mesh
+world,func_800A6884,GetWorldMeshPlace,"splits a place into mesh column, mesh row and the place inside the mesh"
+world,func_800A692C,WrapWorldPlace,brings a place outside the map in again on the other side
+world,func_800A6994,MoveWorldViewCentre,"moves the centre of the view towards a place, gliding or at once"
+world,func_800A6B8C,GetWorldViewCentre,gives the centre of the view
+world,func_800A6BCC,GetWorldViewCentreSpot,gives the centre of the view as a place inside its mesh
+world,func_800A6C00,SetWorldPointMatrixLed,"loads the view matrix moved to a place, unless the centre is kept"
+world,func_800A6C3C,SearchWorldTries,looks for ground at those of the tried places that lie in one mesh
+world,func_800A6FC0,SetWorldTry,sets the five places of a try up
+world,func_800A71E8,DrawWorldGround,draws the meshes in view and finds the ground at the place the player goes to
+main,D_80071E30,battles_are_off,battles do not start while it is set
+main,D_80071E34,party_has_changed,set to 1 when the members of the party changed and its values are to be worked out
+world,D_800BD140,world_player_triangle,the triangle the player stands on
+world,D_800BE5E8,world_message_file,the file of the map with its texts
+world,D_800BE5F0,world_message_table,the table of the texts: how many and where each begins
+world,D_800C65EC,world_screen_distance,distance of the screen from the eye
+world,D_800C6614,chocobo_ground_bits,for each colour of chocobo a bit for every ground it may go on
+world,D_800C6628,view_mode_slopes,usual slope of each way of looking at the map
+world,D_800C6638,view_mode_distances,usual distance of each way of looking at the map
+world,D_800C6648,world_wait_sprites,"the small picture for the wait, one for each picture buffer"
+world,D_800C73E4,world_map_files,sector and size of each map's whole file
+world,D_800C744C,world_map_fast_files,sector and size of each map's file without what the caller has loaded
+world,D_800C74E4,world_section_files,sector and size of the file of sections of each map
+world,D_800C84C4,world_climb,"how much a craft in the air tips up or down, softened"
+world,D_800C84C8,world_last_buttons,the buttons of the last frame
+world,D_800C84CC,world_heading,"the heading the arrows give, -1 for none"
+world,D_800C84D0,world_craft_speed,"speed of a craft, softened"
+world,D_800C84D4,world_lift_angle,angle of the view when the landing began
+world,D_800C84D8,world_view_is_hidden,1 while ground has hidden the player for long enough
+world,D_800C84DC,world_view_may_lift,1 once the wait before raising the camera is over
+world,D_800C84E0,world_view_was_hidden,the last frame's world_view_is_hidden
+world,D_800C84E4,world_view_hidden_mean,softened share of the frames in which ground hid the player
+world,D_800C84E8,world_view_lift_wait,frames left before the camera is raised or lowered
+world,D_800C84EC,world_view_hidden_frames,frames since ground began to hide the player
+world,D_800C84F0,world_wait_last_time,time of the last frame of the wait
+world,D_800C84F4,world_picture_buffers,the two picture buffers with their ordering tables
+world,D_800D05DC,world_prims_start,start of the packets of this frame
+world,D_800D05E0,world_prims_next,next free packet of this frame
+world,D_800D05E4,world_draw_env,drawing environment of the buffer in use
+world,D_800D05E8,world_buffer_index,which of the two picture buffers is in use
+world,D_800D05EC,world_script_code,the scripts of the map
+world,D_800D75EC,world_ground_animations,the pictures of the ground that change with time
+world,D_800E55F0,world_middle_y,row of the screen the view looks at
+world,D_800E55F4,world_sky_is_on,1 while the sky is drawn
+world,D_800E55F8,world_is_high,1 while the craft is well above the ground
+world,D_800E55FC,world_player_can_move,1 while the player has control
+world,D_800E5600,world_control_owner,who last took or gave the player's control
+world,D_800E5604,world_view_roll,roll of the view
+world,D_800E5608,world_view_angle_target,the angle the view turns to
+world,D_800E560C,world_view_angle,the angle the view is turned to
+world,D_800E5610,world_view_slope,slope of the camera
+world,D_800E5614,world_view_distance,distance of the camera
+world,D_800E5618,world_camera_mode,"who leads the camera: 0 the game, 1 the scripts, 2 nobody"
+world,D_800E561C,world_turn_step,how fast the scripts turn the view
+world,D_800E5620,world_pitch_step,how fast the scripts tilt the view
+world,D_800E5624,world_zoom_step,how fast the scripts move the view nearer or farther
+world,D_800E5628,world_position_text_is_on,shows the text with the player's place on the PC; the player cannot move while it is above 0
+world,D_800E5630,world_is_shaking,1 while the picture shakes
+world,D_800E5634,world_map_kind,"0 the overworld, 2 under water, 3 the snowfield"
+world,D_800E5638,world_fixed_distance,distance of the view that replaces the usual one; 0 for none
+world,D_800E563C,world_fixed_slope,slope of the view that replaces the usual one; 0 for none
+world,D_800E5640,world_highest_place,how high a craft may fly
+world,D_800E5644,world_dive_step,"how fast the submarine sinks or rises, more in each frame"
+world,D_800E5648,world_view_mode,"the way the map is looked at: 2 low, 3 flying"
+world,D_800E564C,world_middle_y_target,the row of the screen world_middle_y goes to
+world,D_800E5650,world_view_mode_before,the way of looking before this one
+world,D_800E5654,world_lean,"how much a craft leans in a curve, softened"
+world,D_800E5658,world_lift_direction,"1 while the airship takes off, -1 while it lands"
+world,D_800E565C,world_lift_step,speed of the airship on its way up or down
+world,D_800E5660,world_lift_done,"how far the airship is up, 0 to 256"
+world,D_800E5664,world_view_lift,what is added to the slope when ground hides the player
+world,D_800E5668,world_walk_angle,the walking angle relative to the view
+world,D_800E566C,world_progress,what the map is doing; below 0 the frames until the picture opens
+world,D_800E5670,world_small_frames,frames in which the player's model is still drawn at half the distance
+world,D_800E5674,world_chocobo_colour,colour of the chocobo that is ridden
+world,D_800E5678,world_curve_start,distance from which the ground curves down
+world,D_800E567C,world_packed_pictures,packed pictures the caller has in memory
+world,D_800E5680,world_draw_modes,the draw mode of each picture buffer
+world,D_800E5698,world_view_matrix,the turn of the view
+world,D_800E56B8,world_view_shift,the matrix with the place of the view
+world,D_800E56D8,world_view_look_down,angle the view looks down at
+world,D_800E56DC,world_wait_draw_modes,the draw modes of the small picture for the wait
+world,D_800E56F4,world_wait_state,state of the wait for blocks that load too slowly
+world,D_800E56F8,world_view_glides,1 while the centre of the view glides to its place
+world,D_800E56FC,world_player_place,the player's new place with the height of the ground
+world,D_800E570C,world_tries_half,which half of the tried directions comes first
+world,D_800E5710,world_frames_blocked,frames since the other half of the tries was taken
+world,D_800E5714,worldBlockBuffer,memory the sections of the map are read into
+world,D_800E5718,world_section_places,the eight places in memory for sections
+world,D_800E5760,free_sections,the places without a section
+world,D_800E5764,ready_sections,"the sections in memory, the one last needed first"
+world,D_800E5768,unread_sections,the sections that have a place and are not read yet
+world,D_800E576C,wanted_section_records,the twenty records of wanted sections
+world,D_800E580C,free_wanted_sections,the free records for wanted sections
+world,D_800E5810,wanted_sections,the sections that wait for their read
+world,D_800E5814,section_read_ticks,ticks left until the next read may start
+world,D_800E5818,section_wait_frames,frames in a row with more than two sections unread
+world,D_800E581C,section_file_number,number of the section in the file
+world,D_800E5820,section_being_read,"the place that is read into, -1 for none"
+world,D_800E582C,mesh_request_records,the 64 records of requests to unpack
+world,D_800E5A2C,mesh_requests,the meshes to be unpacked
+world,D_800E5A30,free_mesh_requests,the free records for requests
+world,D_800E5A34,first_meshes_are_done,1 once the first meshes were unpacked all together
+world,D_800E5A38,unpacked_meshes,memory for 32 unpacked meshes
+world,D_80109A38,world_mesh_records,the 32 records of meshes
+world,D_80109D38,free_meshes,the records without a mesh
+world,D_80109D3C,ready_meshes,"the meshes that can be drawn, the last drawn first"
+world,D_80109D40,waiting_meshes,the meshes that wait for their section
+world,D_80109D44,world_view_centre,the centre of the view on the map
+world,D_80109D54,chocobo_path_is_asked,1 when the next ground found begins the path of a chocobo
+world,D_80109D58,world_ground_is_searched,1 when the search for the player's ground has come to its end
+world,D_80109D5C,world_player_mesh,the mesh the player stands on
+world,D_80109D60,world_mesh_triangle,the triangle in world_player_mesh the player stands on
+world,D_80109D64,world_place_check,"2 when the player's place is to be tested, 1 when it had no ground and the player is moved off it"
+world,D_80109D6C,world_wide_tries,frames in which the tried directions lie further apart
+world,D_80116508,worldViewHeight,"height the view follows, near that of the player"
+world,D_8011650C,worldFrameStep,number of game frames done for one picture

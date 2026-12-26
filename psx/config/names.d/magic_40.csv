@@ -1,0 +1,132 @@
+segment,token,name,meaning
+m_tbreath,func_801B04C0,DrawElectricBlastBolt,draws one bolt that shoots out of the ball of lightning
+m_tbreath,func_801B071C,DrawElectricBlastDome,draws the dome of light where lightning has struck
+m_tbreath,func_801B0948,DrawElectricBlastLightning,draws one stroke of lightning that strikes the stage
+m_tbreath,func_801B0A2C,DrawElectricBlastBall,draws the ball of lightning and lets bolts shoot out of it
+m_tbreath,func_801B10E4,DrawElectricBlastGroundRing,draws two rings that spread and lets puffs and stones fly up under them
+m_tbreath,func_801B15C4,RunElectricBlast,runs Electric Blast frame by frame
+m_tbreath,func_801B1840,StartElectricBlastTask,starts Electric Blast
+m_tbreath,D_801B1934,electric_blast_textures,the textures
+m_tbreath,D_801D1AB4,electric_blast_upper_ring_model,the ring at the height of the ball
+m_tbreath,D_801D1CA8,electric_blast_ground_ring_model,the ring on the ground
+m_tbreath,D_801D1E9C,electric_blast_ball_shell_model,the shell of the ball
+m_tbreath,D_801D6498,electric_blast_dome_model_1,the first model of the dome
+m_tbreath,D_801D673C,electric_blast_dome_model_2,the second model of the dome
+m_tbreath,D_801D7164,electric_blast_bolt_request,how a bolt is drawn
+m_tbreath,D_801D7170,electric_blast_bolt_animations,the two animations of the bolts
+m_tbreath,D_801D717C,electric_blast_dome_request,how the dome is drawn
+m_tbreath,D_801D718C,electric_blast_dome_light_request,how the light in the middle of the dome is drawn
+m_tbreath,D_801D7198,electric_blast_lightning_request,how the lightning is drawn
+m_tbreath,D_801D71A4,electric_blast_lightning_animations,the two animations of the lightning
+m_tbreath,D_801D71AC,electric_blast_lightning_pictures,the picture of the lightning for each of its 28 frames
+m_tbreath,D_801D71E4,electric_blast_ball_request,how the ball is drawn
+m_tbreath,D_801D71F4,electric_blast_ball_models,the eight models of the ball
+m_tbreath,D_801D7214,electric_blast_ball_light_request,how the light in the middle of the ball is drawn
+m_tbreath,D_801D7220,electric_blast_bolt_turns,"the direction of each bolt, in steps of 340"
+m_tbreath,D_801D7238,electric_blast_ball_brightness,"the light of the ball, 16 down to 0"
+m_tbreath,D_801D7274,electric_blast_ring_request,how the rings are drawn
+m_tbreath,D_801D7284,electric_blast_ring_turn,the turn of the rings
+m_tbreath,D_801D728C,electric_blast_dome_brightness,"the light of the dome, 8 at most"
+m_tbreath,D_801D7290,electric_blast_dome_scale,the size of the dome
+m_tbreath,D_801D72A0,electric_blast_ball_scale,the size of the ball
+m_tbreath,D_801D72C0,electric_blast_ring_scale,the size of the rings
+m_tbreath,D_801E72D0,electric_blast_packet_pointer,where the next drawing command of Electric Blast goes
+m_tbreath,D_801E72D4,electric_blast_targets,the targets as bits
+m_tears,func_801B0020,MoveTranquilizerFlake,draws one flake and lets it fall
+m_tears,func_801B0158,DropTranquilizerFlakes,lets the flakes start over one target
+m_tears,func_801B03E4,StartTranquilizerTargets,starts the effect of the Tranquilizer
+m_tears,D_801B0450,tranquilizer_flake_request,how a flake is drawn
+m_tears,D_801D0460,tranquilizer_packet_pointer,where the next drawing command of the Tranquilizer goes
+m_threat,func_801B0020,DrawKemu1Puff,draws one puff of smoke until its animation ends
+m_threat,func_801B00DC,RunKemu1,moves the smoke from the attacker to the target
+m_threat,func_801B01D8,StartKemu1OnTarget,starts the smoke that goes to one target
+m_threat,func_801B0364,StartKemu1Effect,starts the attack
+m_threat,D_801B0410,smoke_shot_textures,the textures
+m_threat,D_801B8450,smoke_shot_puff_animation,the animated sprite of a puff
+m_threat,D_801B8548,smoke_shot_puff_request,how a puff is drawn
+m_threat,D_801D8554,smoke_shot_packet_pointer,where the next drawing command of the smoke goes
+m_thunder,func_801B0020,DrawBolt1Ring,draws the ring on the ground where the lightning strikes
+m_thunder,func_801B0180,DrawBolt1Flash,draws the stroke of lightning
+m_thunder,func_801B023C,DrawBolt1Spark,draws one spark
+m_thunder,func_801B0350,RunBolt1,runs Bolt on one target frame by frame
+m_thunder,func_801B05A4,StartBolt1OnTarget,starts Bolt on one target
+m_thunder,func_801B06CC,StartBolt1Targets,starts the spell Bolt
+m_thunder,D_801B0DAC,bolt_textures,the textures of Bolt
+m_thunder,D_801C0E2C,bolt_ring_matrix,the size and place of the ring
+m_thunder,D_801C0E4C,bolt_ring_request,how the ring is drawn
+m_thunder,D_801C0E5C,bolt_stroke_request,how the stroke of lightning is drawn
+m_thunder,D_801C0E68,bolt_spark_request,how a spark is drawn
+m_thunder,D_801E0E78,bolt_packet_pointer,where the next drawing command of Bolt goes
+m_thunder2,func_801B0020,WaitForGroundLightningEnd,changes the packet buffers and ends the effect
+m_thunder2,func_801B06A8,DrawGroundLightningBolt,draws one bolt from the attacker and a flash on the ground at its end
+m_thunder2,func_801B0B50,MoveGroundLightning,moves the lightning over the ground to the target
+m_thunder2,func_801B0D44,RunGroundLightning,runs Ground Lightning at one target frame by frame
+m_thunder2,func_801B147C,StartGroundLightningOnTargets,starts the attack Ground Lightning
+m_thunder2,D_801B151C,ground_lightning_textures,the textures
+m_thunder2,D_801D21B4,ground_lightning_bolt_request,how a bolt is drawn
+m_thunder2,D_801D21C0,ground_lightning_bolt_turn,turns the bolt's sprite along its way
+m_thunder2,D_801D21C8,ground_lightning_flash_turn,turns the flash's model the right way
+m_thunder2,D_801D21D0,ground_lightning_flash_request,how the flash is drawn
+m_thunder2,D_801D220C,ground_lightning_packet_buffers,the two buffers for drawing commands
+m_thunder2,D_801EA20C,ground_lightning_packet_pointer,where the next drawing command of Ground Lightning goes
+m_thunder2,D_801EA210,ground_lightning_start_place,the place at the attacker where the lightning starts
+m_thundera,func_801B0020,DrawBolt2Ring,draws one ring on the ground
+m_thundera,func_801B01A0,DrawBolt2Flash,"draws the first stroke of lightning, a flash that goes out"
+m_thundera,func_801B028C,DrawBolt2BodySparks,draws the lightning that runs over the target's body
+m_thundera,func_801B0348,DrawBolt2Spark,draws one spark
+m_thundera,func_801B04D8,RunBolt2,runs Bolt 2 on one target frame by frame
+m_thundera,func_801B07F0,StartBolt2OnTarget,starts Bolt 2 on one target
+m_thundera,func_801B08F4,StartBolt2Tasks,starts the spell Bolt 2
+m_thundera,D_801B097C,bolt_2_flash_animation,the sprite of the flash
+m_thundera,D_801B09B0,bolt_2_spark_animation_1,the sprite of one kind of spark
+m_thundera,D_801B0A78,bolt_2_spark_animation_2,the sprite of the other kind of spark
+m_thundera,D_801B0C08,bolt_2_ring_model,the model of the ring
+m_thundera,D_801B0E9C,bolt_2_textures,the textures of Bolt 2
+m_thundera,D_801C90BC,bolt_2_body_sparks_request,how the lightning on the body is drawn
+m_thundera,D_801C90C8,bolt_2_spark_matrix,the size and place of a spark
+m_thundera,D_801E90EC,bolt_2_packet_pointer,where the next drawing command of Bolt 2 goes
+m_thundg1,func_801B002C,DrawBolt3OneBolt,draws the stroke of lightning
+m_thundg1,func_801B0174,DrawBolt3OneStone,draws one stone with its shadow and moves it on
+m_thundg1,func_801B0490,DrawBolt3OneSpark,draws one spark
+m_thundg1,func_801B055C,DrawBolt3OneDome,draws the dome of light over the target
+m_thundg1,func_801B0724,DrawBolt3OneRing,draws the ring of light on the ground
+m_thundg1,func_801B0890,RunBolt3One,runs Bolt 3 on one target frame by frame
+m_thundg1,func_801B0E98,Bolt3OnePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_thundg1,func_801B0F00,StartBolt3OneTasks,starts the spell Bolt 3 on one target
+m_thundg1,D_801B0F80,bolt_3_textures,the textures of Bolt 3
+m_thundg1,D_801D1060,bolt_3_stroke_animation,the sprite of the stroke
+m_thundg1,D_801D16F8,bolt_3_spark_animation,the animated sprite of a spark
+m_thundg1,D_801D3BE0,bolt_3_packet_pointer,where the next drawing command of Bolt 3 goes
+m_thundg1,D_801D3BE4,bolt_3_stroke_matrix,the size and place of the stroke
+m_thundg1,D_801D3C04,bolt_3_stone_request,how a stone is drawn
+m_thundg1,D_801D3C14,bolt_3_stone_shadow_request,how a stone's shadow is drawn
+m_thundg1,D_801D3C24,bolt_3_stone_shadow_matrix,the size and place of a stone's shadow
+m_thundg1,D_801D3C44,bolt_3_spark_request,how a spark is drawn
+m_thundg1,D_801D3C50,bolt_3_dome_request,how the dome is drawn
+m_thundg1,D_801D3C60,bolt_3_ring_request,how the ring is drawn
+m_thundg1,D_801D3C70,bolt_3_ring_matrix,the size and place of the ring
+m_thundg1,D_801D3C90,bolt_3_packet_buffers,the two buffers for drawing commands
+m_thundg2,func_801B002C,DrawBolt3AllBolt,draws one stroke of lightning and lets dust rise round it
+m_thundg2,func_801B0224,DrawBolt3AllStone,draws one stone with its shadow and moves it on
+m_thundg2,func_801B0540,DrawBolt3AllScreenSparks,draws the sparks that cover the whole screen
+m_thundg2,func_801B06D0,DrawBolt3AllSpark,draws one spark
+m_thundg2,func_801B079C,DrawBolt3AllRing,draws the ring of light on the ground under one stroke
+m_thundg2,func_801B0908,RunBolt3All,runs Bolt 3 on all targets frame by frame
+m_thundg2,func_801B0F1C,StartBolt3AllTasks,starts the spell Bolt 3 on all targets
+m_thundg2,D_801B0FDC,bolt_3_all_textures,the textures; later the second packet buffer
+m_thundg2,D_801D109C,bolt_3_all_stroke_animation,the sprite of a stroke
+m_thundg2,D_801D1734,bolt_3_all_spark_animation,the animated sprite of a spark
+m_thundg2,D_801D17E4,bolt_3_all_screen_sparks_animation_1,the first two pictures of the sparks on the screen
+m_thundg2,D_801D1844,bolt_3_all_screen_sparks_animation_2,the other two pictures of the sparks on the screen
+m_thundg2,D_801D1DB8,bolt_3_all_stroke_matrix,the size and place of a stroke
+m_thundg2,D_801D1DD8,bolt_3_all_stone_request,how a stone is drawn
+m_thundg2,D_801D1DE8,bolt_3_all_stone_shadow_request,how a stone's shadow is drawn
+m_thundg2,D_801D1DF8,bolt_3_all_stone_shadow_matrix,the size and place of a stone's shadow
+m_thundg2,D_801D1E18,bolt_3_all_screen_sparks_request,how the sparks on the screen are drawn
+m_thundg2,D_801D1E24,bolt_3_all_screen_sparks_matrix,the size and distance of the sparks on the screen
+m_thundg2,D_801D1E44,bolt_3_all_spark_request,how a spark is drawn
+m_thundg2,D_801D1E50,bolt_3_all_ring_request,how a ring is drawn
+m_thundg2,D_801D1E60,bolt_3_all_ring_matrix,the size and place of a ring
+m_thundg2,D_801D1E80,bolt_3_all_targets,the targets as bits
+m_thundg2,D_801D1E84,bolt_3_all_middle,the middle of the targets
+m_thundg2,D_801EDE8C,bolt_3_all_packet_pointer,where the next drawing command of Bolt 3 goes

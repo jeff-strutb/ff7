@@ -1,0 +1,152 @@
+segment,token,name,meaning
+m_missile,func_801B0148,DrawMisairuMissile,draws the missile with its flame and sparks and moves it on
+m_missile,func_801B0704,RunMisairu,runs the missile attack at one target
+m_missile,func_801B0AB0,StartMisairuTargets,starts the missile attack at every target
+m_missile,D_801B0B2C,misairu_textures,the textures of the missile attack
+m_missile,D_801C9734,misairu_flame_frames,how many pictures the missile's flame has
+m_missile,D_801C99AC,misairu_missile_scale,the size of the missile
+m_missile,D_801C99BC,misairu_missile_request,draw request of the missile
+m_missile,D_801C99CC,misairu_flame_request,sprite request of the flame at the missile's end
+m_missile,D_801C99D8,misairu_trail_request,sprite request of the trail behind the missile
+m_missile,D_801E19E8,misairu_packet_pointer,where the attack's next drawing command goes
+m_mizu,func_801B008C,DrawMizuSplash,draws one splash of water at the target
+m_mizu,func_801B01A8,DrawMizuSpray,draws one drop that flies from the target and moves it on
+m_mizu,func_801B032C,DrawMizuJet,draws the jet of water and changes its shape
+m_mizu,func_801B04E4,RunMizu,runs the water attack at one target
+m_mizu,func_801B0AD8,StartMizuTargets,starts the water attack at every target
+m_mizu,D_801B0B54,mizu_textures,the textures of the water attack
+m_mizu,D_801C2864,mizu_splash_request,sprite request of the splashes
+m_mizu,D_801C2870,mizu_splash_animations,the two kinds of splashes
+m_mizu,D_801C2878,mizu_jet_request,draw request of the jet of water
+m_mizu,D_801C2888,mizu_jet_scale,the size of the jet of water
+m_mizu,D_801C2898,mizu_jet_turn,how the jet's model is turned before it points at the target
+m_mizu,D_801C28A0,mizu_jet_quarters,how many quarters of its way the jet reaches
+m_mizu,D_801DA8A4,mizu_packet_pointer,where the attack's next drawing command goes
+m_mizufuki,func_801B008C,DrawMizufukiSplash,draws one splash at the target
+m_mizufuki,func_801B0234,DrawMizufukiSpray,draws one drop that flies from the target and moves it on
+m_mizufuki,func_801B0498,DrawMizufukiSwirl,draws one swirl of water round the fountain and moves it on
+m_mizufuki,func_801B05E0,DrawMizufukiDrop,draws one drop the fountain throws out and moves it on
+m_mizufuki,func_801B0708,DrawMizufukiFountain,draws the fountain and starts what flies out of it
+m_mizufuki,func_801B0AE8,DrawMizufukiWater,draws one lump of the stream of water and moves it on
+m_mizufuki,func_801B0E40,RunMizufuki,runs the water spout at one target
+m_mizufuki,func_801B124C,StartMizufukiOnTarget,starts the water spout at one target
+m_mizufuki,func_801B140C,StartMizufukiTargets,starts the water spout at every target
+m_mizufuki,D_801B149C,mizufuki_textures,the textures of the water spout
+m_mizufuki,D_801D1D30,mizufuki_splash_request,sprite request of the splashes
+m_mizufuki,D_801D1D3C,mizufuki_splash_animations,the two kinds of splashes
+m_mizufuki,D_801D1D5C,mizufuki_swirl_request,sprite request of the swirls round the fountain
+m_mizufuki,D_801D1D68,mizufuki_swirl_animations,the two kinds of swirls
+m_mizufuki,D_801D1D70,mizufuki_drop_request,sprite request of the drops from the fountain
+m_mizufuki,D_801D1D7C,mizufuki_fountain_scale,the size of the fountain
+m_mizufuki,D_801D1D8C,mizufuki_fountain_request,draw request of the fountain
+m_mizufuki,D_801D1D9C,mizufuki_fountain_light,how light the fountain is
+m_mizufuki,D_801D1DA0,mizufuki_water_request,sprite request of the stream of water
+m_mizufuki,D_801E9DAC,mizufuki_packet_pointer,where the attack's next drawing command goes
+m_mizufuki,D_801E9DB0,mizufuki_arrival_frame,the frame in which the stream reaches the target
+m_mizufuki,D_801E9DB4,mizufuki_target,the target of the stream
+m_mod,func_801B0094,DrawDragonLimitPuffTask,draws one puff of light and moves it on
+m_mod,func_801B01A4,DrawDragonLimitDragonTask,draws the dragon and moves it on
+m_mod,func_801B081C,DrawDragonLimitGlowTask,draws the glow round the target
+m_mod,func_801B0994,DrawDragonLimitOrbTask,draws one of the orbs round the target
+m_mod,func_801B0B4C,StartDragonLimitHealTask,starts the light that comes down round the attacker
+m_mod,func_801B0CE8,DirectDragonLimitTask,runs the dragon's limit break at one target
+m_mod,func_801B126C,StartDragonLimitOnTarget,starts the dragon's limit break at one target
+m_mod,D_801BA25C,dragon_limit_trail_head,which place of the trail is written next
+m_mod,D_801BA260,dragon_limit_puff_request,sprite request of the puffs
+m_mod,D_801BA26C,dragon_limit_puff_animations,the three kinds of puffs
+m_mod,D_801BA280,dragon_limit_dragon_request,draw request of the dragon's pieces
+m_mod,D_801BA290,dragon_limit_body_models,the models of the dragon's body from head to tail
+m_mod,D_801BA2C8,dragon_limit_head_models,the four models of the head that stay the same
+m_mod,D_801BA2D8,dragon_limit_moving_head_models,the three models of the head that take turns
+m_mod,D_801BA2E4,dragon_limit_dragon_light,how light the dragon is
+m_mod,D_801BA2E8,dragon_limit_body_scales,the sizes of the dragon's pieces
+m_mod,D_801BA304,dragon_limit_glow_request,draw request of the glow round the target
+m_mod,D_801BA314,dragon_limit_glow_turn,how the glow is turned
+m_mod,D_801BA31C,dragon_limit_orb_request,sprite request of the orbs
+m_mod,D_801BA328,dragon_limit_orb_animations,the two kinds of orbs
+m_mod,D_801BA330,dragon_limit_trail,the last sixteen places of the dragon's head
+m_mod,D_801D23B0,dragon_limit_packet_pointer,where the limit break's next drawing command goes
+m_mrain,func_801B0494,MapMeteorainWindFaces,lays the texture once round the model of the wind
+m_mrain,func_801B083C,PrepareMeteorainWind,gets the model of the wind ready
+m_mrain,func_801B08AC,UpdateMeteorainSpark,draws one spark behind a meteor and moves it on
+m_mrain,func_801B0A08,UpdateMeteorainRock,draws one meteor with its fire and shadow and moves it on
+m_mrain,func_801B0F6C,UpdateMeteorainSmoke,draws the smoke where a meteor has struck
+m_mrain,func_801B1238,UpdateMeteorainOuterBlast,draws the outer ring of fire where a meteor strikes
+m_mrain,func_801B1420,UpdateMeteorainInnerBlast,draws the inner ring of fire where a meteor strikes
+m_mrain,func_801B1608,UpdateMeteorainBlastFlash,draws the flash where a meteor strikes
+m_mrain,func_801B179C,UpdateMeteorainFlash,draws the flash round Cloud
+m_mrain,func_801B1940,UpdateMeteorainWhirl,draws the whirl of wind round Cloud and moves it on
+m_mrain,func_801B1B24,UpdateMeteorainLight,draws one light that falls from Cloud and moves it on
+m_mrain,func_801B1C14,RunMeteorainMeteor,runs one meteor from its start to its smoke
+m_mrain,func_801B2048,RunMeteorain,runs Meteorain
+m_mrain,func_801B27A4,SetUpMeteorain,gets Meteorain ready and starts it
+m_mrain,D_801D2AF0,meteorain_wind_model,the model of the whirl of wind
+m_mrain,D_801D2E64,meteorain_outer_blast_model,the model of the outer ring of fire
+m_mrain,D_801D33C0,meteorain_inner_blast_model,the model of the inner ring of fire
+m_mrain,D_801D3614,meteorain_blast_flash_model,the model of the flash where a meteor strikes
+m_mrain,D_801D38A8,meteorain_flash_model,the model of the flash round Cloud
+m_mrain,D_801D5790,meteorain_rock_request,draw request of the rock in a meteor
+m_mrain,D_801D57A0,meteorain_fire_request,draw request of the fire round a meteor
+m_mrain,D_801D57B0,meteorain_rock_turn,how the rocks are turned
+m_mrain,D_801D57B8,meteorain_rock_scale,the size of the meteor that is drawn
+m_mrain,D_801D57C8,meteorain_shadow_matrix,place and size of a meteor's shadow
+m_mrain,D_801D57E8,meteorain_shadow_request,draw request of a meteor's shadow
+m_mrain,D_801D5804,meteorain_smoke_request,sprite request of the smoke
+m_mrain,D_801D5810,meteorain_light_request,request of the lights that fall from Cloud
+m_mrain,D_801ED820,meteorain_packet_pointer,where the limit break's next drawing command goes
+m_mrain,D_801ED82C,meteorain_attacker,who uses the limit break
+m_mrain,D_801ED830,meteorain_origin,where the attacker is and how far the body reaches
+m_mrain,D_801ED838,meteorain_smoke_puffs,64 places for puffs of smoke for each meteor
+m_mrain,D_801EFC38,meteorain_wind_face_order,the faces of the wind in the order of their angles
+m_mytyg,func_801B0074,DrawBigGuardShield,draws the shield before the target and lets it grow
+m_mytyg,func_801B0254,DrawBigGuardLight,draws one beam of light round the target and moves it on
+m_mytyg,func_801B0424,DrawBigGuardSpark,draws one spark that rises round the target and moves it on
+m_mytyg,func_801B0500,RunBigGuard,runs Big Guard at one target
+m_mytyg,func_801B0974,StartBigGuardOnTarget,starts Big Guard at one target
+m_mytyg,func_801B0A40,BeginBigGuard,starts Big Guard at every target
+m_mytyg,D_801B0ADC,big_guard_textures,the textures of Big Guard
+m_mytyg,D_801C0BFC,big_guard_shield_model,the model of the shield
+m_mytyg,D_801C1278,big_guard_light_model,the model of the beams of light
+m_mytyg,D_801C195C,big_guard_spark_request,request of the sparks
+m_mytyg,D_801D996C,big_guard_packet_pointer,where the skill's next drawing command goes
+m_mytyg,D_801D9970,big_guard_packet_task,the task that gives out the packet buffers
+m_m_break,func_801B0028,DrawMindblowBall,draws the ball of energy at the gun
+m_m_break,func_801B0258,DrawMindblowChargeSpark,draws one spark that flies into the ball and moves it on
+m_m_break,func_801B0370,DrawMindblowBurstSpark,draws one spark that bursts from the target and moves it on
+m_m_break,func_801B04E8,RunMindblow,runs Mindblow at one target
+m_m_break,D_801B5914,mindblow_ball_matrix,place of the ball before the gun and its turn
+m_m_break,D_801B5934,mindblow_ball_request,draw request of the ball
+m_m_break,D_801B5944,mindblow_inner_ball_turn,how the inner ball is turned
+m_m_break,D_801B594C,mindblow_outer_ball_turn,how the outer ball is turned
+m_m_break,D_801B5958,mindblow_outer_ball_scale,the size of the outer ball beside the inner one
+m_m_break,D_801B5968,mindblow_charge_spark_request,sprite request of the sparks that fly into the ball
+m_m_break,D_801B5974,mindblow_burst_spark_request,sprite request of the sparks that burst from the target
+m_m_break,D_801D5FE0,mindblow_packet_pointer,where the limit break's next drawing command goes
+m_nadare,func_801B11C4,SortNadareIceFaces,finds the order in which the faces of the ice block fall
+m_nadare,func_801B1350,MeltNadareIce,lets the faces of the ice blocks fall
+m_nadare,func_801B1500,DrawNadareMist,draws one wisp of mist that sinks from the ice
+m_nadare,func_801B15C8,DrawNadareIce,draws the block of ice round one target
+m_nadare,func_801B1820,DrawNadareCloud,draws one cloud of snow before the wave and moves it on
+m_nadare,func_801B19CC,DrawNadareWave,draws the wave of snow and moves it on
+m_nadare,func_801B1C54,RunNadare,runs the avalanche
+m_nadare,func_801B1FDC,StartNadareTask,starts the avalanche
+m_nadare,D_801B2118,nadare_textures,the textures of the avalanche
+m_nadare,D_801D4C9C,nadare_ice_model,the model of the ice block; its first word says how long the corners are
+m_nadare,D_801D4CA0,nadare_ice_corners,the corners of the ice block
+m_nadare,D_801D4F94,nadare_cloud_frames,how many pictures a cloud of snow has
+m_nadare,D_801D5244,nadare_mist_frames,how many pictures a wisp of mist has
+m_nadare,D_801D5308,nadare_direction,which way the avalanche goes: 1 or -1
+m_nadare,D_801D530A,nadare_next_ice_face,how many faces of the ice have begun to fall
+m_nadare,D_801D530C,nadare_mist_request,sprite request of the mist
+m_nadare,D_801D5318,nadare_ice_turn,how the ice blocks are turned
+m_nadare,D_801D5320,nadare_ice_scale,the size of the ice blocks
+m_nadare,D_801D5330,nadare_ice_request,draw request of the ice blocks
+m_nadare,D_801D5340,nadare_cloud_request,sprite request of the clouds of snow
+m_nadare,D_801D5358,nadare_wave_scale,the size of the wave of snow
+m_nadare,D_801D5368,nadare_wave_request,draw request of the wave of snow
+m_nadare,D_801ED378,nadare_packet_pointer,where the attack's next drawing command goes
+m_nadare,D_801ED37C,nadare_ice_face_order,the faces of the ice in the order they fall
+m_nadare,D_801ED47C,nadare_ice_face_falls,says for each face of the ice whether it falls
+m_nadare,D_801ED57C,nadare_ice_face_shifts,how far each face of the ice has moved
+m_nadare,D_801ED97C,nadare_targets,the targets of the avalanche as bits
+m_nadare,D_801D4CA4,nadare_ice_faces_start,where the way to the faces of the ice block is counted from

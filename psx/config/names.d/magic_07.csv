@@ -1,0 +1,164 @@
+segment,token,name,meaning
+main,D_8009A00C,sound_third_value,third value of the command for the sound driver
+m_catastro,func_801B0B7C,EaseCatastropheMove,bends an even move so that it begins or ends softly
+m_catastro,func_801B0C68,RunCatastropheCamera,moves the camera's eye and the point it looks at by a script
+m_catastro,func_801B1D00,ShakeCatastropheCamera,shakes the camera while the beam burns
+m_catastro,func_801B1D7C,DrawCatastropheMuzzleFlash,draws the flash before the gun as the beam begins
+m_catastro,func_801B1E94,AimCatastropheBeam,makes a matrix that stands at one place and points its second axis at another
+m_catastro,func_801B2020,DrawCatastropheGroundPicture,"draws the stage's ground, seen from above, into the texture memory"
+m_catastro,func_801B2278,PrepareCatastropheGround,"makes the picture, the tiles and the points of the ground"
+m_catastro,func_801B24C8,DrawCatastropheGround,draws the ground
+m_catastro,func_801B27BC,BurnCatastropheGround,burns the ground round the end of the beam
+m_catastro,func_801B2AC4,RunCatastropheGround,shows the ground for as long as Catastrophe needs it
+m_catastro,func_801B2BA4,DrawCatastropheExplosion,draws one explosion at the end of the beam
+m_catastro,func_801B2C64,DrawCatastropheFlame,draws one flame that rises from the ground
+m_catastro,func_801B2D74,DrawCatastropheRing,draws one ring before the gun while the beam gathers
+m_catastro,func_801B2ECC,DrawCatastropheStreak,draws one streak that runs along the beam
+m_catastro,func_801B3184,SweepCatastropheBeam,moves the end of the beam from target to target
+m_catastro,func_801B36E4,DrawCatastropheBeam,draws the beam and starts what goes with it
+m_catastro,func_801B3CF0,DrawCatastropheSmoke,draws and moves one puff of the smoke that trails the gun
+m_catastro,func_801B3E24,StartCatastropheSmoke,starts the smoke that trails the gun while Barret jumps
+m_catastro,func_801B40C8,StartCatastropheDust,starts the dust as Barret leaves the ground and as he comes back
+m_catastro,func_801B42A8,MoveCatastropheActor,moves Barret through his jump
+m_catastro,func_801B4538,WhitenCatastropheScreen,hides the end of the beam behind a white screen
+m_catastro,func_801B45DC,RunCatastrophe,runs the timetable of Catastrophe
+m_catastro,func_801B49CC,WaitForCatastropheEnd,gives the smoke its drawing memory in every frame and notices the end
+m_catastro,func_801B4A34,ListCatastropheHits,lists the ten hits in the order of the targets
+m_catastro,func_801B4AB0,StartCatastrophe,starts Catastrophe
+m_catastro,D_801B4CD4,catastrophe_textures,the textures of Catastrophe
+m_catastro,D_801C68F0,catastrophe_flame_animation,the animated sprite of a flame
+m_catastro,D_801C6A18,catastrophe_explosion_animation,the animated sprite of an explosion
+m_catastro,D_801C8518,catastrophe_camera_script,the camera's script
+m_catastro,D_801C85D4,muzzle_flash_request,how the flash before the gun is drawn
+m_catastro,D_801C85E4,stage_ground_request,how the stage's ground is drawn into the texture memory
+m_catastro,D_801C85F4,catastrophe_ground_view,the matrix that looks straight down at the ground
+m_catastro,D_801C8614,black_tile,the black area the ground's picture is drawn on
+m_catastro,D_801C8624,burning_ground_matrix,where the burning ground stands
+m_catastro,D_801C8644,burning_ground_work,"working memory of the ground, in the fast RAM"
+m_catastro,D_801C8648,burning_ground_side,which of the two sets of the ground's packets is drawn next
+m_catastro,D_801C864C,burning_ground_place,the place of the burning ground
+m_catastro,D_801C8654,catastrophe_explosion_request,how an explosion is drawn
+m_catastro,D_801C8660,catastrophe_flame_request,how a flame is drawn
+m_catastro,D_801C866C,catastrophe_ring_request,how a ring before the gun is drawn
+m_catastro,D_801C867C,catastrophe_ring_matrix,turn and size of a ring
+m_catastro,D_801C869C,catastrophe_ring_work,"working memory of a ring, in the fast RAM"
+m_catastro,D_801C86A0,beam_streak_work,"working memory of a streak, in the fast RAM"
+m_catastro,D_801C86A4,beam_sweep_begun,1 once the end of the beam moves
+m_catastro,D_801C86A8,beam_target,the target the beam is at
+m_catastro,D_801C86AC,beam_next_target,the target the beam goes to
+m_catastro,D_801C86B0,catastrophe_beam_request,how the beam is drawn
+m_catastro,D_801C86C0,catastrophe_beam_matrix,where the beam leaves the gun and where it points
+m_catastro,D_801C86E0,catastrophe_beam_scale,the size of the beam
+m_catastro,D_801C86F4,catastrophe_smoke_request,how a puff of smoke is drawn
+m_catastro,D_801C8700,smoke_last_place,where the gun was in the frame before
+m_catastro,D_801C870C,smoke_work_place,a place in the fast RAM for the smoke
+m_catastro,D_801C8710,dust_work_place,a place in the fast RAM for the dust
+m_catastro,D_801C8714,muzzle_offset,where the muzzle is in the space of the gun's bone
+m_catastro,D_801C871C,catastrophe_next_hit,which hit of the list comes next
+m_catastro,D_801C8720,catastrophe_work_matrix,a matrix in the fast RAM
+m_catastro,D_801C8724,catastrophe_turn,the turn of the show's space
+m_catastro,D_801C872C,catastrophe_camera_eye,the eye of the camera and how it moves
+m_catastro,D_801C8758,catastrophe_camera_look_at,the point the camera looks at and how it moves
+m_catastro,D_801C8784,catastrophe_camera_point,the point the camera script works on
+m_catastro,D_801C8788,catastrophe_camera_other_point,the other one of the two points
+m_catastro,D_801C878C,ground_draw_environment,the packet that sets the drawing for the ground's picture
+m_catastro,D_801C87CC,ground_draw_area,the packet that sets the area of the ground's picture
+m_catastro,D_801C87D8,ground_draw_offset_packet,the packet that sets the offset of the ground's picture
+m_catastro,D_801C87E4,ground_draw_offset,the offset of the ground's picture
+m_catastro,D_801C87E8,beam_sweep_frames,frames left until the beam is at the next target
+m_catastro,D_801C87EC,beam_sweep_speed,how fast the end of the beam moves
+m_catastro,D_801C87F0,beam_sweep_next_speed,how fast it moves after the next target
+m_catastro,D_801C87F4,beam_sweep_way,which way the end of the beam moves
+m_catastro,D_801C8804,beam_sweep_next_way,which way it moves after the next target
+m_catastro,D_801C8814,beam_end,the place where the beam ends
+m_catastro,D_801C881C,burning_ground_task,the task that shows the ground
+m_catastro,D_801C8820,catastrophe_targets,one bit for each target
+m_catastro,D_801C8824,catastrophe_actor,the actor who does the limit break
+m_catastro,D_801C8828,catastrophe_centre,the middle of all targets
+m_catastro,D_801C8830,catastrophe_muzzle,the place of the gun's muzzle
+m_catastro,D_801C8838,catastrophe_packets,"two pieces of drawing memory, one for each of the battle's pictures"
+m_catastro,D_801D8838,catastrophe_packet,where the next drawing command goes in them
+m_catastro,D_801D883C,catastrophe_beam_world,the matrix of the beam in the battle's space
+m_catastro,D_801D885C,catastrophe_beam_screen,the matrix of the beam before the camera
+m_catastro,D_801D887C,catastrophe_space,where the show stands and which way it faces
+m_catastro,D_801D88C0,catastrophe_second_frames,how many frames the second half takes
+m_catastro,D_801D88C4,catastrophe_first_frames,how many frames the first half takes
+m_catastro,D_801D88C8,catastrophe_target_frames,how many frames each target gets
+m_catastro,D_801D88CC,catastrophe_hits,"the hits, each with its target"
+m_catastro,D_801D8908,burning_ground_points,the 33 by 17 points of the ground
+m_catastro,D_801D9A90,burning_ground_tiles,the 32 by 16 tiles of the ground with their packets
+m_cbreath,func_801B01C8,DrawSnowBreathFlakes,draws all flakes of the stream
+m_cbreath,func_801B04C8,RunSnowBreathStream,"draws the flakes, starts new ones and ends old ones"
+m_cbreath,func_801B06A8,DrawSnowBreathSwirl,draws the swirl from the one actor to the other
+m_cbreath,func_801B083C,DrawSnowBreathIce,draws the ice that grows round the target
+m_cbreath,func_801B0A00,RunSnowBreath,runs the breath of snow against one target
+m_cbreath,func_801B0F14,PlaySnowBreath,starts the breath of snow
+m_cbreath,D_801B18B0,snow_breath_textures,the textures of the breath
+m_cbreath,D_801C1AA4,snow_swirl_light,how bright the swirl is
+m_cbreath,D_801C1AA8,snow_swirl_scale,the size of the swirl
+m_cbreath,D_801C1AB8,snow_swirl_request,how the swirl is drawn
+m_cbreath,D_801C1AC8,snow_ice_fade_steps,how far the ice has faded
+m_cbreath,D_801C1ACC,snow_ice_request,how the ice is drawn
+m_cbreath,D_801C1ADC,snow_breath_turn,which way the breath goes
+m_cbreath,D_801C1AE0,snow_flakes,the flakes of the stream
+m_cbreath,D_801DA120,snow_breath_packet,where the next drawing command goes
+m_chi,func_801B0140,RunBloodfest,runs the ten blows
+m_chi,func_801B061C,StartBloodfestTask,starts Bloodfest
+m_chi,D_801B06D8,bloodfest_textures,the textures of Bloodfest
+m_chi,D_801B8038,bloodfest_blow_frames,the frames in which the blows start
+m_chi,D_801B8050,bloodfest_hit_frames,the frames in which the blows hit
+m_chi,D_801B8064,bloodfest_blow,the number of the blow
+m_chi,D_801B8066,bloodfest_hit_countdown,frames left until the blow hits
+m_chi,D_801B8068,bloodfest_work_place,a place to work with
+m_chi,D_801B8070,bloodfest_strike_place,where the attacker stands for the blow
+m_chi,D_801B8078,bloodfest_target,the target of the blow
+m_chi,D_801B807C,bloodfest_attacker,the actor who strikes
+m_chi,D_801C8084,bloodfest_targets,one bit for each target
+m_chi,D_801C8088,bloodfest_centre,the middle of all targets
+m_chikasui,func_801B008C,NewGroundWaterDrop,finds a free place for a drop and marks it as used
+m_chikasui,func_801B0118,RunGroundWaterFountain,draws and moves the drops of the fountain and starts new ones
+m_chikasui,func_801B05AC,RunGroundWater,runs the attack against one target
+m_chikasui,func_801B0650,StartGroundWaterOnTarget,starts the attack against one target
+m_chikasui,func_801B0714,StartGroundWater,starts Ground Water
+m_chikasui,D_801B07D4,ground_water_textures,the textures of the water
+m_chikasui,D_801B0CB4,ground_water_drop_request,how a drop is drawn
+m_chikasui,D_801B0CC0,ground_water_place,the place of the fountain
+m_chikasui,D_801C8CC8,ground_water_packet,where the next drawing command goes
+m_chikasui,D_801C8CCC,ground_water_drops,the drops of the fountain
+m_choco0,func_801B009C,RunChocoboMogCamera,moves the camera's eye and the point it looks at by a script
+m_choco0,func_801B11BC,RunChocoboMogRunSmoke,draws and moves one puff of the smoke behind the running chocobo
+m_choco0,func_801B12DC,StartChocoboMogRunSmoke,starts the smoke behind the running chocobo
+m_choco0,func_801B14A8,RunChocoboMogCrashPicture,shows the picture that beats on the screen while the chocobo crashes
+m_choco0,func_801B1614,MoveChocoboMog,moves the chocobo with the moogle
+m_choco0,func_801B1760,DrawChocoboMogStars,draws the four stars that turn above the chocobo after the crash
+m_choco0,func_801B18BC,RunChocoboMogCrashSmoke,draws and moves one puff of the smoke of the crash
+m_choco0,func_801B1998,StartChocoboMogCrashSmoke,starts the smoke of the crash
+m_choco0,func_801B1B40,DrawChocoboMogEyes,draws the dizzy eyes of the chocobo
+m_choco0,func_801B1CA8,RunChocoboMogScene,runs the timetable of the summon
+m_choco0,func_801B1F68,StartChocoboMogScene,starts the summon Choco/Mog
+m_choco0,D_801B2074,chocobo_mog_textures,the textures of the summon
+m_choco0,D_801D2574,chocobo_smoke_pictures,the sixteen pictures of a puff of smoke
+m_choco0,D_801E5754,chocobo_mog_turn,the turn the summon's space is made of
+m_choco0,D_801E575C,chocobo_mog_place,the place of the chocobo
+m_choco0,D_801E5764,chocobo_mog_camera_script_a,one of the two camera scripts
+m_choco0,D_801E5804,chocobo_mog_camera_script_b,the other camera script
+m_choco0,D_801E58B8,chocobo_run_smoke_request,how a puff behind the chocobo is drawn
+m_choco0,D_801E58C4,chocobo_crash_picture_request,how the picture of the crash is drawn
+m_choco0,D_801E58D4,chocobo_crash_picture_matrix,the size of the picture of the crash
+m_choco0,D_801E58F4,chocobo_work,working memory in the fast RAM
+m_choco0,D_801E58F8,chocobo_star_request,how a star is drawn
+m_choco0,D_801E5904,chocobo_star_place,"the place of a star, in the fast RAM"
+m_choco0,D_801E5908,chocobo_crash_smoke_request,how a puff of the crash is drawn
+m_choco0,D_801E5914,chocobo_eye_place_a,where the one eye is on the chocobo's head
+m_choco0,D_801E591C,chocobo_eye_place_b,where the other eye is on the chocobo's head
+m_choco0,D_801E5924,chocobo_eye_matrix_a,the matrix of the one eye
+m_choco0,D_801E5944,chocobo_eye_matrix_b,the matrix of the other eye
+m_choco0,D_801E5964,chocobo_eye_request,how an eye is drawn
+m_choco0,D_801E5970,chocobo_cleared_area,the piece of the texture memory that is cleared
+m_choco0,D_801E5978,chocobo_camera_eye,the eye of the camera and how it moves
+m_choco0,D_801E59A0,chocobo_camera_look_at,the point the camera looks at and how it moves
+m_choco0,D_801E59C8,chocobo_camera_point,the point the camera script works on
+m_choco0,D_801E59CC,chocobo_camera_other_point,the other one of the two points
+m_choco0,D_801E59D0,chocobo_mog_space,where the summon stands and which way it faces
+m_choco0,D_801E59F0,chocobo_mog_view,the summon's space before the camera
+m_choco0,D_801E5A10,chocobo_mog_targets,one bit for each target

@@ -1,0 +1,147 @@
+segment,token,name,meaning
+m_frog,func_801B0028,DrawFrogLooseMesh,"draws a mesh as loose triangles, each at a place of its own"
+m_frog,func_801B0A50,DrawFrogMesh,draws a mesh without fading it
+m_frog,func_801B11CC,DrawFrogRaySpark,draws a spark that runs along a beam
+m_frog,func_801B12E8,DrawFrogRayCover,draws one puff of the light that covers the target
+m_frog,func_801B13A0,DrawFrogRayFlash,draws the flash that bursts out of the target
+m_frog,func_801B1518,DrawFrogRay,draws one of the four beams
+m_frog,func_801B1878,RunFrogRay,runs the ray at one target frame by frame
+m_frog,func_801B1CDC,StartFrogRayOnTarget,starts the ray at one target
+m_frog,func_801B1E14,StartFrogRay,starts the whole effect
+m_frog,D_801B1EAC,frog_ray_textures,the textures of the ray
+m_frog,D_801C9F8C,frog_ray_model_first,the model of the first kind of beam
+m_frog,D_801CA280,frog_ray_model_second,the model of the second kind of beam
+m_frog,D_801CA748,frog_spark_animation_first,the animation of the first kind of spark
+m_frog,D_801CA810,frog_spark_animation_second,the animation of the second kind of spark
+m_frog,D_801CA93C,frog_cover_frames,how many pictures the animation of the cover has
+m_frog,D_801CAA60,frog_spark_request,how a spark is drawn
+m_frog,D_801CAA6C,frog_cover_request,how a puff of the cover is drawn
+m_frog,D_801CAA78,frog_flash_request,how the flash is drawn
+m_frog,D_801CAA88,frog_flash_turn,the turn of the flash
+m_frog,D_801CAA90,frog_ray_level,how bright the beams are
+m_frog,D_801CAA94,frog_ray_request,how a beam is drawn
+m_frog,D_801CAAC0,frog_ray_way,the way from the attacker to the target
+m_frog,D_801CAAC8,frog_ray_direction,the matrix that turns the beams to the target
+m_frog,D_801E2AE8,frog_packets,where the next drawing command goes
+m_fubuki,func_801B0168,DrawHubukiBackdrop,draws the moving backdrop of the snowstorm behind everything else
+m_fubuki,func_801B032C,DrawHubukiSnow,draws the falling snow
+m_fubuki,func_801B0400,RunHubukiSnow,shows the snow for 50 frames and lets it fall
+m_fubuki,func_801B05BC,DrawHubukiBlast,draws the blast of snow from the attacker to the target
+m_fubuki,func_801B0730,DrawHubukiWave,draws one wave of snow at the target
+m_fubuki,func_801B08FC,RunHubuki,runs the snowstorm at one target frame by frame
+m_fubuki,func_801B0DAC,StartHubukiOnTarget,starts the snowstorm at one target
+m_fubuki,func_801B0F20,StartHubukiTargets,starts the whole effect
+m_fubuki,D_801B1898,hubuki_textures,the textures of the snowstorm
+m_fubuki,D_801D1B00,hubuki_backdrop_request,how a sprite of the backdrop is drawn
+m_fubuki,D_801D1B0C,hubuki_backdrop_level,how bright the backdrop is
+m_fubuki,D_801D1B0E,hubuki_snow_level,how bright the snow is
+m_fubuki,D_801D1B10,hubuki_blast_scale,the size of the blast
+m_fubuki,D_801D1B20,hubuki_blast_request,how the blast is drawn
+m_fubuki,D_801D1B30,hubuki_blast_turn,the turn of the blast
+m_fubuki,D_801D1B38,hubuki_wave_request,how a wave is drawn
+m_fubuki,D_801D1B48,hubuki_way_angle,the angle of the way from the attacker to the target
+m_fubuki,D_801D1B4E,hubuki_flakes,the flakes of snow
+m_fubuki,D_801EA7D0,hubuki_blast_direction,the matrix that turns the blast to the target
+m_fullcare,func_801B0044,TakeFullCureLight,takes a free light and gives it its routine
+m_fullcare,func_801B00BC,RunFullCureLights,draws and moves all lights
+m_fullcare,func_801B01B4,DrawFullCureWave,draws one wave that spreads on the ground
+m_fullcare,func_801B0324,StartFullCureWaves,sends out the waves
+m_fullcare,func_801B0410,DrawFullCureRisingLight,draws one rising light and moves it on
+m_fullcare,func_801B0528,StartFullCureRisingLights,lets lights rise from the ground
+m_fullcare,func_801B06C8,DrawFullCureFallingLight,draws one falling light and moves it on
+m_fullcare,func_801B089C,StartFullCureFallingLights,lets lights fall from above
+m_fullcare,func_801B0AB4,DrawFullCurePillar,draws the pillar of light
+m_fullcare,func_801B0D04,RunFullCure,runs the spell at one target frame by frame
+m_fullcare,func_801B0F78,SwitchFullCurePacketBuffer,gives the effect the buffer it may fill in this frame
+m_fullcare,func_801B0FD8,MakeFullCurePillarPalettes,makes the 16 palettes of the pillar
+m_fullcare,func_801B1034,StartFullCureOnTargets,starts the whole effect
+m_fullcare,D_801B10DC,full_cure_textures,the textures of the spell
+m_fullcare,D_801B10F0,full_cure_pillar_colours,the colours the palettes of the pillar are made of
+m_fullcare,D_801C48FC,full_cure_wave_request,how a wave is drawn
+m_fullcare,D_801C490C,full_cure_wave_matrix,the place and size of the waves
+m_fullcare,D_801C492C,full_cure_wave_view,"the waves as the camera sees them, in fast RAM"
+m_fullcare,D_801C4930,full_cure_rising_light_request,how a rising light is drawn
+m_fullcare,D_801C4940,full_cure_falling_light_request,how a falling light is drawn
+m_fullcare,D_801C4950,full_cure_light_work,"room to work in for the lights, in fast RAM"
+m_fullcare,D_801C4954,full_cure_pillar_request,how the pillar is drawn
+m_fullcare,D_801C4964,full_cure_pillar_matrix,the place and size of the pillar
+m_fullcare,D_801C4984,full_cure_pillar_palette_area,where the pillar's palette is in the texture memory
+m_fullcare,D_801C498C,full_cure_paused_frames,the frames of the running spell while the battle is paused
+m_fullcare,D_801C4990,full_cure_pillar_view,the pillar as the camera sees it
+m_fullcare,D_801C4994,full_cure_packet_buffers,"two buffers for drawing commands, used by turns"
+m_fullcare,D_801E4994,full_cure_packets,where the next drawing command goes
+m_fullcare,D_801E4998,full_cure_pillar_palettes,the 16 palettes that make the pillar's colours run
+m_fullcare,D_801E4B98,full_cure_lights,the lights that rise and fall
+m_fullcare,D_801E6178,full_cure_light_routines,"the routine that runs each light, 0 when the light is free"
+m_gaisei,func_801B1608,CopyStageForLandscaper,draws the stage's ground into a piece of the texture memory
+m_gaisei,func_801B181C,ShowLandscaperStageCopy,shows the picture of the ground in the corner of the screen; nothing calls it
+m_gaisei,func_801B1AF0,UpdateLandscaperBurst,draws one burst and moves it on
+m_gaisei,func_801B1C70,UpdateLandscaperShot,moves the shot towards the targets
+m_gaisei,func_801B1EA0,DrawLandscaperGrowingBlast,draws the part of the blast that grows
+m_gaisei,func_801B1FE0,DrawLandscaperShrinkingBlast,draws the part of the blast that shrinks
+m_gaisei,func_801B2128,DropActorFromLandscaper,lets one actor fall when the ground under it is gone
+m_gaisei,func_801B226C,FindLandscaperGroundPoints,finds for each actor the point of the ground's mesh that is nearest to it
+m_gaisei,func_801B2420,ClearLandscaperPieces,puts the pieces of the ground in their places and gives each its speed
+m_gaisei,func_801B24B4,MoveLandscaperPieces,moves the pieces of the broken ground
+m_gaisei,func_801B25F0,UpdateLandscaperEruption,draws the eruption where the ground breaks
+m_gaisei,func_801B28DC,UpdateLandscaperGround,lifts the ground under the targets and breaks it
+m_gaisei,func_801B2DFC,ShakeForLandscaperBlast,lights the picture up and shakes the camera when the blast comes
+m_gaisei,func_801B2EEC,ShakeForLandscaperBlow,shakes the camera when the shot is fired
+m_gaisei,func_801B2F9C,RunLandscaper,runs the limit break frame by frame
+m_gaisei,func_801B322C,StartLandscaperTasks,starts the whole limit break
+m_gaisei,D_801B334C,landscaper_textures,the textures of the limit break
+m_gaisei,D_801BB468,landscaper_ground_start,the points of the ground's mesh before it rises
+m_gaisei,D_801BBDA4,landscaper_ground_end,the points of the ground's mesh when it has risen
+m_gaisei,D_801BC89C,landscaper_ground_mesh,the mesh of the ground
+m_gaisei,D_801BED18,landscaper_stage_request,how the stage's ground is drawn into the picture
+m_gaisei,D_801BED28,landscaper_stage_turn,the turn that shows the stage from above
+m_gaisei,D_801BED30,landscaper_stage_scale,the size of the stage in the picture
+m_gaisei,D_801BED40,landscaper_stage_overlay,the half clear quad that goes over the picture
+m_gaisei,D_801BED68,landscaper_stage_clear,the rectangle that clears the picture
+m_gaisei,D_801BED8C,landscaper_burst_request,how a burst is drawn
+m_gaisei,D_801BED98,landscaper_burst_animations,the two animations of the bursts
+m_gaisei,D_801BEDA0,landscaper_growing_blast_turn,the turn of the growing blast
+m_gaisei,D_801BEDA8,landscaper_growing_blast_request,how the growing blast is drawn
+m_gaisei,D_801BEDB8,landscaper_shrinking_blast_turn,the turn of the shrinking blast
+m_gaisei,D_801BEDC0,landscaper_shrinking_blast_request,how the shrinking blast is drawn
+m_gaisei,D_801BEDD0,landscaper_eruption_scale,the size of the eruption
+m_gaisei,D_801BEDE0,landscaper_eruption_turn,the turn of the eruption
+m_gaisei,D_801BEDE8,landscaper_eruption_request,how the eruption is drawn
+m_gaisei,D_801BEDF8,landscaper_ground_scale,the size of the ground
+m_gaisei,D_801BEE08,landscaper_ground_turn,the turn of the ground
+m_gaisei,D_801BEE14,landscaper_ground_request,how the ground is drawn
+m_gaisei,D_801BEE24,landscaper_flash_level,how much light the blast adds to the picture
+m_gaisei,D_801BEE38,landscaper_stage_area,where the picture of the stage goes in the texture memory
+m_gaisei,D_801BEE40,landscaper_stage_eye,how far away the eye is when the picture is made
+m_gaisei,D_801BEE48,landscaper_texture_patch,two pixels that are put into the texture memory
+m_gaisei,D_801BEE4C,landscaper_texture_patch_area,where the two pixels go
+m_gaisei,D_801BEE54,landscaper_draw_environment,the command that brings the normal drawing settings back
+m_gaisei,D_801BEE94,landscaper_area_packet,the command that sets the drawing area
+m_gaisei,D_801BEEA0,landscaper_offset_packet,the command that sets the corner of the drawing area
+m_gaisei,D_801BEEAC,landscaper_offset,the corner of the drawing area
+m_gaisei,D_801BEEB0,landscaper_burst_turn,a random direction for a burst of the eruption
+m_gaisei,D_801BEEB8,landscaper_burst_offset,how far from the eruption a burst starts
+m_gaisei,D_801D6EC0,landscaper_packets,where the next drawing command goes
+m_gaisei,D_801D6EC4,landscaper_targets,the targets as bits
+m_gaisei,D_801D6EC8,landscaper_actor_points,the point of the ground each actor stands on
+m_gaisei,D_801D6EF0,landscaper_stage_center,the place in the middle of the picture
+m_gaisei,D_801D6EFC,landscaper_center,the middle of the targets
+m_gaisei,D_801D6F04,landscaper_actor_places,where the actors stand at the start
+m_gaisei,D_801D6F54,landscaper_piece_offsets,how far each piece of the ground has moved
+m_gaisei,D_801D72D4,landscaper_piece_speeds,the speed of each piece of the ground
+m_gaishu,func_801B0094,UpdateGauntletDome,draws the dome of light over the targets
+m_gaishu,func_801B027C,UpdateGauntletGlow,draws the glow in the middle of the targets
+m_gaishu,func_801B0434,UpdateGauntletStreak,draws one streak of light that runs into the middle
+m_gaishu,func_801B0640,RunGauntlet,runs the limit break frame by frame
+m_gaishu,func_801B094C,StartGauntletTasks,starts the whole limit break
+m_gaishu,D_801B09E0,gauntlet_textures,the textures of the limit break
+m_gaishu,D_801B33FC,gauntlet_dome_turn,the turn of the dome
+m_gaishu,D_801B3404,gauntlet_dome_request,how the dome is drawn
+m_gaishu,D_801B3414,gauntlet_dome_level,how bright the dome is
+m_gaishu,D_801B3416,gauntlet_dome_size,the size of the dome
+m_gaishu,D_801B3418,gauntlet_glow_turn,the turn of the glow
+m_gaishu,D_801B3420,gauntlet_glow_request,how the glow is drawn
+m_gaishu,D_801B3430,gauntlet_glow_level,how bright the glow is
+m_gaishu,D_801CB434,gauntlet_packets,where the next drawing command goes
+m_gaishu,D_801CB438,gauntlet_targets,the targets as bits
+m_gaishu,D_801CB43C,gauntlet_center,the middle of the targets

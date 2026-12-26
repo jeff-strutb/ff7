@@ -1,0 +1,82 @@
+segment,token,name,meaning
+chocobo,func_800A6E50,MoveCameraRacer,moves the nameless racer the camera rides on by one frame
+chocobo,func_800A7840,StartRaceCamera,switches to another camera of the course
+chocobo,func_800A7924,BuildRaceLookMatrix,makes the matrix of a view from one point to another
+chocobo,func_800A7AB8,ChooseRaceCamera,gets the camera's racer ready for the camera in use and goes over to the winner at the end
+chocobo,func_800A7CA4,UpdateRaceCamera,works out the view of the frame and which part of the course is in it
+chocobo,func_800A869C,ApplyRaceCamera,brings the camera nearer to where it is to be and sets the view
+chocobo,func_800A8940,StartCourseModel,lets a model that stands beside the course start to move
+chocobo,func_800A89A0,GetRaceDirectionAngle,gives the angle of a direction on the ground
+chocobo,func_800A8A18,GetRacePointsAngle,gives the angle of the way from one point to another
+chocobo,func_800A8AE8,DrawRaceStandings,"draws the standings, the marks on the map, the signs and the bar of the player's stamina"
+chocobo,func_800A9828,LoadRaceStandingsPalettes,loads the palettes of the six racers for the standings and sets the colours of their marks
+chocobo,func_800A9A94,EditRaceEntry,shows the bytes of the race's entry as numbers and lets the pad change them
+chocobo,func_800A9D94,RunBettingScreen,runs the betting screen until START is pressed and takes the price of the tickets
+chocobo,func_800AAC00,DrawBettingNumber,draws a number on the betting screen
+chocobo,func_800AAF1C,ShowPaddockRacer,draws a racer and its chocobo in the paddock
+chocobo,func_800AB410,SetUpBettingCards,chooses the three prizes of a race and lays out the board
+chocobo,func_800ABABC,TurnBettingCards,turns and draws the fifteen cards of the board
+chocobo,func_800AC554,RunResultScreen,shows the result of a race until the player leaves and gives out the prize
+chocobo,func_800AD52C,DrawPrizeList,draws the names of the three prizes and the mark of each
+chocobo,func_800AD7B8,DrawRaceText,writes a text on the betting or the result screen
+chocobo,func_800AD7E8,FadeRaceScreen,lays the shade over the screen and changes it for the next frame
+chocobo,D_800A00DC,betting_signs,the signs of the betting screen as sprites
+chocobo,D_800A01B8,result_signs,the signs of the result screen as sprites
+chocobo,D_800B1348,camera_eye_goal,where the eye of the race camera is to be
+chocobo,D_800B1350,camera_target_goal,what the race camera is to look at
+chocobo,D_800B1358,camera_racer_is_unset,set when the camera's racer has to be set anew
+chocobo,D_800B135C,camera_seats,heights and nearness of the camera that chases a racer
+chocobo,D_800B1370,map_mark_colours,colours of the racers' marks on the map
+chocobo,D_800B1388,player_map_mark_colours,colours of the player's mark by the colour of the chocobo
+chocobo,D_800B13A0,standings_animation_pictures,picture of a racer in the standings by its animation
+chocobo,D_800B13B4,standings_place_pictures,picture of a racer in the standings by its place at the end
+chocobo,D_800B13D0,leave_sign_left,first of two signs that blink when the race may be left
+chocobo,D_800B13E4,leave_sign_right,second of two signs that blink when the race may be left
+chocobo,D_800B13F8,automatic_sign,sign for a player's racer that runs by itself
+chocobo,D_800B1420,manual_sign,sign for a player's racer that the pad steers
+chocobo,D_800B1448,standings_line_heights,heights of the six lines of the standings
+chocobo,D_800B1460,ticket_prices,what so many tickets cost by the class of the race
+chocobo,D_800B14A0,both_pictures_area,the place of both pictures in video memory
+chocobo,D_800B14A8,paddock_turn_x,how the models in the paddock are turned about x
+chocobo,D_800B14AC,paddock_turn_y,how the models in the paddock are turned about y
+chocobo,D_800B14B0,paddock_turn_z,how the models in the paddock are turned about z
+chocobo,D_800B14B4,screen_shade_packet,the shade over the whole screen as a polygon
+chocobo,D_800B14CC,result_line_heights,heights of the six lines of the result
+chocobo,D_800B14E4,betting_pairs,the two racers of each card and where the card lies
+chocobo,D_800B155C,betting_background_left,left half of the background of both screens
+chocobo,D_800B1570,betting_background_right,right half of the background of both screens
+chocobo,D_800B1584,texture_page_packet,a polygon that draws nothing and sets the texture page
+chocobo,D_800B15A4,paddock_animation_frame,frame of the models in the paddock in 256ths
+chocobo,D_800B15A8,betting_panels,"panels of the betting screen, ten for each class"
+chocobo,D_800B1BE8,result_panels,"panels of the result screen, nine for each class"
+chocobo,D_800B2188,racer_palettes,"palettes of the six racers, 8 words each"
+chocobo,D_800B22D0,prize_offers_class_3,prizes a race of class 3 can offer
+chocobo,D_800B232C,prize_offers_class_2,prizes a race of class 2 can offer
+chocobo,D_800B2380,prize_offers_class_1,prizes a race of class 1 can offer
+chocobo,D_800B23C0,prize_offers_class_0,prizes a race of class 0 can offer
+chocobo,D_800B23EC,race_prize_names,"names of the prizes, 16 letters each"
+chocobo,D_800B26CC,arc_sine_table,arc sine by the coordinate from -4096 on
+chocobo,D_800B7340,race_camera_eye,where the eye of the race camera is
+chocobo,D_800B7348,race_camera_target,what the race camera looks at
+chocobo,D_800B7354,standings_pictures,the pictures in the standings that show how each racer does
+chocobo,D_800B73CC,standings_numbers,the numbers of the racers in the standings
+chocobo,D_800B7444,paddock_place_z,how far away the models in the paddock stand
+chocobo,D_800B7448,paddock_place_y,height of the models in the paddock
+chocobo,D_800B744C,paddock_place_x,where the models in the paddock stand from left to right
+chocobo,D_800B7458,race_prize_offers,the list of prizes this race can offer
+chocobo,D_800B745C,race_prizes,the three prizes of this race
+chocobo,D_800B7468,chosen_card_blink,counts up and makes the chosen card blink
+chocobo,D_800B746C,chosen_card_is_shown,set when the chosen card is marked
+chocobo,D_800B7470,chosen_card_column,column of the chosen card
+chocobo,D_800B7474,chosen_card_row,row of the chosen card
+chocobo,D_800B7480,betting_cards,the fifteen cards of the betting board
+chocobo,D_800B75A4,followed_ground,only y is used: height of the course where the followed racer is
+chocobo,D_800F5028,kept_followed_racer,the racer the camera of a player's race did not switch to
+chocobo,D_800F502C,betting_money,points to the money the tickets are paid from
+chocobo,D_800F509C,kept_race_camera,the camera of the course a player's race did not switch to
+chocobo,D_800B759C,camera_view_begins_anew,set when the view is to jump to its goal at once
+chocobo,D_800F5124,camera_seat_number,which of the camera's seats is in use
+chocobo,D_800B2248,player_palette_colour_3,"palette for a chocobo of colour 3, and for the rival's"
+chocobo,D_800B2268,player_palette_colour_2,palette for a player's chocobo of colour 2
+chocobo,D_800B2288,player_palette_colour_1,palette for a player's chocobo of colour 1
+chocobo,D_800B22A8,player_palette_plain,palette for a player's chocobo of colour 0 or 4

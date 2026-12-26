@@ -1,0 +1,133 @@
+segment,token,name,meaning
+bginmenu,func_801D0000,BeginMenuOpen,opens the empty menu
+bginmenu,func_801D00C4,BeginMenuUpdate,one picture of the empty menu
+bginmenu,func_801D01BC,BeginMenuClose,does nothing; the end of the empty menu
+bginmenu,func_801D01C4,MateriaCountWorn,counts the materia a character wears
+bginmenu,func_801D0258,BytesReadShort,reads a 16-bit number from two bytes
+bginmenu,func_801D026C,BytesWriteShort,writes a 16-bit number as two bytes
+bginmenu,func_801D027C,CharactersCutHp,leaves the first five characters a share of their HP
+bginmenu,func_801D0324,MateriaTakeMastered,takes one mastered materia away from the player
+bginmenu,func_801D0408,MateriaHasMastered,1 if the player has a mastered materia of one number
+bginmenu,func_801D0500,MateriaHasAny,"1 if the player has a materia of one number, whatever its AP"
+bginmenu,func_801D05C4,MasterMateriaCheckSet,notes in the saved game whether the player has a whole set of materia
+bginmenu,func_801D0704,MasterMateriaExchangeSet,gives the materia that stands for a whole set and takes the set away
+bginmenu,D_801D07F0,begin_menu_step,which cursor of the empty menu is used
+bginmenu,D_801D07F4,begin_menu_windows,its two windows
+bginmenu,D_801D0804,begin_menu_text,the text at its top
+bginmenu,D_801D082C,magic_materia_set,the materia that Master Magic stands for
+bginmenu,D_801D0844,summon_materia_set,the materia that Master Summon stands for
+bginmenu,D_801D0854,command_materia_set,the materia that Master Command stands for
+bginmenu,D_801D085C,bahamut_materia_set,the two materia that bring Bahamut ZERO
+bginmenu,D_801D0860,begin_menu_cursors,its two cursors
+chngmenu,func_801D01BC,ChangeMenuClose,does nothing; the end of the change menu
+cnfgmenu,func_801D0080,SoundSetSpeakers,tells the sound driver how to use the two speakers
+cnfgmenu,func_801D0118,ButtonFindPressed,gives the number of the button that was pressed
+cnfgmenu,func_801D014C,ButtonDrawPicture,draws the picture of a button
+cnfgmenu,func_801D01C8,DrawConfigOptionsLow,draws the ten settings with their choices
+cnfgmenu,func_801D069C,ConfigMenuOpen,opens the Config menu
+cnfgmenu,func_801D080C,RunConfigMenu,one picture of the Config menu and what the buttons ask
+cnfgmenu,func_801D1AA0,ConfigMenuClose,does nothing; the end of the Config menu
+cnfgmenu,D_801D1AA8,config_step,"which part has the cursor: settings, corners, colours or buttons"
+cnfgmenu,D_801D1AAC,button_pictures,place and colour of each button's picture
+cnfgmenu,D_801D1ADC,config_button_order,the buttons in the order in which their uses are listed
+cnfgmenu,D_801D1AE8,config_texts,texts of the Config menu
+cnfgmenu,D_801D2478,config_colour_letters,"the signs of red, green and blue"
+cnfgmenu,D_801D248C,config_magic_orders,"the order of magic, summons and enemy skills for each choice"
+cnfgmenu,D_801D24A0,config_windows,its windows
+cnfgmenu,D_801D24B8,config_pad_held,first pad in the Config menu: buttons that are down
+cnfgmenu,D_801D24BA,config_pad_before,first pad in the Config menu: buttons that were down before
+cnfgmenu,D_801D24BC,config_pad_pressed,first pad in the Config menu: buttons that went down
+cnfgmenu,D_801D24C0,config_needed_uses,the three uses that must lie on some button
+cnfgmenu,D_801D24CC,config_cursors,its cursors
+cnfgmenu,D_801D2528,config_button_row,the row of the buttons' screen that waits for a button; 0 the question before
+cnfgmenu,D_801D252C,config_colours,the colours of the four corners while they are changed
+formmenu,func_801D01D8,FadeTileStep,fades the whole picture by one step
+formmenu,func_801D0560,PhsDrawEquipment,draws the names and the materia of what the character under the cursor wears
+formmenu,func_801D06F0,PhsDrawExperience,draws the experience of the character under the cursor
+formmenu,func_801D08E0,PhsPickUp,picks up the character under the cursor
+formmenu,func_801D0A00,PhsExchange,changes the character that was picked up with the one under the cursor
+formmenu,func_801D0BCC,PhsConfirm,picks up or changes over
+formmenu,func_801D0C1C,PhsMenuOpen,opens the screen that changes the party
+formmenu,func_801D0E24,PhsPartyIsComplete,1 if the party has as many members as it must have
+formmenu,func_801D0E94,PhsMenuUpdate,one picture of the screen and what the buttons ask
+formmenu,func_801D1A14,PhsRestoreVideo,puts back the parts of video memory that were kept
+formmenu,func_801D1A6C,RunPhsMenu,runs the screen by itself until the player has made his party
+formmenu,D_801D1CF8,fade_grey,how dark the fading tile makes the picture
+formmenu,D_801D1CFC,phs_texts,texts of the screen
+formmenu,D_801D1FDA,phs_equipment_words,"the words for weapon, armor and accessory"
+formmenu,D_801D2034,phs_step_before,the step to go back to when a character was looked at
+formmenu,D_801D2038,phs_step,"the cursor is on the party or on the others, or a character is looked at"
+formmenu,D_801D2074,phs_title_window,the window of the title
+formmenu,D_801D2084,phs_windows,the other windows
+formmenu,D_801D20FC,phs_party_size,how many members the party must have
+formmenu,D_801D2100,phs_drawing_list,the drawing list of this picture when the screen is alone
+formmenu,D_801D2104,phs_drawing_lists,one for each of the two pictures
+formmenu,D_801D210C,phs_cursors,cursors of the party and of the others
+formmenu,D_801D2144,phs_draw_envs,drawing settings of the two pictures
+formmenu,D_801D21FC,phs_display_envs,display settings of the two pictures
+formmenu,D_801D3424,phs_reserve,the characters who are not in the party
+formmenu,D_801D3430,phs_holding,somebody is picked up
+formmenu,D_801D3434,phs_alone,"the field opened the screen, not the main menu"
+formmenu,D_801D3438,phs_looked_at,the character whose equipment is shown
+formmenu,D_801D343C,phs_groups,"what the field asked for, for the text at the top"
+formmenu,D_801D3440,phs_first,the character that was picked up
+formmenu,D_801D3444,phs_first_place,the place he came from
+formmenu,D_801D3448,phs_second,the character he changes with
+formmenu,D_801D344C,phs_second_place,that one's place
+formmenu,D_801D3460,phs_kept_palettes,what lay in video memory where the portraits' palettes go
+formmenu,D_801D8460,phs_kept_pictures,what lay where the portraits go
+formmenu,D_801DDE60,phs_kept_party_palettes,the palettes of the party's portraits
+formmenu,D_801DEA60,phs_first_step,whether he was picked up from the party or from the others
+formmenu,D_801DEA64,phs_picture,which of the two pictures is drawn when the screen is alone
+formmenu,D_801DEA68,phs_state,"the screen opens, is open, closes or is closed"
+formmenu,D_801DEA6C,phs_first_column,column of the character that was picked up
+formmenu,D_801DEA70,phs_first_row,and his row
+itemmenu,func_801D031C,ListKeyItems,makes the list of the key items the party has
+itemmenu,func_801D0618,ItemWordsExchange,changes two words of the stock over
+itemmenu,func_801D062C,GetItemOrderSign,gives the sign of a difference
+itemmenu,func_801D0650,CompareItemsByNumber,compares two places of the stock by the number of the item
+itemmenu,func_801D069C,CompareItemsByMost,"compares two places of the stock by the count, the largest first"
+itemmenu,func_801D0704,CompareItemsByLeast,"compares two places of the stock by the count, the smallest first"
+itemmenu,func_801D076C,CompareItemsByName,compares two places of the stock by the name of the item
+itemmenu,func_801D081C,CompareItemsForField,compares two places of the stock: what can be used in the menu comes first
+itemmenu,func_801D08E4,CompareItemsForBattle,compares two places of the stock: what can be used in battle comes first
+itemmenu,func_801D09AC,CompareItemsForThrow,compares two places of the stock: what can be thrown comes first
+itemmenu,func_801D0A74,ItemPlacesExchange,changes two places of the stock over
+itemmenu,func_801D0AAC,SortItemStock,sorts the stock of items in one of seven orders
+itemmenu,func_801D0BA0,OpenItemMenu,opens the item menu
+itemmenu,func_801D0CAC,MemberHasFullHp,1 if a member of the party has all his HP
+itemmenu,func_801D0CE8,MemberHasFullMp,1 if a member of the party has all his MP
+itemmenu,func_801D0D24,KnowsAllLowerLimits,1 if a character knows all his limit breaks but the last one
+itemmenu,func_801D0DCC,GetMenuItemRestrictions,gives what cannot be done with an item
+itemmenu,func_801D0E4C,SetItemMessage,copies a text into the place for messages
+itemmenu,func_801D0E80,RunItemMenu,one picture of the item menu and what the buttons ask
+itemmenu,func_801D296C,StolenMateriaNothing,does nothing
+itemmenu,func_801D2974,StolenMateriaReplace,puts a better piece in the place of one with a given worth
+itemmenu,func_801D29C4,StolenMateriaLowestWorth,gives the lowest worth among the 48 pieces
+itemmenu,func_801D2A18,StolenMateriaNote,notes a piece of materia if it is one of the best
+itemmenu,func_801D2ABC,PutStolenMateriaInSlot,puts a piece of materia into the first free slot that somebody has
+itemmenu,func_801D2C00,RemoveStolenMateria,takes one piece of materia away from the party
+itemmenu,func_801D2CDC,TakeStolenMateria,takes the noted pieces away and keeps them in the saved game
+itemmenu,func_801D2D74,StealBestMateria,steals the 48 best pieces of materia from the party
+itemmenu,func_801D2E84,ReturnStolenMateria,gives the stolen materia back
+itemmenu,func_801D2F00,UnequipCharacter,puts the materia and the accessory of a character back into the stock
+itemmenu,func_801D3018,StorePartyForFlashback,"keeps the party, one character's equipment and the first materia of the stock aside"
+itemmenu,func_801D3138,RestorePartyAfterFlashback,gives back what was kept aside
+itemmenu,func_801D3228,ItemMenuLoadPicture,puts a small picture into video memory
+itemmenu,D_801D3260,item_replies,what characters say when they are given a manual
+itemmenu,D_801D35B4,item_name_order,the place of every item in the order of names
+itemmenu,D_801D3834,materia_worths,"the worth of every materia; the higher, the sooner it is taken"
+itemmenu,D_801D3890,item_menu_picture,a picture file of 64 by 32 in 16 colours
+itemmenu,D_801D3CD4,item_menu_words,words of the item menu
+itemmenu,D_801D3D5C,item_menu_windows,its windows
+itemmenu,D_801D3D7C,manual_owners,whose the manuals are
+itemmenu,D_801D3D84,item_exchange_holding,a place of the stock is picked up to be changed
+itemmenu,D_801D3D88,item_exchange_column,its column
+itemmenu,D_801D3D8C,item_exchange_place,its place in the list
+itemmenu,D_801D3D90,key_item_list,the key items the party has
+itemmenu,D_801D3DDC,item_menu_cursors,its cursors
+itemmenu,D_801D3E48,item_menu_step,which part has the cursor
+itemmenu,D_801D3E4C,item_scroll_bar,the scroll bar of the lists
+itemmenu,D_801D3E5C,item_menu_wait,pictures before a member can be chosen; nothing sets it to more than 0
+itemmenu,D_801D3E60,item_menu_message,the message that is shown
+itemmenu,D_801D3F60,stolen_materia,"what is taken, while the best pieces are looked for"

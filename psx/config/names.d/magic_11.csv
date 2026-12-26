@@ -1,0 +1,169 @@
+segment,token,name,meaning
+m_dejon,func_801B0020,DrawRemoveHole,draws the hole in the ground with its turning colours
+m_dejon,func_801B0238,DrawRemoveSpark,draws a light that flies into the hole
+m_dejon,func_801B03A4,DrawRemoveVortex,draws the vortex on the hole
+m_dejon,func_801B0590,PullActorIntoHole,draws one actor into the hole and puts it back
+m_dejon,func_801B0818,RunRemove,runs the spell Remove frame by frame
+m_dejon,func_801B0D0C,StartRemove,starts the spell Remove and makes the palettes of the hole
+m_dejon,D_801B0E24,remove_textures,the pictures for the texture memory
+m_dejon,D_801B0E3A,remove_hole_colours,the 15 colours of the hole as they stand in the pictures
+m_dejon,D_801C6BB0,remove_hole_top_request,how the upper sprite of the hole is drawn
+m_dejon,D_801C6BBC,remove_hole_request,how the lower sprite of the hole is drawn
+m_dejon,D_801C6BC8,remove_hole_matrix,lays the hole flat on the ground
+m_dejon,D_801C6BE8,remove_palette_area,where the palette of the hole lies in the texture memory
+m_dejon,D_801C6BF0,remove_spark_request,the part of the texture a light is drawn with
+m_dejon,D_801C6C00,remove_vortex_turn,how the vortex is turned
+m_dejon,D_801C6C08,remove_vortex_scale,the size of the vortex
+m_dejon,D_801C6C18,remove_vortex_request,how the vortex is drawn
+m_dejon,D_801C6C28,remove_hole_palettes,15 palettes with the colours one place further round in each
+m_dejon,D_801C6E28,remove_targets,the targets as bits
+m_dejon,D_801C6E2C,remove_place,the middle of the targets
+m_dejon,D_801E6E34,remove_packet_pointer,where the next drawing command goes
+m_dethfo,func_801B0074,DrawDeathForceSpark,draws one spark
+m_dethfo,func_801B0144,DrawDeathForceLight,draws the turning light and lets sparks go out from it
+m_dethfo,func_801B0570,DrawDeathForcePicture,draws the picture behind the effect with its lines moved by a wave
+m_dethfo,func_801B073C,RunDeathForce,runs Death Force at the target frame by frame
+m_dethfo,func_801B09A0,SetUpDeathForce,starts the effect at the target
+m_dethfo,func_801B0A90,BeginDeathForce,starts the enemy skill Death Force
+m_dethfo,D_801B0B5C,death_force_textures,the pictures for the texture memory
+m_dethfo,D_801B7920,death_force_light_model,the model of the turning light
+m_dethfo,D_801B8808,death_force_spark_request,the part of the texture a spark is drawn with
+m_dethfo,D_801D0818,death_force_packet_pointer,where the next drawing command goes
+m_dethfo,D_801D081C,death_force_packet_task,the task that changes the packet buffers
+m_dethfo,D_801D0820,death_force_target,the first of the targets
+m_dethper,func_801B048C,BreakDeSpellTriangles,makes a piece of every triangle of the large sign
+m_dethper,func_801B0670,BreakDeSpellQuads,makes a piece of every face with four corners
+m_dethper,func_801B0854,BreakDeSpellModel,makes the pieces the large sign breaks into
+m_dethper,func_801B08D0,DrawDeSpellTrianglePieces,moves and draws the pieces that were triangles
+m_dethper,func_801B0CD4,DrawDeSpellQuadPieces,moves and draws the pieces that had four corners
+m_dethper,func_801B115C,DrawDeSpellPieces,moves and draws all pieces of the large sign
+m_dethper,func_801B11FC,RunDeSpellMain,draws the large sign and breaks it
+m_dethper,func_801B151C,DrawDeSpellLight,draws the light at the large sign
+m_dethper,func_801B173C,DrawDeSpellSmallModel,draws one small sign
+m_dethper,func_801B1A00,RunDeSpellSmallModels,starts the four small signs one after the other
+m_dethper,func_801B1B80,StartDeSpellOnTarget,starts DeSpell on one target
+m_dethper,func_801B1D58,StartDeSpellOnTargets,starts the spell DeSpell
+m_dethper,D_801B1DE4,despell_textures,the pictures for the texture memory
+m_dethper,D_801B6004,despell_small_model,the model of a small sign
+m_dethper,D_801B60C8,despell_model,the model of the large sign
+m_dethper,D_801B62CC,despell_light_model,the model of the light
+m_dethper,D_801B70AC,despell_model_direction,the way the large sign looks before it is turned to the camera
+m_dethper,D_801B70BC,despell_light_direction,the way the light looks before it is turned to the camera
+m_dethper,D_801B70CC,despell_small_model_direction,the way a small sign looks before it is turned to the camera
+m_dethper,D_801B70DC,despell_small_start_frames,the frame each small sign starts in
+m_dethper,D_801CF0E4,despell_packet_pointer,where the next drawing command goes
+m_dethper,D_801CF0E8,despell_packet_task,the task that changes the packet buffers
+m_dethper,D_801CF0EC,despell_piece_set,the number of the next set of pieces
+m_dethper,D_801CF0F0,despell_pieces,"the pieces of the large sign, 24 in each set"
+m_dia,func_801B04C8,DrawDiamondFlashBurst,draws a burst of light at the weapon's body
+m_dia,func_801B05D4,DrawDiamondFlashCharge,draws the light that gathers at the weapon's body
+m_dia,func_801B06E4,DrawDiamondFlashSpark,draws a spark that is drawn into the light
+m_dia,func_801B07F0,DrawDiamondFlashLine,draws a line of light that comes in to the body
+m_dia,func_801B09E0,DrawDiamondFlashSmoke,draws a cloud of smoke that the ball of light pushes aside
+m_dia,func_801B0CC4,DrawDiamondFlashShot,draws one shot
+m_dia,func_801B0EA0,DrawDiamondFlashExplosion,draws one explosion among the targets
+m_dia,func_801B1004,DrawDiamondFlashRing,draws a ring behind the ball of light
+m_dia,func_801B118C,DrawDiamondFlashWave,draws the wave the ball of light starts with
+m_dia,func_801B1374,RunDiamondFlashBall,draws the ball of light and leaves rings behind it
+m_dia,func_801B1634,FlashDiamondFlashScreen,lets the screen flash white
+m_dia,func_801B16DC,RunDiamondFlash,runs Diamond Flash frame by frame
+m_dia,func_801B22F0,StartDiamondFlash,starts Diamond Flash
+m_dia,D_801B243C,diamond_flash_textures,the pictures for the texture memory
+m_dia,D_801D35DC,diamond_flash_ball_model,the first model of the ball of light
+m_dia,D_801D4580,diamond_flash_ball_model_2,the second model of the ball of light
+m_dia,D_801D5524,diamond_flash_ball_model_3,the third model of the ball of light
+m_dia,D_801D5668,diamond_flash_wave_model,the first model of the wave
+m_dia,D_801D5C6C,diamond_flash_wave_model_2,the second model of the wave
+m_dia,D_801D6754,diamond_flash_explosion_animation,the pictures of an explosion
+m_dia,D_801D6A0C,diamond_flash_smoke_parts,1 while the smoke is pushed aside
+m_dia,D_801D6A10,diamond_flash_burst_request,how a burst is drawn
+m_dia,D_801D6A20,diamond_flash_burst_turn,how a burst is turned
+m_dia,D_801D6A28,diamond_flash_charge_request,how the gathering light is drawn
+m_dia,D_801D6A40,diamond_flash_spark_request,how a spark is drawn
+m_dia,D_801D6A50,diamond_flash_spark_turn,how a spark is turned
+m_dia,D_801D6A58,diamond_flash_line_scale,the size of a line of light
+m_dia,D_801D6A68,diamond_flash_line_request,how a line of light is drawn
+m_dia,D_801D6A78,diamond_flash_line_turn,how the model of a line is turned
+m_dia,D_801D6A80,diamond_flash_smoke_request,how a cloud of smoke is drawn
+m_dia,D_801D6A8C,diamond_flash_smoke_animations,the two kinds of smoke
+m_dia,D_801D6A94,diamond_flash_shot_scale,the size of a shot
+m_dia,D_801D6AA4,diamond_flash_shot_request,how a shot is drawn
+m_dia,D_801D6AB4,diamond_flash_shot_models,the three models of each of the two kinds of shot
+m_dia,D_801D6ACC,diamond_flash_explosion_request,how an explosion is drawn
+m_dia,D_801D6AD8,diamond_flash_ring_turn,how the model of a ring is turned
+m_dia,D_801D6AE0,diamond_flash_ring_request,how a ring is drawn
+m_dia,D_801D6AF0,diamond_flash_wave_request,how the wave is drawn
+m_dia,D_801D6B00,diamond_flash_wave_turn,how the model of the wave is turned
+m_dia,D_801D6B08,diamond_flash_ball_scale,the size of the ball of light
+m_dia,D_801D6B18,diamond_flash_ball_request,how the models of the ball are drawn
+m_dia,D_801D6B28,diamond_flash_ball_sprite,how the sprite over the ball is drawn
+m_dia,D_801D6B34,diamond_flash_ball_turn,how the models of the ball are turned
+m_dia,D_801D6B3C,diamond_flash_line_place,where the line that is being drawn stands
+m_dia,D_801D6B44,diamond_flash_smoke_push,the way a cloud is pushed
+m_dia,D_801D6B4C,diamond_flash_smoke_distance,"how far a cloud is from the ball's way, then how far it is pushed"
+m_dia,D_801EEB54,diamond_flash_packet_pointer,where the next drawing command goes
+m_dia,D_801EEB58,diamond_flash_targets,the targets as bits
+m_dia,D_801EEB5C,diamond_flash_attacker,the weapon
+m_dia,D_801EEB60,diamond_flash_source,the place of the body part the light gathers at
+m_dia,D_801EEB68,diamond_flash_smoke_middle,the point the smoke is pushed away from
+m_dia,D_801EEB90,diamond_flash_direction,turns a model along the way from the weapon to the targets
+m_dia1,func_801B0F9C,DrawDiamondCoinLights,draws four lights round the target
+m_dia1,func_801B10B8,DrawDiamondCoinSparks,draws two sparks where the coins come out
+m_dia1,func_801B11D4,DrawDiamondCoin,draws one coin and moves it on
+m_dia1,func_801B1500,RunDiamondCoinShower,runs the shower of coins frame by frame
+m_dia1,func_801B1BCC,StartDiamondCoinShower,starts the shower of coins at one target
+m_dia1,D_801C6D18,diamond_coin_model,the model of a coin
+m_dia1,D_801C6F7C,diamond_coin_light_request,how a light is drawn
+m_dia1,D_801C6F88,diamond_coin_spark_request,how a spark is drawn
+m_dia1,D_801DEF94,diamond_coin_packet_pointer,where the next drawing command goes
+m_dia1,D_801DEFA0,diamond_coin_target,the target that is hit
+m_dia1,D_801DEFA8,diamond_coin_next_glitter,the next free place of a spark or light
+m_dia1,D_801DEFAC,diamond_coin_glitters,the places and sizes of 200 sparks and lights
+m_dia2,func_801B0F9C,DrawDiamondSilenceSign,draws the sign and moves it on
+m_dia2,func_801B1208,StartDiamondSilenceSign,starts the sign in front of one target
+m_dia2,func_801B1324,PlayDiamondSilenceSign,starts the sign and its sound
+m_dia2,D_801CD28C,diamond_silence_model,the model of the sign
+m_dia2,D_801E5C50,diamond_silence_packet_pointer,where the next drawing command goes
+m_dia2,D_801E5C58,diamond_silence_targets,the targets as bits
+m_dise,func_801B04E0,UpdateDie,moves one die on and draws it
+m_dise,func_801B1084,ThrowDice,throws the dice and ends the limit break
+m_dise,func_801B15B4,BeginDiceThrow,marks the places of the dice as empty and starts the throw
+m_dise,D_801B5760,die_model,the model of a die
+m_dise,D_801B6020,die_face_directions,the way each face of a die looks
+m_dise,D_801B6120,die_up_direction,straight up
+m_dise,D_801B6130,die_throw_direction,the way a die is thrown before it is turned
+m_dise,D_801CE140,dice_packet_pointer,where the next drawing command goes
+m_dise,D_801CE14C,dice_target,the target that is hit
+m_dise,D_801CE150,dice_attacker,the actor that throws
+m_dise,D_801CE154,thrown_dice,the dice on their way
+m_dise,D_801CE2D4,thrown_dice_places,where the dice are and which of the six are missing
+m_dive,func_801B0088,FlashDragonDiveScreenTask,lets the screen flash when a dive lands
+m_dive,func_801B01AC,DrawDragonDiveSmokeTask,draws one cloud of smoke
+m_dive,func_801B0274,DrawDragonDiveBlastTask,draws the blast where a dive lands
+m_dive,func_801B0650,DragonDiveStrikeTask,lets one dive strike
+m_dive,func_801B08E8,DirectDragonDiveTask,runs Dragon Dive frame by frame
+m_dive,func_801B0BD4,StartDragonDive,starts Dragon Dive
+m_dive,D_801B0CA4,dragon_dive_textures,the pictures for the texture memory
+m_dive,D_801B8C68,dragon_dive_blast_points,the points of the blast's model
+m_dive,D_801BA1E8,dragon_dive_blast_first_shape,the points of the blast when it begins
+m_dive,D_801BA5B8,dragon_dive_blast_last_shape,the points of the blast after five frames
+m_dive,D_801BA988,dragon_dive_smoke_animation,the pictures of the smoke
+m_dive,D_801BCFA0,dragon_dive_flash_red,how much red the flash adds
+m_dive,D_801BCFA2,dragon_dive_flash_blue,how much blue the flash adds
+m_dive,D_801BCFA4,dragon_dive_smoke_request,how the smoke is drawn
+m_dive,D_801BCFB0,dragon_dive_blast_turn,how the blast is turned
+m_dive,D_801BCFB8,dragon_dive_blast_request,how the blast is drawn
+m_dive,D_801BCFC8,dragon_dive_count,how many dives have started
+m_dive,D_801BCFCC,dragon_dive_start_frames,the frame each dive starts in
+m_dive,D_801CCFD8,dragon_dive_packet_pointer,where the next drawing command goes
+m_dokueki,func_801B008C,DrawPoisonFluidSplash,draws one splash on the target
+m_dokueki,func_801B01A8,DrawPoisonFluidDrop,draws one drop of the jet
+m_dokueki,func_801B02A4,RunPoisonFluidJet,lets the jet give one drop in each frame
+m_dokueki,func_801B03DC,RunPoisonFluid,runs the attack on one target
+m_dokueki,func_801B0840,PlayPoisonFluid,starts the attack
+m_dokueki,D_801B08DC,poison_fluid_textures,the pictures for the texture memory
+m_dokueki,D_801C093C,poison_fluid_drop_animation,the pictures of a drop
+m_dokueki,D_801C0D14,poison_fluid_splash_request,how a splash is drawn
+m_dokueki,D_801C0D20,poison_fluid_splash_animations,the kinds of splash
+m_dokueki,D_801C0D28,poison_fluid_drop_request,how a drop is drawn
+m_dokueki,D_801D8D34,poison_fluid_packet_pointer,where the next drawing command goes

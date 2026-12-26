@@ -1,0 +1,191 @@
+segment,token,name,meaning
+battle,func_800B089C,CheckLevelDivisibleHit,lets an attack of the Lv kind miss when the level of the target cannot be divided by its number
+battle,func_800B0910,TryManipulateEnemy,tries to bring an enemy under the control of the attacker
+battle,func_800B0B8C,SkipHitCheck,the test of attacks that always hit; does nothing
+battle,func_800B0B94,GetActorEvade,gives how well an actor evades a blow
+battle,func_800B0C14,CheckAttackFromBehind,finds out whether a target is hit from behind
+battle,func_800B0DF8,TurnHitTarget,turns a target round that was hit from behind
+battle,func_800B0E5C,LowerChanceByFury,lowers the chance to hit of an attacker in fury
+battle,func_800B0EB4,IsActorOnPartySide,tells whether an actor fights for the party
+battle,func_800B0F04,RollEnemyItem,picks at random the item an enemy drops or has stolen from it
+battle,func_800B0FFC,ShowBattleTextWithValues,queues a battle message with values to fill in
+battle,func_800B1060,ShowBattleText,queues a battle message without values
+battle,func_800B108C,QueueStatusRefresh,queues a step that shows the statuses of an actor anew
+battle,func_800B10B4,IsActorNearDeath,tells whether an actor has at most a quarter of its HP
+battle,func_800B10F0,QueueSingleAnimation,queues an animation of one actor with itself as the target
+battle,func_800B11B4,FindSceneAttackIndex,finds the place of an attack in the attack list of the scene
+battle,func_800B1218,ApplyStatBonus,changes a value by the bonus an actor has won or lost in battle
+battle,func_800B1268,ChangeStatBonus,changes the bonuses of an actor within their limits
+battle,func_800B12DC,IsFrontOrBackAttack,tells whether the two sides of the battle face each other
+battle,func_800B1304,CancelActorActions,strikes the queued actions of an actor from a given priority on
+battle,func_800B1368,ReadAiScriptWord,reads a number of 16 bits from the battle script
+battle,func_800B13B0,FindAiVariableBlock,finds the block of variables that an address of a battle script lies in
+battle,func_800B141C,WriteAiVariable,writes a value into a variable of the battle scripts
+battle,func_800B153C,ReadAiVariable,reads a variable of the battle scripts
+battle,func_800B1624,PushAiValue,pushes a value on the stack of the battle script
+battle,func_800B16D0,PushAiOperand,pushes the left operand of the battle script on the stack
+battle,func_800B17F0,PopAiValue,takes a value from the stack of the battle script
+battle,func_800B18A8,PopAiOperand,takes one operand of the battle script from the stack
+battle,func_800B1A5C,PeekAiOperand,reads one operand of the battle script and leaves it on the stack
+battle,func_800B1AA0,CalculateAiValue,works out one sum of a battle script
+battle,func_800B1B64,CompareAiValues,compares two values of a battle script
+battle,func_800B1C1C,IsAiOperandTrue,says whether an operand is true for any actor
+battle,func_800B1C94,SpreadAiOperand,makes one value for all actors out of an operand with a value for each
+battle,func_800B1D48,RunAiBytecode,runs the byte code of a battle script to its end
+battle,func_800B2A2C,SetAiActor,sets the script variables that depend on the actor whose script runs
+battle,func_800B2B5C,QueueAiAction,queues the action a battle script has chosen
+battle,func_800B2C60,GetAttackMpCost,gives the MP cost of an attack
+battle,func_800B2CAC,MoveAiSavedByte,lets a battle script read or write a byte that is saved with the game
+battle,func_800B2CFC,ReplaceActor,lets one actor take the place of another in the course of the battle
+battle,func_800B2EBC,GetAttackRecord,gives the record of an attack from the common table or from the scene
+battle,func_800B2F30,AiRandomByte,gives a random number from 0 to 255
+battle,func_800B2F50,AiRandomWord,gives a random number from 0 to 65535
+battle,func_800B2F70,AiRandomPercent,gives a random number from 1 to 100
+battle,func_800B2FC4,VaryValueAtRandom,lowers a value by a random part of at most a sixteenth
+battle,func_800B3000,CountMaskBits,counts the bits set in a mask of 16 bits
+battle,func_800B3030,PickRandomMaskBit,"keeps one bit of a mask, chosen at random"
+battle,func_800B30E4,RunBattleEntrance,shows the entrance of a battle
+battle,func_800B33A4,RunNextBattleEntrance,brings the enemies of the next battle in when battles follow without a break
+battle,func_800B36B4,StaggerEnemyScripts,lets the enemies begin their idle movement at different points
+battle,func_800B37A0,SetBattleMenuBackground,hands the size of the picture and its background colour to the battle menu
+battle,func_800B37EC,OpenBattleMenuAtStart,starts the battle menu and closes the change of screens
+battle,func_800B383C,LoadStageAndCameras,loads the camera scripts of the formation and the stage
+battle,func_800B38E0,LoadEnemyModels,starts to load the models of the enemies
+battle,func_800B3934,FinishThirdEnemyModel,takes in the model of the third kind of enemy
+battle,func_800B3968,FinishSecondEnemyModel,takes in the model of the second kind of enemy and loads the third
+battle,func_800B3A04,FinishFirstEnemyModel,takes in the model of the first kind of enemy and loads the second
+battle,func_800B3AB8,FinishFirstMemberModel,takes in the model of the first member and loads the next
+battle,func_800B3B84,FinishSecondMemberModel,takes in the model of the second member and loads the next
+battle,func_800B3C50,FinishThirdMemberModel,takes in the model of the third member
+battle,func_800B3CD0,FinishFrogTextures,takes in the textures of the frog and loads the first member
+battle,func_800B3D38,StartLoadingPartyModels,starts to load the models of the party
+battle,func_800B3D88,PrepareEnemyActors,makes the enemies ready to be shown
+battle,func_800B3DBC,PreparePartyActors,makes the party ready to be shown
+battle,func_800B3E2C,ResetBattleShow,brings the show of the battle into its first state
+battle,func_800B3FAC,CountUsedEnemyKind,finds out whether a kind of enemy appears in the formation and counts it
+battle,func_800B3FFC,ReadBattleFormation,reads which models are needed and where each enemy stands
+battle,func_800B430C,SetupStageMatrices,puts the matrices of the stage and of the camera into their first state
+battle,func_800B45F0,MoveBackRowMembers,moves the members of the back row away from the enemies
+battle,func_800B46B4,TurnPartyAtStart,turns the party the way it looks when the battle begins
+battle,func_800B4794,PlacePartyActorsAtStart,puts the party into place for the start of a battle
+battle,func_800B4E30,LoadPlayerActorData,gives a member of the party what the file of its model says
+battle,func_800B5138,PlaceEnemyActorsAtStart,prepares the enemies for the start of a battle
+battle,func_800B54B8,LoadEnemyActorData,gives an enemy what the file of its model says
+battle,func_800B588C,PutEnemiesAtPlaces,puts the enemies in their places and gives them their textures
+battle,func_800B5AAC,ResetActorPlace,puts an actor back at its start place in its normal size
+battle,func_800B5C1C,ReadMemberWeaponModel,copies the model of a member and of its weapon out of the loaded file
+battle,func_800B5CD4,UnpackEnemyModel,copies the model of an enemy out of the loaded file and gives its size
+battle,func_800B5D38,LoadEnemyTextures,sends the textures of an enemy to the video memory
+battle,func_800B5E64,FinishPartyModel,sends the textures of a member of the party to the video memory
+battle,func_800B5FC4,StartActorFades,starts the fades an actor has been asked for
+battle,func_800B5FE8,MakeActorTransparent,makes an actor be drawn see-through
+battle,func_800B60E0,StartRequestedFades,starts to fade an actor out or in
+battle,func_800B64CC,FadeActorOutTask,the task that fades an actor out
+battle,func_800B677C,FadeActorInTask,the task that fades an actor in
+battle,func_800B6B98,ResetActorLooks,gives a row of actors the look they begin a battle with
+battle,func_800B6D6C,RunAnimRecords,plays the list of steps of an action one after the other
+battle,func_800B7764,BeginActorAction,gives the actor at work the animation and the action of the current step
+battle,func_800B798C,ClearActionTargets,empties the list of targets of the action that is shown
+battle,func_800B79F0,AddActionTarget,adds a target to the action that is shown
+battle,func_800B7DB4,BuildTargetMasks,makes a mask of all targets and one for each thing that can happen to them
+battle,func_800B7FB4,CheckEffectThread,notes whether files are still being loaded
+battle,func_800B7FDC,DrawBattleShowFrame,makes and shows one picture of the battle
+battle,func_800B8234,StartWaitingActionEffect,starts the effect of the action that is shown when one waits
+battle,func_800B8268,ReturnActorsToIdle,lets every actor whose movement has ended go back to its idle movement
+battle,func_800B8360,QueueMixingMode,sets the way see-through shapes are mixed with the picture
+battle,func_800B83C4,QueueActorModels,draws the actors of both sides in the right order
+battle,D_800E7CFC,aiConstantTypes,the type of a constant in a battle script by its extra bytes
+battle,D_800E7D50,cameraScriptFiles,sector and size of the camera scripts of each formation
+battle,D_800E7D98,stageFiles,sector and size of each stage
+battle,D_800E8050,enemyModelFiles,sector and size of the model of each enemy
+battle,D_800E8068,partyModelFiles,sector and size of the model of each member of the party
+battle,D_800E8E84,partyPlaces,"where three members stand, by formation"
+battle,D_800E8F28,pairPlaces,"where two members stand, by formation"
+battle,D_800E8F94,partyTurns,"how three members are turned, by formation"
+battle,D_800E8FCC,pairTurns,"how two members are turned, by formation"
+battle,D_800EA50C,frogModelFile,the model of the frog
+battle,D_800F198C,readyMembersShown,"the members waiting for a command, as the menu shows them"
+battle,D_801516A0,readyMembersCopy,"the members waiting for a command, copied in every picture"
+battle,D_800F4AC0,aiScript,the battle script that runs
+battle,D_800F4AC4,aiMachine,the state of the machine that runs battle scripts
+battle,D_800F4AC8,aiActionPriority,the priority of the actions the script queues
+battle,D_800F4ACC,aiSpareValue,a value given with the actor of a script and not read
+battle,D_800F7DE4,battleShowIdle,1 when no script and no effect runs
+battle,D_800F7DEC,loadedModelNumbers,the numbers of the loaded models
+battle,D_800F7DF4,formationShown,the kinds of enemies and their places as they are shown
+battle,D_800F7ED4,victoryShown,100 when the picture of the victory has begun
+battle,D_800F9D9C,escapeShown,100 when the picture of the escape has begun
+battle,D_800F9D98,defeatShown,100 when the picture of the defeat has begun
+battle,D_800F8158,stagePartMatrices,the matrices of the parts of the stage
+battle,D_800F8374,actorFadeFrames,the frames a fade of an actor takes
+battle,D_800F837C,cameraViewNumber,which of the camera's views is used
+battle,D_800F8384,loadedModels,"the loaded models: three members, three enemies, the frog"
+battle,D_800F839C,frogModel,the model of the frog in the list of loaded models
+battle,D_800F83A6,aiSavedByte,the script variable a saved byte goes through
+battle,D_800F83B0,aiSelfMask,the actor whose script runs
+battle,D_800F83B4,aiAllies,the living actors of its own side
+battle,D_800F83B6,aiDeadAllies,the dead actors of its own side
+battle,D_800F83B8,aiOpponents,the living actors of the other side
+battle,D_800F83BA,aiDeadOpponents,the dead actors of the other side
+battle,D_800F83BE,enemyActorMask,the actors that are enemies
+battle,D_800F83C0,aiActiveActors,the actors that take part
+battle,D_800F83D8,aiMessageValues,the values a message of a script fills in
+battle,D_800F83DC,aiPartyGil,the gil of the party
+battle,D_800F83E0,actorValues,the main records of the actors
+battle,D_800F87F0,actorScriptVars,"the script variables of each actor, 128 bytes each"
+battle,D_800F9774,actionTargetCount,the number of targets of the action that is shown
+battle,D_800F9980,partyActorCount,the number of members in the battle
+battle,D_800F99E8,attackedActor,"the actor that is attacked, 15 for several"
+battle,D_800F99EC,pendingHits,the numbers of the hits still to be shown
+battle,D_800F9D94,emptyCallMade,1 when the graphics have been reset after the first picture
+battle,D_800F9F28,memberStatusShown,what the menu shows of the statuses of each member
+battle,D_800F9F34,battleMenuBackBlue,blue part of the background of the battle menu
+battle,D_800FA670,battleMenuBackGreen,green part of the background of the battle menu
+battle,D_800FA6A0,battleMenuBackRed,red part of the background of the battle menu
+battle,D_800FA69C,magicBarrierTargets,the targets whose magic barrier halves the hit
+battle,D_80163608,barrierHalvedTargets,the targets whose barrier halves the hit
+battle,D_80162088,statusChangeTargets,the targets whose statuses change
+battle,D_80161DE8,deathTargets,the targets that fall
+battle,D_801517B4,hitTargetMask,the targets that are hit
+battle,D_80151774,actionTargets,all targets of the action that is shown
+battle,D_800FA6D0,shownFormation,"the kind of formation: 1 preemptive, 2 back attack"
+battle,D_800FA6D4,singleTargetActor,"the only target of the action, 15 for several"
+battle,D_800FA6E0,actorWeapons,the weapons of the actors
+battle,D_800FA9C4,partyModelsToLoad,the models of the party still to be loaded and their members
+battle,D_800FAFE0,hitSourceActor,the actor that a hit comes from
+battle,D_801031E0,cameraGlideOn,1 when the gliding camera still has to come back
+battle,D_801031E4,drawBufferStart,start value of the number of the drawing buffer
+battle,D_801031F0,severalTargets,1 when the action has several targets
+battle,D_80103200,partyModelMemory,the place of the three party models in memory
+battle,D_80130200,enemyModelMemory,the place of the enemy models in memory
+battle,D_80151200,actorLooks,what the show keeps of each actor beside its model
+battle,D_801516F4,battleFrameCounter,counts the pictures of the battle
+battle,D_801517BC,actionEffectWaiting,1 when the effect of an action waits to be started
+battle,D_801517C4,turnMarkerHideUsed,set when a script has hidden the mark over the actor whose turn it is
+battle,D_801517F0,effectTargetList,"the targets of the effect, 255 at the end"
+battle,D_801518DC,effectLoadRunning,not 0 while files are being loaded
+battle,D_801590CC,actingActor,the actor whose action is shown
+battle,D_801590D0,currentActorTask,the actor task that runs
+battle,D_801590D8,endMusicStarted,1 when the music of the end has begun
+battle,D_801590E0,animRecordPlace,the step of the action that is shown
+battle,D_801590E4,stageFile,the file of the stage
+battle,D_80161EEC,cameraSubject,"the actor the camera looks at, 15 for several"
+battle,D_80162084,battleViewDistance,the distance from the eye to the screen
+battle,D_80162090,keepAttackerTurned,1 when an attacker keeps its turn after the action
+battle,D_80162094,battleMenuRate,the rate at which the battle menu moves
+battle,D_801620A0,hitsShownStart,start value of the number of hits shown
+battle,D_801620A4,turnMarkerHidden,1 when the mark over the actor whose turn it is stays hidden
+battle,D_801620AC,actorTasks,the values of the tasks that move or fade actors
+battle,D_80162974,screenFlashOn,1 while the screen flashes
+battle,D_801635FC,entranceFramesLeft,pictures until the entrance of the battle is over
+battle,D_8016360C,sceneView,the enemies of the scene and the place of the battle
+battle,D_80163784,actorIdleAnimations,the idle animation of each actor
+battle,D_80163B38,hitsShown,the number of hits of the action that have been shown
+battle,D_80163B3C,fixedCameraNumber,the number of a fixed camera
+battle,D_80163B44,stageShakeCounter,counts the pictures of the shaking of the stage's first node
+battle,D_80163C80,actorStartPlaces,where each actor stands when it is not moving
+battle,D_80163CC0,targetLooks,the targets of the action and what happens to them
+battle,D_80163F30,openingMovement,the camera movement a battle opens with
+battle,D_80163F34,partyWeaponModels,the models of the weapons of the party
+battle,D_80166F58,actorMoveDelay,the pictures by which the movement of an actor is delayed
+battle,D_80166F64,battleModelsReady,the number of models that have been taken in

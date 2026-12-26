@@ -1,0 +1,149 @@
+segment,token,name,meaning
+battle,D_80153D18,battle_creature_turn_x,the turn about x of the actor behind the three of the party
+battle,D_80153D1C,battle_creature_turn_z,the turn about z of the actor behind the three of the party
+battle,D_80153D20,battle_creature_place,the place of the actor behind the three of the party
+m_conf,func_801B002C,ConfusionPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_conf,func_801B0498,ConfusionStart,starts the spell Confusion
+m_conf,func_801B04C0,ChocobuckleStart,starts the enemy skill Chocobuckle
+m_conf,func_801B04E8,ChocobuckleDustPuffDraw,draws one puff of the dust where the creature lands
+m_conf,func_801B05D0,ChocobuckleDustStart,throws up the dust where the creature lands
+m_conf,func_801B0800,ChocobuckleBurstPictureDraw,draws one of the pictures that burst out at the hit
+m_conf,func_801B0A40,ChocobuckleBurstStart,lets pictures burst out at the hit
+m_conf,func_801B0D24,ConfusionCreatureRun,"lets the creature come, sink, rise and go"
+m_conf,func_801B0EB4,ChocobuckleJumpCountFrames,counts the frames a jump takes to come down to a height
+m_conf,func_801B0F00,ChocobuckleRun,runs the creature from its coming to its going
+m_conf,func_801B18D8,ConfusionRingPictureDraw,draws one of the pictures that go round a target
+m_conf,func_801B1AA8,ConfusionScatteredPictureDraw,draws one of the pictures that fly out between several targets
+m_conf,func_801B1D64,ConfusionRingStart,starts the ring of pictures round a single target
+m_conf,func_801B1E7C,ConfusionPicturesScatter,throws pictures out from the middle of several targets
+m_conf,func_801B2170,ConfusionSetUp,sets up the creature and the pictures of Confusion
+m_conf,func_801B2350,ChocobuckleSetUp,"sets up the creature, the target's place and the way to it"
+m_conf,func_801B2618,ConfusionOrChocobuckleStart,starts the tasks both effects begin with
+m_conf,D_801B26C0,confusion_textures,the textures of both effects
+m_conf,D_801BBB4C,confusion_creature_data,the creature's data for the battle
+m_conf,D_801C7434,chocobuckle_forward,"the way an actor looks that is not turned, to start from"
+m_conf,D_801C7444,chocobuckle_creature_forward,the way the creature looks at first
+m_conf,D_801C7454,chocobuckle_dust_request,how a puff of dust is drawn
+m_conf,D_801C7460,chocobuckle_burst_request,how a picture of the burst is drawn
+m_conf,D_801C746C,confusion_ring_request,how a picture of the ring is drawn
+m_conf,D_801C7478,confusion_scatter_request,how a picture that flies out is drawn
+m_conf,D_801C7484,confusion_packets_1,the first buffer for drawing commands
+m_conf,D_801D3484,confusion_packets_2,the second buffer for drawing commands
+m_conf,D_801DF484,confusion_packet_pointer,where the next drawing command goes
+m_conf,D_801DF488,confusion_packet_task,the task that changes the drawing memory
+m_conf,D_801DF48C,confusion_targets,the targets as bits
+m_conf,D_801DF490,chocobuckle_target,the one target of Chocobuckle
+m_conf,D_801DF494,confusion_attacker,the attacker
+m_conf,D_801DF498,chocobuckle_target_place,the place the creature jumps to
+m_conf,D_801DF4A0,chocobuckle_spin,how far the creature turns in each frame after the hit
+m_conf,D_801DF4A8,chocobuckle_run_speed,how far the creature goes in each frame; it grows with each jump
+m_conf,D_801DF4AC,chocobuckle_way,the way to the target with length 0x1000
+m_cosmo,func_801B0094,CosmoMemoryScreenFlashRun,lights up the whole picture at the hit
+m_cosmo,func_801B0174,CosmoMemoryBurstDraw,draws one burst at the foot of the pillar of light
+m_cosmo,func_801B0230,CosmoMemoryGlintDraw,draws the glint where a ray reached the ball of light
+m_cosmo,func_801B0310,CosmoMemoryRockDraw,draws one rock that flies up
+m_cosmo,func_801B0470,CosmoMemoryFlashDraw,draws the flash when the ball of light goes off
+m_cosmo,func_801B05CC,CosmoMemoryRingDraw,draws one ring that runs out over the ground
+m_cosmo,func_801B070C,CosmoMemoryWaveDraw,draws the wave from the ball of light to the targets
+m_cosmo,func_801B0918,CosmoMemoryPillarDraw,draws the pillar of light among the targets
+m_cosmo,func_801B0CDC,CosmoMemoryRayDraw,draws one ray that is drawn into the ball of light
+m_cosmo,func_801B0E80,CosmoMemoryBallDraw,draws the ball of light and starts its rays
+m_cosmo,func_801B11F4,CosmoMemoryLightsDraw,draws the lights that circle round the ball
+m_cosmo,func_801B1440,CosmoMemoryStarsDraw,draws the three discs of stars
+m_cosmo,func_801B174C,CosmoMemoryRun,starts every part of Cosmo Memory in its frame
+m_cosmo,func_801B1B54,CosmoMemoryStart,starts Cosmo Memory
+m_cosmo,D_801B1D08,cosmo_textures,the textures of Cosmo Memory
+m_cosmo,D_801D239C,cosmo_ball_model_1,the first model of the ball of light
+m_cosmo,D_801D3440,cosmo_ball_model_2,the second model of the ball of light
+m_cosmo,D_801D49A8,cosmo_wave_still_model,the model of the wave that stays the same
+m_cosmo,D_801DB868,cosmo_pillar_still_model,the model of the pillar that stays the same
+m_cosmo,D_801DBAF8,cosmo_burst_frames,how many pictures the burst at the pillar's foot has
+m_cosmo,D_801DC89C,cosmo_screen_red,the red the flash adds to the picture
+m_cosmo,D_801DC89E,cosmo_screen_green,the green the flash adds to the picture
+m_cosmo,D_801DC8A0,cosmo_screen_blue,the blue the flash adds to the picture
+m_cosmo,D_801DC8A4,cosmo_burst_request,how a burst at the pillar's foot is drawn
+m_cosmo,D_801DC8B0,cosmo_glint_request,how a glint is drawn
+m_cosmo,D_801DC8BC,cosmo_rock_request,how a rock is drawn
+m_cosmo,D_801DC8CC,cosmo_rock_models,the four models of a rock
+m_cosmo,D_801DC8DC,cosmo_flash_turn,the turn of the flash's model
+m_cosmo,D_801DC8E4,cosmo_flash_request,how the flash is drawn
+m_cosmo,D_801DC8F4,cosmo_ring_turn,the turn of the rings' model
+m_cosmo,D_801DC8FC,cosmo_ring_request,how a ring is drawn
+m_cosmo,D_801DC90C,cosmo_wave_brightness,how bright the wave is; 8 is full
+m_cosmo,D_801DC910,cosmo_wave_request,how the wave is drawn
+m_cosmo,D_801DC920,cosmo_wave_turn,the turn of the wave's models
+m_cosmo,D_801DC928,cosmo_wave_models,the eight models of the wave that follow each other
+m_cosmo,D_801DC948,cosmo_pillar_request,how the pillar is drawn
+m_cosmo,D_801DC958,cosmo_pillar_turn,the turn of the pillar's models
+m_cosmo,D_801DC960,cosmo_pillar_models,the eight models of the pillar that follow each other
+m_cosmo,D_801DC980,cosmo_ray_request,how a ray is drawn
+m_cosmo,D_801DC990,cosmo_ray_scale,the size of a ray
+m_cosmo,D_801DC9A0,cosmo_ray_turn,the turn of the ray's model
+m_cosmo,D_801DC9A8,cosmo_ball_request,how the models of the ball are drawn
+m_cosmo,D_801DC9B8,cosmo_ball_sprite_request,how the sprite of the ball is drawn
+m_cosmo,D_801DC9C4,cosmo_ball_turn,the turn of the ball's models
+m_cosmo,D_801DC9CC,cosmo_ball_size,the size of the ball
+m_cosmo,D_801DC9D0,cosmo_light_request,how a circling light is drawn
+m_cosmo,D_801DC9DC,cosmo_lights_size,the size of the circles of lights
+m_cosmo,D_801DC9E0,cosmo_stars_request,how a disc of stars is drawn
+m_cosmo,D_801DC9FC,cosmo_stars_turn,the turn of a disc of stars about its own axis
+m_cosmo,D_801DCA04,cosmo_stars_outer_scale,how much smaller the outer two discs are
+m_cosmo,D_801DCA14,cosmo_stars_brightness,how bright the stars are; 16 is full
+m_cosmo,D_801DCA18,cosmo_aim_matrix,the turn from the ball of light to the targets
+m_cosmo,D_801DCA38,cosmo_targets,the targets as bits
+m_cosmo,D_801DCA3C,cosmo_targets_center,the middle of the targets
+m_cosmo,D_801F4A44,cosmo_packet_pointer,where the next drawing command goes
+m_daichi,func_801B0028,BreathOfTheEarthSparkDraw,draws one spark beside a light
+m_daichi,func_801B00E8,BreathOfTheEarthTailDraw,draws the tail behind a light
+m_daichi,func_801B03DC,BreathOfTheEarthLightRun,moves one light on its circle and draws its tail
+m_daichi,func_801B0858,BreathOfTheEarthRun,runs the effect on one target
+m_daichi,func_801B0A48,BreathOfTheEarthStartOnTarget,starts the effect on one target
+m_daichi,func_801B0B28,BreathOfTheEarthStart,starts Breath of the Earth on all targets
+m_daichi,D_801B0BB0,earth_breath_textures,the textures of the effect
+m_daichi,D_801B6C10,earth_breath_spark_animation,the animation of a spark
+m_daichi,D_801B6D08,earth_breath_tail_count,how many tails are in use
+m_daichi,D_801B7778,earth_breath_spark_request,how a spark is drawn
+m_daichi,D_801B7784,earth_breath_tail_work,working memory in the fast RAM for a tail's quads
+m_daichi,D_801B7788,earth_breath_light_place,the light's place in the fast RAM
+m_daichi,D_801B778C,earth_breath_start_angle,where on the circle the next lights start
+m_daichi,D_801D7790,earth_breath_packet_pointer,where the next drawing command goes
+m_daichi,D_801D7794,earth_breath_tails,the places the lights have been at
+m_daionpa,func_801B008C,GreatSoundWaveSparkDraw,draws one spark at a target
+m_daionpa,func_801B01AC,GreatSoundWaveLightDraw,draws the light that opens at a target
+m_daionpa,func_801B0324,GreatSoundWaveRainbowDraw,draws the rainbow over the whole picture
+m_daionpa,func_801B04FC,GreatSoundWaveRingDraw,draws one ring that flies to the targets
+m_daionpa,func_801B06E4,GreatSoundWaveRun,runs Great Sound Wave frame by frame
+m_daionpa,func_801B0D98,GreatSoundWaveStart,starts Great Sound Wave
+m_daionpa,D_801B0E98,great_sound_wave_textures,the textures of the effect
+m_daionpa,D_801D4410,great_sound_wave_spark_request,how a spark is drawn
+m_daionpa,D_801D441C,great_sound_wave_spark_animations,the six animations a spark is taken from
+m_daionpa,D_801D4434,great_sound_wave_light_request,how the light at a target is drawn
+m_daionpa,D_801D4444,great_sound_wave_light_turn,the turn of the light's model
+m_daionpa,D_801D444C,great_sound_wave_rainbow_brightness,how bright the rainbow is; 8 is the most
+m_daionpa,D_801D4450,great_sound_wave_rainbow_scale,the size of the rainbow
+m_daionpa,D_801D4460,great_sound_wave_rainbow_request,how the rainbow is drawn
+m_daionpa,D_801D4470,great_sound_wave_ring_request,how a ring is drawn
+m_daionpa,D_801D447C,great_sound_wave_ring_animations,the seven animations a ring is taken from
+m_daionpa,D_801D44AC,great_sound_wave_kept_middle_x,the picture's middle before the rainbow is drawn
+m_daionpa,D_801D44B0,great_sound_wave_kept_middle_y,the picture's middle before the rainbow is drawn
+m_daionpa,D_801EC4B4,great_sound_wave_packet_pointer,where the next drawing command goes
+m_daionpa,D_801EC4B8,great_sound_wave_targets,the targets as bits
+m_daisenp,func_801B00A8,GreatWhirlwindPuffDraw,draws one puff that turns upward
+m_daisenp,func_801B0250,GreatWhirlwindGrainsDraw,draws four grains of dust and moves them to the whirlwind
+m_daisenp,func_801B04AC,GreatWhirlwindRun,runs the whirlwind frame by frame
+m_daisenp,func_801B0B18,GreatWhirlwindSetUp,sets the whirlwind up at the middle of the targets
+m_daisenp,func_801B0E38,GreatWhirlwindStart,starts the whirlwind in the form that was chosen
+m_daisenp,D_801B0ED8,whirlwind_textures,the textures of the effect
+m_daisenp,D_801B72D4,whirlwind_puff_request,how a puff is drawn
+m_daisenp,D_801B72E0,whirlwind_grain_request,how a grain of dust is drawn
+m_daisenp,D_801CF2EC,whirlwind_packet_pointer,where the next drawing command goes
+m_daisenp,D_801CF2F0,whirlwind_packet_task,the task that changes the drawing memory
+m_daisenp,D_801CF2F4,whirlwind_crosses_field,1 in the form that goes across the field
+m_daisenp,D_801CF2F8,whirlwind_targets,the targets as bits
+m_daisenp,D_801CF2FC,whirlwind_next_grain,the number of the next grain to lay out
+m_daisenp,D_801CF300,whirlwind_grains,the grains of dust
+m_daisenp,D_801CFCB8,whirlwind_place,where the whirlwind is
+m_daisenp,D_801CFCC0,whirlwind_path_place,where it is on its way without the swing to the sides
+m_daisenp,D_801CFCC8,whirlwind_way,the way it goes with length 0x1000
+m_daisenp,D_801CFCD8,whirlwind_side,the direction it swings to
+m_daisenp,D_801CFCE8,whirlwind_step,how far it goes in each frame

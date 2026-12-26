@@ -1,0 +1,113 @@
+segment,token,name,meaning
+battle,func_800B8438,RunBattleScene,moves and draws everything of the battle for one picture
+battle,func_800B85E0,CheckBattleEndPicture,"changes the picture when the battle is over: the pose after a win, the way out, the music"
+battle,func_800B888C,FindActionTarget,finds a unit among the targets of the action that is shown
+battle,func_800B88CC,ShowActorHit,starts the task that shows how a unit is hit
+battle,func_800B8944,ShowActorHitOfSeveral,starts the task that shows one hit of several on a unit
+battle,func_800B8A34,FillHitTask,gives a hit's task the numbers it shows
+battle,func_800B8B48,HandleEffectMessages,does what the effects asked for since the last picture
+battle,func_800B8E48,EndActorSpecialLook,ends the special look a unit had during an effect
+battle,func_800B8EE4,RunPartyActorScripts,runs the animation scripts of the party
+battle,func_800B8FCC,RunEnemyActorScript,runs the animation script of one enemy
+battle,func_800B905C,RunEnemyActorScripts,runs the animation scripts of the enemies
+battle,func_800B91CC,ActorScreenPlacesUpdate,works out where on the screen each unit stands
+battle,func_800B950C,PublishActorScreenPlaces,makes the units' places that were worked out last the ones that count
+battle,func_800B9568,DrawBattleStage,draws the stage of the battle for one picture and moves its moving parts
+battle,func_800BA11C,DrawPassingLandscape,"draws one stretch of a landscape that passes by, and moves it on"
+battle,func_800BA24C,RattleStage,makes the stage rattle as on a train
+battle,func_800BA2BC,SwayStageNode,lets one node of the stage sway up and down
+battle,func_800BA360,DrawFadedStagePart,draws one part of the stage with the stage's fade
+battle,func_800BA40C,QueuePartyModels,draws the party
+battle,func_800BA4C8,QueueEnemyModels,draws the enemies
+battle,func_800BA598,DrawBattleActor,"draws a unit with its colour, its size, the shift of its texture and its transparency, and the shadow under it"
+battle,func_800BACEC,ActorPartsJoin,joins every part of a unit to the part it hangs on
+battle,func_800BAF34,ApplyChildMatrix,joins a node to the node it hangs on and sets the result for drawing
+battle,func_800BAFF8,ScaleAndUseMatrix,scales a node's matrix and sets it for drawing
+battle,func_800BB030,WeaponDraw,draws the weapon in a unit's hand
+battle,func_800BB2A8,WeaponGreyByHp,gives Cloud's last sword the brightness that func_800E1A2C asks for
+battle,func_800BB430,SetActorPicturePlace,tells the models of a unit's parts where their picture lies in video memory
+battle,func_800BB4F8,StagePictureLoad,sends the picture of the stage to video memory
+battle,func_800BB538,ResetActorMatrices,hangs a unit's model on the right node of the stage and puts it in its first pose
+battle,func_800BB67C,SetMatrixParent,hangs one node on another
+battle,func_800BB684,StartRecordCamera,starts the camera scripts that the current step of the show asks for
+battle,func_800BB75C,BuildBattleCameraMatrix,makes the matrix of the battle camera
+battle,func_800BB804,StartVictoryMusic,starts the music of a won battle
+battle,func_800BB864,StartEndMusic,starts the other music of a battle's end
+battle,func_800BB89C,PlayBattleEndMusic,plays the music that was read for the end of the battle
+battle,func_800BB90C,ResetBattleSoundVolume,sets the volume of the battle's sounds back to full
+battle,func_800BB944,StopBattleSounds,stops the sounds of the battle
+battle,func_800BB978,FadeOutBattleMusic,lets the battle's music fade away
+battle,func_800BB9B8,SoundPlayBothSides,plays a sound of the battle menu
+battle,func_800BB9FC,PlayBattleSoundVoice4,plays a sound in the middle on voice 4
+battle,func_800BBA40,PlayBattleSoundCentered,plays a sound in the middle
+battle,func_800BBB20,TestShowSet,fills the lists of the show with a fixed test
+battle,func_800BBDF8,PacketSpaceCheck,stops the game when the packets of a picture do not fit in their memory
+battle,func_800BBF7C,StartActorTask,puts a routine in the list of ten tasks that move or fade units
+battle,func_800BC04C,StartDrawTask,puts a routine in the list of sixty drawing tasks
+battle,func_800BC11C,StartCameraTask,puts a routine in the list of sixteen camera tasks
+battle,func_800BC1E0,ClearEffectTasks,empties all four lists of tasks
+battle,func_800BC2F0,ClearCameraTasks,empties the list of camera tasks
+battle,func_800BC348,RunEffectTasks,gives every effect task its turn and takes out those that are over
+battle,func_800BC440,RunActorTasks,gives every task that moves or fades a unit its turn and takes out those that are over
+battle,func_800BC538,RunDrawTasks,gives every drawing task its turn and takes out those that are over
+battle,func_800BC630,RunCameraTasks,gives every camera task its turn and takes out those that are over
+battle,func_800BC72C,UseGlidingCamera,shows the battle through the camera that glides while nothing happens
+battle,func_800BC754,UseFixedCamera,shows the battle through one of the fixed cameras of its formation
+battle,func_800BC81C,RunCameraScripts,runs the camera scripts for one picture
+battle,func_800BC8B0,ChooseBattleCamera,chooses through which camera the battle is seen
+battle,func_800BCA58,UseCameraView,shows the battle through one of the four views the scripts move
+battle,func_800BCB1C,RunCameraEyeScript,runs the script that moves the camera's eye until it waits or ends
+battle,func_800BE49C,CircleCameraEyeTask,camera task: takes the eye round the target on a circle
+battle,func_800BE69C,StartEyeMoveToActor,starts a movement of the eye to a place beside a unit
+battle,func_800BE86C,StartTargetMoveToActor,starts a movement of the camera's target to a place beside a unit
+battle,func_800BEA38,RunCameraTargetScript,runs the script that moves the camera's target until it waits or ends
+battle,func_800BFA98,ReadCameraEyeWord,reads a number of two bytes from the script of the camera's eye
+battle,func_800BFB10,ReadCameraTargetWord,reads a number of two bytes from the script of the camera's target
+battle,func_800BFB88,FollowActorWithEyeTask,camera task: keeps the eye beside a part of a unit
+battle,func_800BFDA0,FollowActorWithTargetTask,camera task: keeps the camera's target beside a part of a unit
+battle,D_800E7D08,no_offset,"a point at the origin, to take the middle of a matrix to the screen"
+battle,D_800E7D10,cameraUpDirection,the direction that is up for the battle camera
+battle,D_800E7D20,battle_world_scale,the scale of everything in the battle
+battle,D_800E8C90,effect_files,places and sizes of the files an effect can ask for
+battle,D_800E8DF8,sword_face_places,where the colours of 34 faces of Cloud's last sword lie
+battle,D_800E8E80,sword_shade,brightness of Cloud's last sword
+battle,D_800E8E82,sword_shade_before,brightness of Cloud's last sword one picture before
+battle,D_800E9E5C,opening_eye_scripts,scripts of the camera's eye at the start of a battle
+battle,D_800E9FF8,opening_target_scripts,scripts of the camera's target at the start of a battle
+battle,D_800EA194,idle_eye_script,script of the camera's eye between actions
+battle,D_800EA198,idle_target_script,script of the camera's target between actions
+battle,D_800EA294,shadow_model,the model of the shadow under each actor
+battle,D_800F4AD0,menu_sound_call,the command that plays the sounds of the battle menu
+battle,D_800F4AF4,packet_end_first,how far the first buffer of drawing packets was used
+battle,D_800F4AF8,packet_end_second,how far the second buffer of drawing packets was used
+battle,D_800F4B00,target_at_ground,1 when a movement of the camera's target ends at height 0
+battle,D_800F7E04,picture_enemy_count,how many places of enemies the picture uses
+battle,D_800F7E08,picture_enemies,the enemies as the picture uses them
+battle,D_800F7ED8,cameraTasks,work records of the camera tasks
+battle,D_800F8360,currentCameraTask,slot of the camera task that is running
+battle,D_800F8370,camera_script_number,"the number of the camera scripts that run; below 0 idle, opening and victory"
+battle,D_800F8378,oneHitOfSeveral,set when an effect reports one of several hits rather than the last one
+battle,D_800F8CF0,hitTaskSilent,"given to each hit task, which leaves out the damage number when it is 1"
+battle,D_800FA6B8,victoryPosePending,set when the party is to strike the victory pose
+battle,D_800FA6D8,actor_weapons,the weapons of the party as they are drawn
+battle,D_800FA958,battleCameraMatrix,matrix that takes the battle world to the camera
+battle,D_800FA978,camera_task_routines,the routines of the camera tasks
+battle,D_800FA9BC,cameraTaskCount,number of camera tasks in the list
+battle,D_801516FC,actorScreenPlaces,where each actor and its mark are on the screen
+battle,D_80151844,camera_eye_ends,the eyes of the camera's four views and how far their scripts have come
+battle,D_801518A4,camera_target_ends,the targets of the camera's four views and how far their scripts have come
+battle,D_801590D4,currentDrawTask,slot of the draw task that is running
+battle,D_801590DC,camera_scripts_halted,1 while the scripts of the camera do not run
+battle,D_80161EF0,effect_task_routines,the routines of the effect tasks
+battle,D_801621F0,drawTasks,work records of the draw tasks
+battle,D_80163628,formationCameras,"the fixed cameras of the formation, each an eye and a point looked at"
+battle,D_80163A9C,actorMarkMatrices,matrix of the marks of each party member
+battle,D_80163B48,actor_task_routines,the routines of the tasks that move or fade actors
+battle,D_80163B7C,actorTaskCount,number of actor tasks in the list
+battle,D_80163B80,battleEndMusicPending,set when the music for the end of the battle is to start without a pose
+battle,D_80163B84,draw_task_routines,the routines of the draw tasks
+battle,D_80163C78,drawTaskCount,number of draw tasks in the list
+battle,D_801A0000,camera_eye_scripts,"scripts of the camera's eye, three for each camera number"
+battle,D_801A0004,camera_target_scripts,"scripts of the camera's target, three for each camera number"
+battle,D_801A0008,victory_eye_scripts,scripts of the camera's eye after a win
+battle,D_801A000C,victory_target_scripts,scripts of the camera's target after a win

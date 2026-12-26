@@ -147,7 +147,9 @@ original bytes, and one source carries both proofs:
   no word for that instruction.
 
 The PlayStation game is a sister, not a source of bytes: its public
-decompilation helps with names and structure, never with code.
+decompilation helps with names and structure, never with code. This repository
+holds its own decompilation of it in [psx/](psx/README.md), with its own count:
+there M1 is byte exact only.
 
 ## Timing: behaviour exact
 

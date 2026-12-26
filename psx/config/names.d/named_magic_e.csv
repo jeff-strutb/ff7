@@ -1,0 +1,117 @@
+segment,token,name,meaning
+m_siva,D_801F0040,shiva_billboard_matrix,size and place of the last picture that faces the camera
+m_siva,SnowForce.unk02,alwaysZero,"0 in every list and in every force that is added; nothing reads it, its purpose is not known"
+m_sldfang,D_801BCDC4,fang_first_packet_buffer,one of the two buffers for drawing commands
+m_sldfang,D_801C8DC4,fang_second_packet_buffer,the other buffer for drawing commands
+m_sldfang,func_801B0000,FangPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_sldfang,func_801B02FC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_sldfang,func_801B03D8,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_slipl,D_801B8E64,sleepel_first_packet_buffer,one of the two buffers for drawing commands
+m_slipl,D_801C4E64,sleepel_second_packet_buffer,the other buffer for drawing commands
+m_slipl,func_801B0000,SleepelPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_southern,D_801CC254,southern_cross_burst_request,how the burst of a big star is drawn
+m_southern,D_801CC264,southern_cross_star_request,how a falling star is drawn
+m_spade1,D_801B2D7C,spade_strike_first_packet_buffer,one of the two buffers for drawing commands
+m_spade1,D_801BED7C,spade_strike_second_packet_buffer,the other buffer for drawing commands
+m_spade1,func_801B0000,SpadeStrikePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_spade1,func_801B0054,StartSpadeStrikeEffect,starts the attack with the card
+m_spade1,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_spade1,func_801B03A8,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_spade2,D_801B3224,spade_heal_first_packet_buffer,one of the two buffers for drawing commands
+m_spade2,D_801BF224,spade_heal_second_packet_buffer,the other buffer for drawing commands
+m_spade2,func_801B0000,SpadeHealPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_spade2,func_801B0054,StartSpadeHealEffect,starts the card that heals
+m_spade2,func_801B1540,StartSpadeHealCard,"gets the card that heals ready: buffer task, textures and the first target"
+m_spark,D_801CB9B4,livewire_first_packet_buffer,one of the two buffers for drawing commands
+m_spark,D_801D79B4,livewire_second_packet_buffer,the other buffer for drawing commands
+m_spark,func_801B0000,LivewirePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_spark,func_801B02D0,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_spark,func_801B03AC,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_sting,D_801CC708,ruby_tentacle_ground_clear,the rectangle that clears the picture of the ground
+m_sting,D_801CC718,ruby_tentacle_ground_cover,the quad that goes over the picture of the ground
+m_sting,D_801CC794,ruby_tentacle_sprite_matrix,size and place of the last picture that faces the camera
+m_sting,func_801B0040,StartRubyTentacleRiseEffect,lets the tentacles come out of the ground
+m_sting,func_801B0060,StartRubyTentacleSinkEffect,lets the tentacles go back into the ground
+m_stop,D_801B3280,stop_first_packet_buffer,one of the two buffers for drawing commands
+m_stop,D_801BF280,stop_second_packet_buffer,the other buffer for drawing commands
+m_stop,func_801B0000,StopPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_tail,D_801D2BF4,tail_laser_smoke_request,how a cloud of smoke is drawn
+m_tail,D_801D2C00,tail_laser_fragment_request,how a glowing piece that is thrown up is drawn
+m_tail,D_801D2C0C,tail_laser_spark_request,how a streak of light is drawn
+m_tbreath,D_801D723C,electric_blast_dust_request,how a puff of dust is drawn
+m_tbreath,D_801D7248,electric_blast_stone_request,how a stone is drawn
+m_tbreath,D_801D7268,electric_blast_fragment_request,how a glowing fragment is drawn
+m_tbreath,func_801B0000,StartElectricBlastEffect,starts Electric Blast
+m_threat,func_801B0000,StartSmokeShotEffect,starts Smoke Shot
+m_thunder,func_801B0000,StartBolt1Effect,starts the spell Bolt
+m_thunder2,D_801D2190,ground_lightning_smoke_request,how a cloud of smoke is drawn
+m_thunder2,D_801D219C,ground_lightning_fragment_request,how a glowing piece that is thrown up is drawn
+m_thunder2,D_801D21A8,ground_lightning_spark_request,how a streak of light is drawn
+m_thunder2,D_801D21E0,ground_lightning_shock_wave_request,how the whirl at the ground is drawn
+m_thundg1,func_801B000C,StartBolt3OneEffect,starts the spell Bolt 3 on one target
+m_tifa,func_801B03E8,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_tifa,func_801B04C4,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_timedmg,func_801B0000,StartTimeDamageEffect,starts the attack on the first of its targets
+m_toboe,D_801B1588,war_cry_light_request,how the light at a target is drawn
+m_todo,D_801B6994,toad_first_packet_buffer,one of the two buffers for drawing commands
+m_todo,D_801C2994,toad_second_packet_buffer,the other buffer for drawing commands
+m_todo,func_801B0000,ToadPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_tornado,func_801B0000,StartTornadoEffect,starts the spell Tornado
+m_toybox,D_801C1A14,toy_box_hammer_puff_request,how a puff of the hammer's dust is drawn
+m_toybox,D_801C1A30,toy_box_first_packet_buffer,one of the two buffers for drawing commands
+m_toybox,D_801CDA30,toy_box_second_packet_buffer,the other buffer for drawing commands
+m_toybox,func_801B0000,ToyBoxPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_toybox,func_801B032C,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_toybox,func_801B0408,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_trainn,D_801C1134,trine_first_packet_buffer,one of the two buffers for drawing commands
+m_trainn,D_801CD134,trine_second_packet_buffer,the other buffer for drawing commands
+m_trainn,func_801B0000,TrinePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_triangle,func_801B0000,StartTriangleAttackEffect,starts Triangle Attack at all targets
+m_tsol,D_801B5BAC,toy_soldiers_first_packet_buffer,one of the two buffers for drawing commands
+m_tsol,D_801C1BAC,toy_soldiers_second_packet_buffer,the other buffer for drawing commands
+m_tsol,func_801B0000,ToySoldiersPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_tupon,D_801ED8F0,typhon_ground_clear,the rectangle that clears the picture of the ground
+m_tupon,D_801ED900,typhon_ground_cover,the quad that goes over the picture of the ground
+m_tupon,D_801EDA6C,typhon_billboard_matrix,size and place of the last picture that faces the camera
+m_tupon,D_801EDE30,typhon_camera_last_hold,"how many frames the camera stays at the end: 15 when not every target is to fall, else 0. It is variable 1 of the camera script, whose last two commands name it by -1"
+m_utagoe,D_801B483C,song_first_packet_buffer,one of the two buffers for drawing commands
+m_utagoe,D_801C083C,song_second_packet_buffer,the other buffer for drawing commands
+m_utagoe,func_801B0000,SongPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_vahamut,D_801EEEA0,bahamut_billboard_matrix,size and place of the last picture that faces the camera
+m_vahamut0,D_801FC8E0,bahamut_zero_sprite_matrix,size and place of the last picture that faces the camera
+m_vahamut2,D_801EEE00,neo_bahamut_billboard_matrix,size and place of the last picture that faces the camera
+m_vahamut2,D_801EEE30,neo_bahamut_ground_clear,the rectangle that clears the picture of the ground
+m_vahamut2,D_801EEE40,neo_bahamut_ground_cover,the quad that goes over the picture of the ground
+m_vahamut2,FlyingPiece.unk02,alwaysZero,"set to 0 when the piece is cut out; nothing reads it, its purpose is not known"
+m_wep3,D_801D36A4,emerald_beam_bubble_request,how a bubble is drawn
+m_wep3,D_801D36B0,emerald_beam_first_packet_buffer,one of the two buffers for drawing commands
+m_wep3,D_801DF6B0,emerald_beam_second_packet_buffer,the other buffer for drawing commands
+m_wep3,func_801B0000,EmeraldBeamPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_wep4,D_801D4F6C,aire_tam_first_packet_buffer,one of the two buffers for drawing commands
+m_wep4,D_801E0F6C,aire_tam_second_packet_buffer,the other buffer for drawing commands
+m_wep4,func_801B0000,AireTamPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_wpba,D_801BB634,barret_first_packet_buffer,one of the two buffers for drawing commands
+m_wpba,D_801C7634,barret_second_packet_buffer,the other buffer for drawing commands
+m_wpba,func_801B0000,BarretThrowPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_wpba,func_801B0618,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_wpba,func_801B06F4,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_wpbi,D_801B89AC,vincent_first_packet_buffer,one of the two buffers for drawing commands
+m_wpbi,D_801C49AC,vincent_second_packet_buffer,the other buffer for drawing commands
+m_wpbi,func_801B0000,VincentThrowPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_wpbi,func_801B0584,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_wpbi,func_801B0660,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_wpcu,D_801BB1E8,cloud_first_packet_buffer,one of the two buffers for drawing commands
+m_wpcu,D_801C71E8,cloud_second_packet_buffer,the other buffer for drawing commands
+m_wpcu,func_801B0000,CloudThrowPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_wpcu,func_801B05F4,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_wpcu,func_801B06D0,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_wpea,D_801B78D0,aerith_first_packet_buffer,one of the two buffers for drawing commands
+m_wpea,D_801C38D0,aerith_second_packet_buffer,the other buffer for drawing commands
+m_wpea,func_801B0000,AerithThrowPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_wpea,func_801B0750,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_wpea,func_801B082C,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_wpke,D_801B49FC,cait_sith_first_packet_buffer,one of the two buffers for drawing commands
+m_wpke,D_801C09FC,cait_sith_second_packet_buffer,the other buffer for drawing commands
+m_wpke,func_801B0000,CaitSithThrowPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_wpke,func_801B0584,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_wpke,func_801B0660,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it

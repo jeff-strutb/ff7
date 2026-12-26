@@ -1,0 +1,234 @@
+segment,token,name,meaning
+snobo,func_800A0390,RunSnowboardGame,"sets the snowboard game up, runs it to its end and stops it again"
+snobo,func_800A057C,StepWhiteFadeIn,first step: the empty screen gets white
+snobo,func_800A05FC,StepRaceIntro,second step: the camera flies to its place behind the waiting rider
+snobo,func_800A0820,StepRace,the step of the race itself
+snobo,func_800A0CDC,StepPastFinish,the rider goes on by himself behind the finish
+snobo,func_800A0DC0,StepFlyAway,the rider flies away past the end of the course
+snobo,func_800A0EB0,StepBlackFadeOut,last step: the white screen gets black
+snobo,func_800A0F1C,RunFinishFrame,"one frame behind the finish, with a camera that stands still"
+snobo,func_800A12DC,ReportCourseTaken,tells the rest of the game which way down was taken
+snobo,func_800A1300,PlaySnowboardSound,plays a sound effect on one of four channels
+snobo,func_800A1378,ResetSnowboardSound,sets the sound driver back when the game ends
+snobo,func_800A1470,ReadSnowboardButtons,"reads the held, the new and the repeating buttons"
+snobo,func_800A1514,LoadSnowboardSounds,loads the file with the sounds
+snobo,func_800A155C,LoadSnowboardPictures,loads the pictures and sends them to the video memory
+snobo,func_800A1624,LoadSnowboardEffects,loads the file with the effects and hands it on
+snobo,func_800A1670,OpenSnowboardFrame,changes over to the other ordering table and packets
+snobo,func_800A16F0,CloseSnowboardFrame,"waits for the screen, shows the last frame and draws this one"
+snobo,func_800A17A4,KeepRiderPlace,keeps the rider's place so that it can be taken back
+snobo,func_800A180C,RestoreRiderPlace,puts the rider back to the kept place
+snobo,func_800A1874,SetPieceOrigin,takes over the place at which the rider's piece begins
+snobo,func_800A18C4,FollowSlopeTilt,lets the rider's tilt follow the slope slowly
+snobo,func_800A1978,DrawRaceClock,counts the time on and draws the clock and the speed
+snobo,func_800A1A68,SwitchPieceSound,sends a sound command when the kind of the pieces changes
+snobo,func_800A1B08,SetRaceCamera,works out the course's direction and sets the camera
+snobo,func_800A1CC0,StartRace,clears the counters and puts the rider on a piece of the course
+snobo,func_800A212C,DrawSlope,draws the pieces of the slope and lists the things on them
+snobo,func_800A24C4,ListDrawnPiece,puts a piece on the list of the drawn ones
+snobo,func_800A255C,SetPieceMatrix,gets a piece ready to be drawn
+snobo,func_800A27FC,ProjectNextPiece,works out the corners of a piece that follows a drawn one
+snobo,func_800A2934,DrawPieceTriangles,draws the triangles of a piece
+snobo,func_800A2FD4,ProjectFirstPiece,works out the corners of the first drawn piece
+snobo,func_800A318C,SplitPartingRow,makes the first rows of the two ways behind a parting
+snobo,func_800A32E8,ListSlopeThings,lists the things on the drawn pieces
+snobo,func_800A3624,UpdateDrawnPieces,moves the living things on the drawn pieces
+snobo,func_800A36C4,FindGround,"finds the triangle a place lies on, or bounces the rider back"
+snobo,func_800A38CC,SetPlaceInPiece,turns a place on the course into one within a piece
+snobo,func_800A39CC,FindTriangle,finds the triangle of a piece that a place lies on
+snobo,func_800A3C4C,FindInPiece,looks in the present piece only
+snobo,func_800A3CB4,FindInNextPiece,looks in the next piece of the part
+snobo,func_800A3E58,FindInPieceBefore,looks in the piece before this one
+snobo,func_800A4144,FindInPieceOrNext,looks in the present piece and then in the next one
+snobo,func_800A41B0,FindInFirstWay,goes over into the first way behind a parting
+snobo,func_800A41DC,FindInNewPart,looks in the first piece of a new part
+snobo,func_800A435C,FindInOtherWay,goes over into the other way behind a parting
+snobo,func_800A4388,FindInPieceOrFirstWay,looks in the present piece and then in the first way
+snobo,func_800A4404,FindInPieceOrOtherWay,looks in the present piece and then in the other way
+snobo,func_800A4480,MissTriangle,answers for a place beside the course
+snobo,func_800A4488,HitCourseEdge,bounces the rider off an edge of the course
+snobo,func_800A45AC,ReflectRiderMovement,turns the rider's movement as the edge throws it back
+snobo,func_800A4728,GetSlopeHeight,tells how high a triangle is at a place
+snobo,func_800A4818,GetCourseAngle,tells the way the course goes at a place
+snobo,func_800A48D4,GetSlopeAngles,works out the turns that lay the rider on the slope
+snobo,func_800A4930,GetSlopeDirection,tells the direction a triangle looks in
+snobo,func_800A4A8C,FindCameraTarget,finds the place the camera looks at
+snobo,func_800A4D38,MoveRaceCamera,moves the camera behind the rider
+snobo,func_800A50B4,MoveCameraFromPlace,moves the camera from a place that a table gives
+snobo,func_800A5508,SetFinishOrigin,puts the origin on the edge at the end of the race
+snobo,func_800A56C4,SetCameraBehindRider,sets the camera behind the rider at once
+snobo,func_800A5848,AimStillCamera,lets a camera that stands still look at the rider
+snobo,func_800A5964,DrawMatrixAxes,draws the three axes of a matrix
+snobo,func_800A5B3C,DrawMarkedTriangle,draws a triangle of the rider's piece in pale colours
+snobo,func_800A5E80,DrawSnowboardSky,draws the sky
+snobo,func_800A61EC,ShadeSnowboardScreen,lays a grey over the whole picture
+snobo,func_800A62C4,FillSnowboardScreen,fills the whole picture with a colour
+snobo,func_800A633C,CheckRacePoints,counts the points once at the end of the course
+snobo,func_800A637C,CountRacePoints,works out the points of a race
+snobo,func_800A6480,UpdateRiderAnimation,moves the rider's animation on by a frame
+snobo,func_800A65A8,RowStay,script row: stays where it is
+snobo,func_800A65B0,RowPose,script row: goes over into a pose
+snobo,func_800A6600,RowLoopBegin,script row: begins a loop
+snobo,func_800A6690,RowLoopEnd,script row: ends a loop
+snobo,func_800A671C,RowGoto,script row: goes to another row
+snobo,func_800A6730,RowWaitEvent,script row: goes on elsewhere when something happens
+snobo,func_800A6788,RowHold,script row: stays until something happens
+snobo,func_800A6790,RowSetStep,script row: gives the rider another step
+snobo,func_800A67A4,RowJump,script row: lets the rider jump
+snobo,func_800A67EC,RowWaitButton,script row: waits for a button
+snobo,func_800A6854,RowChoose,script row: goes on by the choice of the step
+snobo,func_800A6898,RowDropEvent,script row: waits no longer for a thing
+snobo,func_800A68C8,RowSignal,script row: sets the count the step looks at
+snobo,func_800A68F0,RowSound,script row: plays a sound
+snobo,func_800A6968,StartRiderPose,begins the way to another pose
+snobo,func_800A6AF8,CopyRiderPose,copies a pose
+snobo,func_800A6B20,BlendRiderPose,goes a frame further from pose to pose
+snobo,func_800A6C78,EaseEvenly,an even movement
+snobo,func_800A6C80,EaseInOut,a movement that begins and ends slowly
+snobo,func_800A6CB0,EaseIn,a movement that begins slowly
+snobo,func_800A6CDC,EaseOut,a movement that ends slowly
+snobo,func_800A6D04,ResetRiderEffects,puts the animation and two values to their start
+snobo,func_800A6D28,UpdateRider,runs the rider's step and draws him
+snobo,func_800A6F2C,AddRiderShadow,puts the rider's shadow on the ground
+snobo,func_800A7284,RiderAnimate,a step in which only the animation runs
+snobo,func_800A72C0,RiderRide,the step of riding straight on
+snobo,func_800A7404,RiderTurnLeft,the step of turning to the left
+snobo,func_800A76E4,RiderTurnRight,the step of turning to the right
+snobo,func_800A79BC,ChooseRiderJump,chooses the jump the rider makes
+snobo,func_800A7A4C,TurnRiderMovement,turns the movement by the lean and slows it
+snobo,func_800A7BA0,IsRiderTurnTooSharp,tells whether the lean is too much for the speed
+snobo,func_800A7BC8,RiderGlide,the animation runs and the rider looks where he goes
+snobo,func_800A7BFC,RiderGlideToo,the same for other steps
+snobo,func_800A7C30,RiderStagger,the steps after a hit against the edge
+snobo,func_800A7D90,RiderPush,the step of pushing off with a foot
+snobo,func_800A7F7C,RiderSit,the rider sits after a fall
+snobo,func_800A7FFC,RiderStand,the rider stands until up is held
+snobo,func_800A8050,RiderBrake,the step of braking
+snobo,func_800A815C,RiderSpinLeft,the step of spinning to the left
+snobo,func_800A82F4,RiderSpinRight,the step of spinning to the right
+snobo,func_800A848C,SpinRider,spins the rider
+snobo,func_800A8554,RiderFall,the steps of a bad fall
+snobo,func_800A864C,RiderSlide,a step of sliding after a fall
+snobo,func_800A86A4,SlowSlidingRider,slows down a rider who slides on the ground
+snobo,func_800A8740,RiderGetUp,the step of getting up
+snobo,func_800A8798,RiderIdle,a step in which nothing is done
+snobo,func_800A87A0,MixRiderPoses,mixes the present pose from two others
+snobo,func_800A884C,TurnRiderToMovement,turns the rider to look where he goes
+snobo,func_800A88A8,AccelerateRider,moves the rider over the ground
+snobo,func_800A8A80,LandRider,lets the rider fall and puts him on the ground
+snobo,func_800A8B20,TurnTowardAngle,turns an angle toward another the shorter way
+snobo,func_800A8B68,BounceRider,decides what a hit against the edge does
+snobo,D_800BFD74,snowboard_sound_file,where the file with the sounds lies on the disc
+snobo,D_800BFD7C,snowboard_picture_file,where the file with the pictures lies
+snobo,D_800BFD84,snowboard_effect_file,where the file with the effects lies
+snobo,D_800BFD8C,snowboard_draw_environments,the drawing environments of the two pictures
+snobo,D_800BFE44,snowboard_display_environments,the display environments of the two pictures
+snobo,D_800BFE6E,camera_mode,0 is the camera behind the rider; others take its place from a table
+snobo,D_800BFE70,part_first_pieces,the number within the course of each part's first piece
+snobo,D_800BFE80,part_last_pieces,the number within the course of the piece each part ends with
+snobo,D_800BFE90,camera_place,"where the camera is, measured from the rider"
+snobo,D_800BFEA0,camera_start_place,the camera's place at the start of a race
+snobo,D_800BFEB0,first_sound_offset,where the first piece of the sound file begins
+snobo,D_800BFEB4,second_sound_offset,where the second piece of the sound file begins
+snobo,D_800BFEB8,snowboard_screen_rect,the video memory that is cleared
+snobo,D_800BFEC0,course_numbers,the number told to the game for each part
+snobo,D_800BFEC8,snowboard_picture_offsets,where each picture begins in its file
+snobo,D_800BFEE4,flat_slope_colours,two colours for each part when the slope is flat
+snobo,D_800BFF1C,edge_thing_corners,the corners at which six things stand on a piece without any
+snobo,D_800BFF28,ground_search_kinds,which search goes with a place around a piece
+snobo,D_800BFF68,ground_searches,the nine searches for the ground
+snobo,D_800BFF8C,step_camera_kinds,what the camera follows in each of the rider's steps
+snobo,D_800BFFAC,finish_edge_corners,the corner beside each pair of triangles
+snobo,D_800BFFB8,axis_ends,the ends of the three axes
+snobo,D_800BFFE8,axis_colours,the colours of the three axes
+snobo,D_800BFFF4,sky_bands,the two bands of colour below the sky's pictures
+snobo,D_800C000C,course_pieces,the pieces of the slope
+snobo,D_800D067C,course_piece_kinds,which piece stands at each place of the course
+snobo,D_800D123C,course_places,the places of the course's pieces
+snobo,D_800D37D4,course_parts,the parts of the course
+snobo,D_800D39E4,rider_poses,the rider's poses
+snobo,D_800D6EE8,rider_pose_offsets,the offset that goes with each pose
+snobo,D_800D71A6,pose_frames_left,frames until the pose is reached
+snobo,D_800D71A8,pose_number,the pose that is gone to
+snobo,D_800D71AC,pose_easings,the four kinds of movement between poses
+snobo,D_800D71BC,rider_model_turn,the turn that the rider's model needs
+snobo,D_800D71D0,rider_scripts,"the animation's rows, 64 for each step"
+snobo,D_800DB1D0,is_shadow_shown,whether the rider's shadow is drawn
+snobo,D_800DB1D4,rider,the snowboard rider
+snobo,D_800DB28C,script_row_functions,what each kind of row does
+snobo,D_800DB2C4,script_buttons,the buttons that a row can wait for
+snobo,D_800DB2D4,script_sound_values,where a row's sound comes from
+snobo,D_800DB2E4,rider_step_functions,the routine of each of the rider's steps
+snobo,D_800DB364,shadow_heights,"the height from which the shadow shows, for each step"
+snobo,D_800DB3A4,bounce_answers,"what a hit does, nine answers for each step"
+snobo,D_800DD72C,race_rider_spot,the rider's place on the piece during the race
+snobo,D_800DD734,finish_rider_spot,the rider's place on the piece behind the finish
+snobo,D_800DD73C,is_other_piece_sound,which of two sounds of the ground is on
+snobo,D_800DD740,is_game_running,cleared when the game ends
+snobo,D_800DD744,is_past_course,whether the rider is past the end of the course
+snobo,D_800DD748,snowboard_step,the routine of the present step
+snobo,D_800DD74C,snowboard_buffer,which of the two pictures is made
+snobo,D_800DD750,snowboard_packets,the packets of the two pictures
+snobo,D_800F7750,snowboard_order_tables,the ordering tables of the two pictures
+snobo,D_800FF750,step_timers,the time and the shade of the present step
+snobo,D_800FF770,intro_rider_spot,the rider's place on the piece before the race
+snobo,D_800FF784,drawn_pieces,the pieces drawn in this frame
+snobo,D_800FFAF4,camera,the camera's turns and what it looks at
+snobo,D_800FFB04,pose_offset_from,the offset of the pose that is left
+snobo,D_800FFB0C,pose_offset_to,the offset of the pose that is gone to
+snobo,D_800FFB14,pose_from,the pose that is left
+snobo,D_800FFB88,pose_to,the pose that is gone to
+snobo,D_800FFBFC,pose_easing,the kind of movement in use
+snobo,D_800FFC00,pose_frames,frames from pose to pose
+snobo,D_800FFC0C,script_loop_rows,the row each loop goes back to
+snobo,D_800FFC10,script_loop_counts,how often each loop runs again
+snobo,D_800FFC14,script_loop_depth,how many loops are open
+snobo,D_800FFC18,script_row,the present row
+snobo,D_800FFC1C,script_waits,which of four things the script waits for
+snobo,D_800FFC20,script_events,which of the four things happened
+snobo,D_800FFC24,script_event_rows,the row to go to for each thing
+snobo,D_800FFC28,script_choice,the choice the step makes for the script
+snobo,D_800FFC2C,script_signal,a count from the script for the step
+snobo,D_800FFC30,fall_pose_choice,the way the rider sits after a fall
+snobo,D_80101194,slope_things,the things that stand on the slope in this frame
+snobo,D_80102794,snowboard_order_table,the ordering table in use
+snobo,D_80102798,snowboard_packet,the next free packet
+snobo,D_8010279C,mistake_points,the points for few mistakes
+snobo,D_8010279E,time_points,the points for the time
+snobo,D_801027A0,balloon_points,the points for the balloons
+snobo,D_801027A2,total_points,all points together
+snobo,D_801027A4,is_race_timed,whether the clock runs
+snobo,D_801027A8,button_repeat_time,how long the same buttons are held
+snobo,D_801027AC,snowboard_buttons_held,the buttons that are held
+snobo,D_801027B0,snowboard_buttons_before,the buttons held in the frame before
+snobo,D_801027B4,snowboard_buttons_repeated,the buttons that count again
+snobo,D_801027B8,snowboard_buttons_pressed,the buttons that are new
+snobo,D_801027BC,path_angle,the way the course goes at the rider
+snobo,D_801027C0,balloon_count,"the balloons taken so far, as points"
+snobo,D_801027C4,piece_in_part,the number of the rider's piece in its part
+snobo,D_801027C8,face_number,the triangle the rider is on
+snobo,D_801027CC,mistake_count,the rider's mistakes
+snobo,D_801027D0,path_matrix,the turn of the course's direction
+snobo,D_801027F0,spray_wait,frames until the next spray of snow
+snobo,D_801027F4,snowboard_view,the camera's matrix
+snobo,D_80102814,are_points_counted,whether the points were worked out
+snobo,D_80102818,piece_angle,the angle of the rider's piece
+snobo,D_8010281C,piece_in_course,the number of the rider's piece in the course
+snobo,D_80102820,piece_matrix,the turn of the rider's piece
+snobo,D_80102840,pose_offset,the offset of the present pose
+snobo,D_80102848,is_race_paused,whether the race is paused
+snobo,D_8010284C,piece_origin,the place everything is measured from
+snobo,D_8010285C,kept_stack,the stack pointer while the fast RAM is the stack
+snobo,D_80102860,pose,the rider's present pose
+snobo,D_801028D4,course_part,the part the rider is on
+snobo,D_801028D8,race_time,"the time of the race, a digit in four bits"
+snobo,D_801028DC,angle_in_piece,the angle within the bend of a piece
+snobo,D_801028E0,course_part_number,the number of the part the rider is on
+snobo,D_801028E4,rider_in_piece,the rider's place within his piece
+snobo,D_801028EC,ground_kind,the kind of ground under the rider
+snobo,D_801028F4,is_race_moving,whether the race goes on in this frame
+snobo,D_801028F8,kept_rider_place,the rider's place before he moved
+snobo,D_80102910,shown_speed,the speed on the screen
+snobo,D_80102954,slope_thing_count,how many things stand on the slope
+snobo,D_80102958,snowboard_frame,the number of the frame
+snobo,D_800FB74C,snowboard_order_table_ends,"the last entry of each ordering table, where the drawing begins"

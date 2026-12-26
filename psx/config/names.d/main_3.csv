@@ -1,0 +1,206 @@
+segment,token,name,meaning
+main,func_8001FA28,SoundPlayInMenu,plays a sound effect of the menus
+main,func_8001FA68,SoundPlayFirstChannel,plays a sound effect on the first of two kept channels
+main,func_8001FAAC,SoundPlaySecondChannel,plays a sound effect on the second of two kept channels
+main,func_8001FAF0,EquipmentNothing,does nothing; nothing is known to reach it
+main,func_8001FAF8,ItemRestrictionsGet,gives the bits that say where an item may be used or sold
+main,func_8001FBAC,EquipmentStrengthGet,gives the attack of a member's weapon or the defence of the armour
+main,func_8001FCDC,MemberStatAdd,adds to one of a member's six values
+main,func_8001FE6C,MemberElementsAdd,"notes elements a member absorbs, nullifies or halves"
+main,func_8001FF50,MemberAttackElementsAdd,notes the elements of a member's attack
+main,func_8001FF8C,MemberAttackStatusAdd,notes the state a member's weapon can cause
+main,func_8001FFD4,MemberResistedStatusAdd,notes one state a member's armour keeps away
+main,func_8002001C,MemberResistedStatusesAdd,notes the states a member's accessory keeps away
+main,func_80020058,MemberStatsCompute,works out a member's values from the saved character and the equipment
+main,func_800206E4,CharacterSummaryDraw,"draws name, level, HP and MP of any character"
+main,func_80020B68,MemberSummaryDraw,"draws name, level, HP and MP of a member of the party"
+main,func_80021044,MenuPicturesSetUp,sets up the two pictures a menu draws in turn
+main,func_800211B8,MenuProgramSetPlace,says where in memory the menu programs are loaded
+main,func_800211C4,MenuProgramLoad,loads a menu program
+main,func_8002120C,MenuScreenSet,changes to another screen of the menu and loads its program
+main,func_80021258,MateriaNameGet,gives the name of a materia
+main,func_80021280,ItemNameGet,gives the name of an item
+main,func_800212A8,ResultsItemsScreen,the screen with the gil and items a battle left
+main,func_80021BAC,ResultsLevelUpDraw,draws the box for a new level
+main,func_80021C4C,ResultsMateriaUpDraw,draws the box for a materia that reached a new level
+main,func_80021D5C,ResultsMateriaBornDraw,draws the box for a materia that was born
+main,func_80021E70,ResultsLimitLearnedDraw,draws the box for a limit break that was learned
+main,func_80021F58,ResultsExpScreen,the screen with experience and AP
+main,func_80022B5C,ResultsFrame,draws one picture of the screens after a battle
+main,func_80022DE4,ResultsInit,sets the start values of the screens after a battle
+main,func_80022FE0,ResultsEnd,hands the items over and ends the screens after a battle
+main,func_80023050,MenuTransitionGet,says where the change from one screen to the next is
+main,func_8002305C,MenuTransitionStart,starts the change to another screen
+main,func_800230C4,MenuTitleDraw,draws the title or the lines of the main menu and the change between them
+main,func_8002368C,MainMenuCursorsInit,sets up the three cursors of the main menu
+main,func_80023788,TimeHoursGet,gives the hours of a time in seconds
+main,func_8002382C,TimeMinutesGet,gives the minutes of a time in seconds
+main,func_80023940,TimeSecondsGet,gives the seconds of a time in seconds
+main,func_80023AC4,MainMenuClose,starts to close the main menu
+main,func_80023AD4,MainMenuScreen,the main menu's screen
+main,func_80024A04,MainMenuShowLastPicture,shows the first picture and draws the second when the menu ends
+main,func_80024A3C,MainMenuRun,runs the main menu and all menus below it until it is closed
+main,func_80024D88,NameMenuRun,lets the player name a character
+main,func_80024DD4,PartyMenuRun,lets the player choose the party
+main,func_80024E18,ShopMenuRun,opens a shop
+main,func_80024E5C,LoadMenuRun,lets the player load a saved game
+main,func_80024E94,SaveMenuRun,lets the player save the game
+main,func_80024ECC,MateriaStealRun,takes all materia away from the party
+main,func_80024F04,MateriaReturnRun,gives the materia back that was taken
+main,func_80024F3C,CharacterUnequipRun,takes the equipment of a character off
+main,func_80024F80,FlashbackPartyRestoreRun,gives the party back that was kept for a flashback
+main,func_80024FC4,FlashbackPartyStoreRun,keeps the party while a flashback runs
+main,func_80025040,CharacterLevelsStore,writes the levels of the characters met where the field scripts read them
+main,func_800250B4,HitPointsScaleRun,scales hit points
+main,func_800250EC,MasteredMateriaCheckRun,looks for mastered materia
+main,func_80025130,MasteredMateriaTradeRun,trades mastered materia
+main,func_80025174,MenuTestStart,opens a menu by the button that is held
+main,func_80025288,ItemTake,takes a number of one item from the stock
+main,func_80025310,ItemFind,"gives the stock entry of an item, or 0xFFFF"
+main,func_80025380,ItemAdd,puts a number of one item in the stock
+main,func_8002542C,MateriaAdd,puts a piece of materia in the first free place of the stock
+main,func_800254D8,NewMateriaClear,empties the list of pieces of materia born after a battle
+main,func_800254E4,NewMateriaNote,notes a piece of materia that was born
+main,func_80025514,NewMateriaAdd,puts a new piece of materia in the stock and the list of new ones
+main,func_80025648,MateriaTake,does nothing; the field's order that takes a piece of materia calls it
+main,func_80025650,MateriaCount,does nothing; the field's order that counts a kind of materia calls it
+main,func_80025658,CloudLevelGet,gives the level of Cloud
+main,func_80025668,ArmorSlotsGet,gives the materia slots of a member's armour
+main,func_800256DC,WeaponSlotsGet,gives the materia slots of a member's weapon
+main,func_80025758,ArmorRecordGet,gives the record of a piece of armour
+main,func_80025774,AccessoryRecordGet,gives the record of an accessory
+main,func_80025788,MemberBattleRecordGet,gives the values a member fights with
+main,func_800257C4,MemberNothing,does nothing; nothing is known to reach it
+main,func_800257CC,CharacterNameGet,gives the name of a character
+main,func_80025800,MemberHpTake,"takes hit points from a member, down to 0"
+main,func_800258BC,MemberHpHeal,"gives hit points to a member, up to the most he can have"
+main,func_80025988,MemberMpTake,"takes magic points from a member, down to 0"
+main,func_80025A44,MemberMpHeal,"gives magic points to a member, up to the most he can have"
+main,func_80025B10,GilTake,"takes gil from the party, as much as there is"
+main,func_80025B48,GilAdd,gives gil to the party
+main,func_80025B7C,GilGet,gives the party's gil
+main,func_80025B8C,MenuPictureAreaStore,"keeps the part of video memory at 832, 388"
+main,func_80025BD0,MenuPictureAreaLoad,"gives back the part of video memory at 832, 388"
+main,func_80025C14,AllPalettesStore,"keeps the nine palettes in video memory at 384, 0"
+main,func_80025C54,AllPalettesLoad,"gives back the nine palettes at 384, 0"
+main,func_80025C94,PartyPalettesLoad,puts the palettes of the party's portraits into video memory
+main,func_80025CD4,PartyPalettesStore,keeps the palettes of the party's portraits
+main,func_80025D14,PictureFileLoad,puts the pictures of a file into video memory at given places
+main,func_80025DF8,PortraitsLoadAll,loads the portraits of all nine characters
+main,func_80025ED4,PortraitsPutParty,puts the portraits of the party where the menus take them from
+main,func_80026034,PortraitsNothing,does nothing; nothing is known to reach it
+main,func_8002603C,MateriaColourGet,gives the colour in which a materia is drawn
+main,func_80026090,PartyLimitsUpdate,brings the limit breaks in memory in line with the party
+main,func_800260DC,PartyStatsCompute,works out the values of the whole party and loads its portraits
+main,func_80026258,MenuSettingsReset,sets the party's values and the settings of a new game
+main,func_800262D8,CatsBellHeal,gives HP to each member who wears the Cat's Bell
+main,func_80026448,MenuCursorInit,fills the record of a menu cursor
+main,func_800264A8,MenuCursorMove,moves a menu cursor by the buttons and scrolls its list
+main,func_800269C0,PacketPlaceSet,says where the next packets are made
+main,func_800269D0,PacketPlaceKeep,remembers where the next packet is made
+main,func_800269E8,PacketPlaceRestore,goes back to the kept place for packets
+main,func_80026A00,DrawListSet,says into which drawing list the next packets are hung
+main,func_80026A0C,DrawListKeep,remembers the drawing list
+main,func_80026A20,DrawListRestore,goes back to the kept drawing list
+main,func_80026A34,DrawModeAdd,hangs a drawing mode into the list
+main,func_80026A94,DrawAreaAdd,lets the packets before it draw only in a part of the picture
+main,func_80026B5C,MenuPartMark,does nothing with the number it is given
+main,func_80026B64,TextSetMostLetters,sets how many letters of a text are drawn at most
+main,func_80026B70,TextWidthGet,measures how wide a text is
+main,func_80026C5C,LetterDraw,draws one letter and gives the place of the next
+main,func_80026F44,TextDraw,draws a text in one colour
+main,func_8002708C,SignDraw,draws one of the small signs
+main,D_80048F60,menu_program_files,"pairs of words, where a menu program lies on the disc and its length"
+main,D_80048FE8,portrait_files,"pairs of words, where a character's portrait lies on the disc and its length"
+main,D_80049248,main_menu_titles,"the lines of the main menu, 12 bytes each, also the titles of the screens"
+main,D_800492F0,time_and_gil_labels,the words for time and gil
+main,D_80049308,next_and_limit_labels,the words over the two gauges of a member
+main,D_80049320,main_menu_message,the text that blinks when the menu opens with a message
+main,D_80049338,level_up_text,the text for a new level
+main,D_80049344,fury_text,the word for fury
+main,D_80049350,sadness_text,the word for sadness
+main,D_80049390,hp_signs,the signs for HP
+main,D_80049398,mp_signs,the signs for MP
+main,D_800493A0,level_signs,the signs for the level
+main,D_800493A8,menu_screen_starts,the start routine of each menu screen
+main,D_800493FC,menu_screen_runs,the routine that runs each menu screen
+main,D_80049450,main_menu_line_screens,the screen each line of the main menu opens
+main,D_8004945C,main_menu_line_kinds,"what each line does: 1 opens a screen, 2 asks for a member first"
+main,D_80049470,results_hand_take_all_y,the height of the hand at the row that takes all
+main,D_80049471,results_hand_items_y,the height of the hand at the first item
+main,D_80049472,results_hand_leave_y,the height of the hand at the row that leaves
+main,D_80049474,seconds_in_ten_hours,a divisor for the clock
+main,D_80049478,seconds_in_hour,a divisor for the clock
+main,D_8004947C,seconds_in_ten_minutes,a divisor for the clock
+main,D_80049480,seconds_in_minute,a divisor for the clock
+main,D_80049484,seconds_in_ten,a divisor for the clock
+main,D_80049488,seconds_in_one,a divisor for the clock
+main,D_8004948C,limit_gauge_colours,three bytes for each colour of the limit gauge
+main,D_800494A4,materia_worth,what each materia is worth when the stock is full
+main,D_80049500,stored_level_characters,the eight characters whose levels the field scripts read
+main,D_80049520,materia_kind_colours,the colour of each kind of materia
+main,D_80049528,materia_type_kinds,the kind of materia by the low half of its type
+main,D_80062DD0,last_menu_screen,the menu screen that was open before
+main,D_80062DD4,menu_screen,the menu screen that is open
+main,D_80062DD8,results_state,"where the screens after a battle are, 0 to 5"
+main,D_80062DDA,results_counting,EXP and AP are being counted over
+main,D_80062DEC,menu_program_place,where in memory the menu programs are loaded
+main,D_80062DF0,menu_title_height,the height of the title's window
+main,D_80062DF8,menu_transition,the change from screen to screen
+main,D_80062DFC,most_letters,how many letters of a text are drawn at most
+main,D_80062DFD,menu_draw_flag,set when a text sets its page once instead of at each letter
+main,D_80062EA0,items_were_won,the battle left items
+main,D_80062EA4,menu_picture_draw_list,the drawing list of the menu's picture
+main,D_80062EA8,menu_slide,how far the windows are on their way
+main,D_80062EAC,results_shade,how dark the screens after a battle are
+main,D_80062EB0,results_first_picture_done,the first picture of the screens after a battle is done
+main,D_80062EBC,new_materia_count,pieces of materia born after the battle
+main,D_80062EC0,new_materia_shown,the new materia whose box is shown
+main,D_80062EC4,new_materia_next,how many new pieces of materia were shown
+main,D_80062EC8,new_materia_time,how long the box of a new materia stays
+main,D_80062ECC,title_return_step,the step of the title on its way back to its line
+main,D_80062F0C,last_menu_title,the title before the change
+main,D_80062F20,menu_transition_step,the step of the change from screen to screen
+main,D_80062F34,raised_materia,one bit for each materia slot whose piece reached a new level
+main,D_80062F4C,visible_menu_items,the lines of the main menu that are there
+main,D_80062F50,locked_menu_items,the lines of the main menu that cannot be chosen
+main,D_80062F58,menu_picture,which of the two pictures is drawn
+main,D_80062F64,main_menu_cursor,which cursor of the main menu moves
+main,D_80062F6C,menu_member,the member a menu is opened for
+main,D_80062F80,order_member_picked,one member is picked for the change of places
+main,D_80062F90,party_limits_stale,the limit breaks in memory are not those of the party
+main,D_80062F94,menu_title,the title that is shown
+main,D_80062F98,results_done,255 when the screens after a battle are over
+main,D_80062FC0,main_menu_state,"0 opens, 1 open, 2 closes, -1 closed"
+main,D_80062FEC,results_picture_count,counts the pictures of the screens after a battle
+main,D_80062FF4,menu_slide_speed,the speed of the windows
+main,D_80063008,kept_packet_place,the kept place for packets
+main,D_8006300C,kept_draw_list,the kept drawing list
+main,D_80063018,results_shade_speed,how fast the screens after a battle get darker
+main,D_8006301C,order_picked_member,the member that is picked for the change of places
+main,D_80063024,materia_menu_visible,the main menu shows the materia line
+main,D_800696FC,shade_tiles,"the tiles that make the screen darker, one for each picture"
+main,D_8006974C,results_draw_lists,the drawing lists of the screens after a battle
+main,D_800697EC,results_cursor,the cursor of the items' screen after a battle
+main,D_80069800,new_materia,the pieces of materia born after the battle
+main,D_80069830,results_news_shown,what the screen after a battle has told of each member
+main,D_80069844,main_menu_draw_lists,the drawing lists of the main menu
+main,D_800706A4,menu_draw_envs,the drawing records of the two pictures
+main,D_8007075C,menu_display_envs,the display records of the two pictures
+main,D_800756F8,party_palettes,"the palettes of the party's portraits, 512 bytes each"
+main,D_8009A0C8,main_menu_cursors,"the cursors of the main menu: lines, members, order"
+main,D_8009C738,character_records,the nine characters of the saved game
+main,D_8009CBE0,item_stock,the stock of items
+main,D_8009D260,party_gil,the party's gil
+main,D_8009D264,play_seconds,the time played in seconds
+main,D_8009D26C,game_time_fraction,"part of a second, in 65536ths, of the time played"
+main,D_8009D2A4,visible_menu_items_low,the first eight lines of the main menu that are there
+main,D_8009D2A5,visible_menu_items_high,the further lines of the main menu that are there
+main,D_8009D44C,stored_levels,the levels the field scripts read
+main,D_8009D78A,available_characters,one bit for each character the player can use
+main,D_8009D7BC,game_settings,"the settings: speeds, options, buttons"
+main,D_8009D7D8,battle_exp,experience won in the battle
+main,D_8009D7DC,battle_ap,AP won in the battle
+main,D_8009D7E0,battle_gil,gil won in the battle that is still to be handed over
+main,D_8009DC54,member_weapons,the copy of the weapon's record in each member's values
+main,D_800722D6,item_restrictions,"where each item may be used or sold, inside the items' records"

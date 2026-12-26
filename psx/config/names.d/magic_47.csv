@@ -1,0 +1,296 @@
+segment,token,name,meaning
+m_wpba,func_801B0054,GatlingGunThrowStart,starts the throw of the weapon Gatling Gun
+m_wpba,D_801B158C,gatling_gun_model,model of the weapon Gatling Gun
+m_wpba,func_801B008C,AssaultGunThrowStart,starts the throw of the weapon Assault Gun
+m_wpba,D_801B21BC,assault_gun_model,model of the weapon Assault Gun
+m_wpba,func_801B00C8,AtomicScissorsThrowStart,starts the throw of the weapon Atomic Scissors
+m_wpba,D_801B2BD8,atomic_scissors_model,model of the weapon Atomic Scissors
+m_wpba,func_801B0100,HeavyVulcanThrowStart,starts the throw of the weapon Heavy Vulcan
+m_wpba,D_801B36EC,heavy_vulcan_model,model of the weapon Heavy Vulcan
+m_wpba,func_801B013C,ChainsawThrowStart,starts the throw of the weapon Chainsaw
+m_wpba,D_801B3FF0,chainsaw_model,model of the weapon Chainsaw
+m_wpba,func_801B0174,MicrolaserThrowStart,starts the throw of the weapon Microlaser
+m_wpba,D_801B4B54,microlaser_model,model of the weapon Microlaser
+m_wpba,func_801B01B0,AMCannonThrowStart,starts the throw of the weapon AM Cannon
+m_wpba,D_801B5710,am_cannon_model,model of the weapon AM Cannon
+m_wpba,func_801B01EC,WMachineGunThrowStart,starts the throw of the weapon W Machine Gun
+m_wpba,D_801B6444,w_machine_gun_model,model of the weapon W Machine Gun
+m_wpba,func_801B0228,DrillArmThrowStart,starts the throw of the weapon Drill Arm
+m_wpba,D_801B6E88,drill_arm_model,model of the weapon Drill Arm
+m_wpba,func_801B0260,SolidBazookaThrowStart,starts the throw of the weapon Solid Bazooka
+m_wpba,D_801B78AC,solid_bazooka_model,model of the weapon Solid Bazooka
+m_wpba,func_801B029C,RocketPunchThrowStart,starts the throw of the weapon Rocket Punch
+m_wpba,D_801B8280,rocket_punch_model,model of the weapon Rocket Punch
+m_wpba,func_801B02D4,EnemyLauncherThrowStart,starts the throw of the weapon Enemy Launcher
+m_wpba,D_801B8B04,enemy_launcher_model,model of the weapon Enemy Launcher
+m_wpba,func_801B0310,PileBangerThrowStart,starts the throw of the weapon Pile Banger
+m_wpba,D_801B9540,pile_banger_model,model of the weapon Pile Banger
+m_wpba,func_801B0348,MaxRayThrowStart,starts the throw of the weapon Max Ray
+m_wpba,D_801B9E94,max_ray_model,model of the weapon Max Ray
+m_wpba,func_801B0384,MissingScoreThrowStart,starts the throw of the weapon Missing Score
+m_wpba,D_801BA9A0,missing_score_model,model of the weapon Missing Score
+m_wpba,func_801B07D8,BarretPointedWeaponDraw,moves and draws an arm that flies point first of Barret
+m_wpba,func_801B0BA0,BarretTumblingWeaponDraw,moves and draws a gun that tumbles of Barret
+m_wpba,func_801B0E6C,BarretPointedFlightRun,runs the throw of an arm that flies point first of Barret
+m_wpba,func_801B10B0,BarretTumblingFlightRun,runs the throw of a gun that tumbles of Barret
+m_wpba,func_801B14D8,BarretWeaponThrowStart,starts the throw of the chosen weapon of Barret
+m_wpba,func_801B133C,BarretWeaponFlightBegin,takes the places and starts the flight of the weapon of Barret
+m_wpba,D_801BB624,barret_model_axis,the direction a weapon model points to
+m_wpba,D_801D3634,barret_packet_pointer,where the next drawing command of the throw goes
+m_wpba,D_801D3638,barret_packet_task,task that changes the buffers for drawing commands
+m_wpba,D_801D363C,barret_throw_target_mask,the actors that are aimed at
+m_wpba,D_801D3640,barret_throw_target,the actor the weapon is thrown at
+m_wpba,D_801D3644,barret_throw_thrower,the actor that throws
+m_wpba,D_801D3648,barret_throw_target_place,middle of the target
+m_wpba,D_801D3650,barret_throw_start_place,"middle of the thrower, and its turn behind it"
+m_wpba,D_801D3658,barret_throw_facing,the direction the thrower faces
+m_wpba,D_801D3668,barret_throw_direction,the direction from thrower to target
+m_wpba,D_801D3678,barret_throw_model,the model of the weapon
+m_wpba,D_801D367C,barret_throw_motion,which way the weapon flies
+m_wpba,D_801D3680,barret_throw_last_place,where the weapon was a frame ago
+m_wpbi,func_801B0054,QuicksilverThrowStart,starts the throw of the weapon Quicksilver
+m_wpbi,D_801B0E90,quicksilver_model,model of the weapon Quicksilver
+m_wpbi,func_801B008C,ShotgunThrowStart,starts the throw of the weapon Shotgun
+m_wpbi,D_801B1494,shotgun_model,model of the weapon Shotgun
+m_wpbi,func_801B00C4,ShortbarrelThrowStart,starts the throw of the weapon Shortbarrel
+m_wpbi,D_801B1E10,shortbarrel_model,model of the weapon Shortbarrel
+m_wpbi,func_801B00FC,LariatThrowStart,starts the throw of the weapon Lariat
+m_wpbi,D_801B28B4,lariat_model,model of the weapon Lariat
+m_wpbi,func_801B0134,WinchesterThrowStart,starts the throw of the weapon Winchester
+m_wpbi,D_801B3188,winchester_model,model of the weapon Winchester
+m_wpbi,func_801B016C,PeacemakerThrowStart,starts the throw of the weapon Peacemaker
+m_wpbi,D_801B3C0C,peacemaker_model,model of the weapon Peacemaker
+m_wpbi,func_801B01A4,BuntlineThrowStart,starts the throw of the weapon Buntline
+m_wpbi,D_801B45C0,buntline_model,model of the weapon Buntline
+m_wpbi,func_801B01DC,LongBarrelRThrowStart,starts the throw of the weapon Long Barrel R
+m_wpbi,D_801B4F74,long_barrel_r_model,model of the weapon Long Barrel R
+m_wpbi,func_801B0214,SilverRifleThrowStart,starts the throw of the weapon Silver Rifle
+m_wpbi,D_801B598C,silver_rifle_model,model of the weapon Silver Rifle
+m_wpbi,func_801B024C,SniperCRThrowStart,starts the throw of the weapon Sniper CR
+m_wpbi,D_801B62D0,sniper_cr_model,model of the weapon Sniper CR
+m_wpbi,func_801B0284,SupershotSTThrowStart,starts the throw of the weapon Supershot ST
+m_wpbi,D_801B6BA4,supershot_st_model,model of the weapon Supershot ST
+m_wpbi,func_801B02BC,OutsiderThrowStart,starts the throw of the weapon Outsider
+m_wpbi,D_801B7564,outsider_model,model of the weapon Outsider
+m_wpbi,func_801B02F4,DeathPenaltyThrowStart,starts the throw of the weapon Death Penalty
+m_wpbi,D_801B7FB8,death_penalty_model,model of the weapon Death Penalty
+m_wpbi,func_801B0744,VincentThrownWeaponDraw,moves and draws the thrown weapon of Vincent
+m_wpbi,func_801B09F4,VincentWeaponFlightRun,runs the throw of Vincent
+m_wpbi,func_801B0DDC,VincentWeaponThrowStart,starts the throw of the chosen weapon of Vincent
+m_wpbi,func_801B0C60,VincentWeaponFlightBegin,takes the places and starts the flight of the weapon of Vincent
+m_wpbi,D_801B899C,vincent_model_axis,the direction a weapon model points to
+m_wpbi,D_801D09AC,vincent_packet_pointer,where the next drawing command of the throw goes
+m_wpbi,D_801D09B0,vincent_packet_task,task that changes the buffers for drawing commands
+m_wpbi,D_801D09B4,vincent_throw_target_mask,the actors that are aimed at
+m_wpbi,D_801D09B8,vincent_throw_target,the actor the weapon is thrown at
+m_wpbi,D_801D09BC,vincent_throw_thrower,the actor that throws
+m_wpbi,D_801D09C0,vincent_throw_target_place,middle of the target
+m_wpbi,D_801D09C8,vincent_throw_start_place,"middle of the thrower, and its turn behind it"
+m_wpbi,D_801D09D0,vincent_throw_facing,the direction the thrower faces
+m_wpbi,D_801D09E0,vincent_throw_direction,the direction from thrower to target
+m_wpbi,D_801D09F0,vincent_throw_model,the model of the weapon
+m_wpbi,D_801D09F4,vincent_throw_motion,which way the weapon flies
+m_wpcu,func_801B0054,BusterSwordThrowStart,starts the throw of the weapon Buster Sword
+m_wpcu,D_801B0E0C,buster_sword_model,model of the weapon Buster Sword
+m_wpcu,func_801B008C,HardedgeThrowStart,starts the throw of the weapon Hardedge
+m_wpcu,D_801B17EC,hardedge_model,model of the weapon Hardedge
+m_wpcu,func_801B00C4,ButterflyEdgeThrowStart,starts the throw of the weapon Butterfly Edge
+m_wpcu,D_801B212C,butterfly_edge_model,model of the weapon Butterfly Edge
+m_wpcu,func_801B00FC,EnhanceSwordThrowStart,starts the throw of the weapon Enhance Sword
+m_wpcu,D_801B2B98,enhance_sword_model,model of the weapon Enhance Sword
+m_wpcu,func_801B0134,OrganicsThrowStart,starts the throw of the weapon Organics
+m_wpcu,D_801B36E4,organics_model,model of the weapon Organics
+m_wpcu,func_801B016C,CrystalSwordThrowStart,starts the throw of the weapon Crystal Sword
+m_wpcu,D_801B4200,crystal_sword_model,model of the weapon Crystal Sword
+m_wpcu,func_801B01A4,ForceStealerThrowStart,starts the throw of the weapon Force Stealer
+m_wpcu,D_801B4D54,force_stealer_model,model of the weapon Force Stealer
+m_wpcu,func_801B01DC,RuneBladeThrowStart,starts the throw of the weapon Rune Blade
+m_wpcu,D_801B5B48,rune_blade_model,model of the weapon Rune Blade
+m_wpcu,func_801B0214,MurasameThrowStart,starts the throw of the weapon Murasame
+m_wpcu,D_801B6718,murasame_model,model of the weapon Murasame
+m_wpcu,func_801B024C,NailBatThrowStart,starts the throw of the weapon Nail Bat
+m_wpcu,D_801B6ED8,nail_bat_model,model of the weapon Nail Bat
+m_wpcu,func_801B0284,YoshiyukiThrowStart,starts the throw of the weapon Yoshiyuki
+m_wpcu,D_801B78FC,yoshiyuki_model,model of the weapon Yoshiyuki
+m_wpcu,func_801B02BC,ApocalypseThrowStart,starts the throw of the weapon Apocalypse
+m_wpcu,D_801B8178,apocalypse_model,model of the weapon Apocalypse
+m_wpcu,func_801B02F4,HeavensCloudThrowStart,starts the throw of the weapon Heavens Cloud
+m_wpcu,D_801B8F54,heavens_cloud_model,model of the weapon Heavens Cloud
+m_wpcu,func_801B032C,RagnarokThrowStart,starts the throw of the weapon Ragnarok
+m_wpcu,D_801B9930,ragnarok_model,model of the weapon Ragnarok
+m_wpcu,func_801B0364,UltimaWeaponThrowStart,starts the throw of the weapon Ultima Weapon
+m_wpcu,D_801BA4C4,ultima_weapon_model,model of the weapon Ultima Weapon
+m_wpcu,func_801B07B4,CloudThrownWeaponDraw,moves and draws the thrown weapon of Cloud
+m_wpcu,func_801B0A0C,CloudWeaponFlightRun,runs the throw of Cloud
+m_wpcu,func_801B0D58,CloudWeaponThrowStart,starts the throw of the chosen weapon of Cloud
+m_wpcu,func_801B0BDC,CloudWeaponFlightBegin,takes the places and starts the flight of the weapon of Cloud
+m_wpcu,D_801BB1D8,cloud_model_axis,the direction a weapon model points to
+m_wpcu,D_801D31E8,cloud_packet_pointer,where the next drawing command of the throw goes
+m_wpcu,D_801D31EC,cloud_packet_task,task that changes the buffers for drawing commands
+m_wpcu,D_801D31F0,cloud_throw_target_mask,the actors that are aimed at
+m_wpcu,D_801D31F4,cloud_throw_target,the actor the weapon is thrown at
+m_wpcu,D_801D31F8,cloud_throw_thrower,the actor that throws
+m_wpcu,D_801D31FC,cloud_throw_target_place,middle of the target
+m_wpcu,D_801D3204,cloud_throw_start_place,"middle of the thrower, and its turn behind it"
+m_wpcu,D_801D320C,cloud_throw_facing,the direction the thrower faces
+m_wpcu,D_801D321C,cloud_throw_direction,the direction from thrower to target
+m_wpcu,D_801D322C,cloud_throw_model,the model of the weapon
+m_wpcu,D_801D3230,cloud_throw_motion,which way the weapon flies
+m_wpea,func_801B0054,GuardStickThrowStart,starts the throw of the weapon Guard Stick
+m_wpea,D_801B1438,guard_stick_model,model of the weapon Guard Stick
+m_wpea,func_801B00C0,MythrilRodThrowStart,starts the throw of the weapon Mythril Rod
+m_wpea,D_801B19FC,mythril_rod_model,model of the weapon Mythril Rod
+m_wpea,func_801B012C,FullMetalStaffThrowStart,starts the throw of the weapon Full Metal Staff
+m_wpea,D_801B2310,full_metal_staff_model,model of the weapon Full Metal Staff
+m_wpea,func_801B0198,StrikingStaffThrowStart,starts the throw of the weapon Striking Staff
+m_wpea,D_801B2A74,striking_staff_model,model of the weapon Striking Staff
+m_wpea,func_801B0204,PrismStaffThrowStart,starts the throw of the weapon Prism Staff
+m_wpea,D_801B3308,prism_staff_model,model of the weapon Prism Staff
+m_wpea,func_801B0270,AuroraRodThrowStart,starts the throw of the weapon Aurora Rod
+m_wpea,D_801B3C04,aurora_rod_model,model of the weapon Aurora Rod
+m_wpea,func_801B02DC,WizardStaffThrowStart,starts the throw of the weapon Wizard Staff
+m_wpea,D_801B4458,wizard_staff_model,model of the weapon Wizard Staff
+m_wpea,func_801B0348,WizerStaffThrowStart,starts the throw of the weapon Wizer Staff
+m_wpea,D_801B4E1C,wizer_staff_model,model of the weapon Wizer Staff
+m_wpea,func_801B03B4,FairyTaleThrowStart,starts the throw of the weapon Fairy Tale
+m_wpea,D_801B58CC,fairy_tale_model,model of the weapon Fairy Tale
+m_wpea,func_801B0420,UmbrellaThrowStart,starts the throw of the weapon Umbrella
+m_wpea,D_801B6310,umbrella_model,model of the weapon Umbrella
+m_wpea,func_801B048C,PrincessGuardThrowStart,starts the throw of the weapon Princess Guard
+m_wpea,D_801B6D8C,princess_guard_model,model of the weapon Princess Guard
+m_wpea,func_801B0910,AerithStraightWeaponDraw,moves and draws a weapon that flies straight of Aerith
+m_wpea,func_801B0B68,AerithSpinningWeaponDraw,moves and draws a weapon that spins of Aerith
+m_wpea,func_801B0DF8,AerithStraightFlightRun,runs the throw of a weapon that flies straight of Aerith
+m_wpea,func_801B0FE4,AerithSpinningFlightRun,runs the throw of a weapon that spins of Aerith
+m_wpea,func_801B1384,AerithWeaponThrowStart,starts the throw of the chosen weapon of Aerith
+m_wpea,func_801B11E8,AerithWeaponFlightBegin,takes the places and starts the flight of the weapon of Aerith
+m_wpea,D_801B78C0,aerith_model_axis,the direction a weapon model points to
+m_wpea,D_801CF8D0,aerith_packet_pointer,where the next drawing command of the throw goes
+m_wpea,D_801CF8D4,aerith_packet_task,task that changes the buffers for drawing commands
+m_wpea,D_801CF8D8,aerith_throw_target_mask,the actors that are aimed at
+m_wpea,D_801CF8DC,aerith_throw_target,the actor the weapon is thrown at
+m_wpea,D_801CF8E0,aerith_throw_thrower,the actor that throws
+m_wpea,D_801CF8E4,aerith_throw_target_place,middle of the target
+m_wpea,D_801CF8EC,aerith_throw_start_place,"middle of the thrower, and its turn behind it"
+m_wpea,D_801CF8F4,aerith_throw_facing,the direction the thrower faces
+m_wpea,D_801CF904,aerith_throw_direction,the direction from thrower to target
+m_wpea,D_801CF914,aerith_throw_model,the model of the weapon
+m_wpea,D_801CF918,aerith_throw_motion,which way the weapon flies
+m_wpke,func_801B0054,YellowMPhoneThrowStart,starts the throw of the weapon Yellow M Phone
+m_wpke,D_801B0EB8,yellow_m_phone_model,model of the weapon Yellow M Phone
+m_wpke,func_801B008C,GreenMPhoneThrowStart,starts the throw of the weapon Green M Phone
+m_wpke,D_801B105C,green_m_phone_model,model of the weapon Green M Phone
+m_wpke,func_801B00C4,BlueMPhoneThrowStart,starts the throw of the weapon Blue M Phone
+m_wpke,D_801B1200,blue_m_phone_model,model of the weapon Blue M Phone
+m_wpke,func_801B00FC,RedMPhoneThrowStart,starts the throw of the weapon Red M Phone
+m_wpke,D_801B13A4,red_m_phone_model,model of the weapon Red M Phone
+m_wpke,func_801B0134,CrystalMPhoneThrowStart,starts the throw of the weapon Crystal M Phone
+m_wpke,D_801B1548,crystal_m_phone_model,model of the weapon Crystal M Phone
+m_wpke,func_801B016C,WhiteMPhoneThrowStart,starts the throw of the weapon White M Phone
+m_wpke,D_801B16EC,white_m_phone_model,model of the weapon White M Phone
+m_wpke,func_801B01A4,BlackMPhoneThrowStart,starts the throw of the weapon Black M Phone
+m_wpke,D_801B1890,black_m_phone_model,model of the weapon Black M Phone
+m_wpke,func_801B01DC,SilverMPhoneThrowStart,starts the throw of the weapon Silver M Phone
+m_wpke,D_801B1A34,silver_m_phone_model,model of the weapon Silver M Phone
+m_wpke,func_801B0214,TrumpetShellThrowStart,starts the throw of the weapon Trumpet Shell
+m_wpke,D_801B1BD8,trumpet_shell_model,model of the weapon Trumpet Shell
+m_wpke,func_801B024C,GoldMPhoneThrowStart,starts the throw of the weapon Gold M Phone
+m_wpke,D_801B259C,gold_m_phone_model,model of the weapon Gold M Phone
+m_wpke,func_801B0284,BattleTrumpetThrowStart,starts the throw of the weapon Battle Trumpet
+m_wpke,D_801B2740,battle_trumpet_model,model of the weapon Battle Trumpet
+m_wpke,func_801B02BC,StarlightPhoneThrowStart,starts the throw of the weapon Starlight Phone
+m_wpke,D_801B3184,starlight_phone_model,model of the weapon Starlight Phone
+m_wpke,func_801B02F4,HPShoutThrowStart,starts the throw of the weapon HP Shout
+m_wpke,D_801B3D08,hp_shout_model,model of the weapon HP Shout
+m_wpke,func_801B0744,CaitSithThrownWeaponDraw,moves and draws the thrown weapon of Cait Sith
+m_wpke,func_801B09FC,CaitSithWeaponFlightRun,runs the throw of Cait Sith
+m_wpke,func_801B0E04,CaitSithWeaponThrowStart,starts the throw of the chosen weapon of Cait Sith
+m_wpke,func_801B0C88,CaitSithWeaponFlightBegin,takes the places and starts the flight of the weapon of Cait Sith
+m_wpke,D_801B49EC,cait_sith_model_axis,the direction a weapon model points to
+m_wpke,D_801CC9FC,cait_sith_packet_pointer,where the next drawing command of the throw goes
+m_wpke,D_801CCA00,cait_sith_packet_task,task that changes the buffers for drawing commands
+m_wpke,D_801CCA04,cait_sith_throw_target_mask,the actors that are aimed at
+m_wpke,D_801CCA08,cait_sith_throw_target,the actor the weapon is thrown at
+m_wpke,D_801CCA0C,cait_sith_throw_thrower,the actor that throws
+m_wpke,D_801CCA10,cait_sith_throw_target_place,middle of the target
+m_wpke,D_801CCA18,cait_sith_throw_start_place,"middle of the thrower, and its turn behind it"
+m_wpke,D_801CCA20,cait_sith_throw_facing,the direction the thrower faces
+m_wpke,D_801CCA30,cait_sith_throw_direction,the direction from thrower to target
+m_wpke,D_801CCA40,cait_sith_throw_model,the model of the weapon
+m_wpke,D_801CCA44,cait_sith_throw_motion,which way the weapon flies
+m_wep4,func_801B0054,AireTamEffectStart,starts the effect of Aire Tam Storm
+m_wep4,func_801B0074,AireTamActorHeights,finds the highest and the lowest body part of an actor
+m_wep4,func_801B0178,AireTamThrownTargetRun,throws one target into the air and puts it back
+m_wep4,func_801B08D0,AireTamRockDraw,moves and draws one rock
+m_wep4,func_801B0B0C,AireTamBlastDraw,draws one pillar of the blast
+m_wep4,func_801B0D1C,AireTamGreenLightDraw,draws one green strip of light
+m_wep4,func_801B1044,AireTamBlueLightDraw,draws one blue strip of light
+m_wep4,func_801B1348,AireTamWhiteLightDraw,draws one white strip of light
+m_wep4,func_801B164C,AireTamMinusSparksRun,runs the sparks on the side of negative x
+m_wep4,func_801B1CE0,AireTamPlusSparksRun,runs the sparks on the side of positive x
+m_wep4,func_801B2320,AireTamSmokeRun,runs the smoke on both sides
+m_wep4,func_801B2918,AireTamUnusedPuffDraw,moves and draws one sprite that slows down; nothing known starts it
+m_wep4,func_801B2A4C,AireTamStormRun,runs the attack frame by frame
+m_wep4,func_801B3934,AireTamPrepare,finds the middle of the targets and starts the attack
+m_wep4,func_801B39A8,AireTamTasksStart,"starts the tasks, loads the textures and lists the targets"
+m_wep4,D_801B3A98,aire_tam_textures,the textures of the attack
+m_wep4,D_801D3D68,aire_tam_blast_model,model of a pillar of the blast
+m_wep4,D_801D4F18,aire_tam_rock_models,the three models of a rock
+m_wep4,D_801D4F24,aire_tam_minus_spark_request,draws a spark on the side of negative x
+m_wep4,D_801D4F30,aire_tam_plus_spark_request,draws a spark on the side of positive x
+m_wep4,D_801D4F3C,aire_tam_smoke_request,draws a puff of smoke
+m_wep4,D_801D4F48,aire_tam_unused_puff_request,draws the sprite that nothing known starts
+m_wep4,D_801D4F54,aire_tam_rock_model_sizes,sizes of the three rock models
+m_wep4,D_801D4F60,aire_tam_rock_sizes,sizes the three rocks are drawn in
+m_wep4,D_801ECF6C,aire_tam_packet_pointer,where the next drawing command goes
+m_wep4,D_801ECF70,aire_tam_packet_task,task that changes the buffers for drawing commands
+m_wep4,D_801ECF74,aire_tam_targets,mask of the targets
+m_wep4,D_801ECF78,aire_tam_user,the actor that attacks
+m_wep4,D_801ECF7C,aire_tam_centre,middle of the targets
+m_wep4,D_801ECF84,aire_tam_user_place,middle of the attacker
+m_wep4,D_801ECF8C,aire_tam_particles,three lists of a hundred puffs or sparks
+m_wep4,D_801EF50C,aire_tam_target_list,the targets one after the other
+m_wep4,D_801EF534,aire_tam_target_count,how many targets the list holds
+m_wep4,D_801EF538,aire_tam_kept_places,places of the targets before they are thrown
+m_wep4,D_801EF588,aire_tam_kept_turns,turns of the targets before they are thrown
+m_wep4,D_801EF5D8,aire_tam_kept_flags,display flags of the targets before they are thrown
+m_whirl,func_801B0000,WaterSpoutEffectStart,starts the effect of Tornade Wave and Dragon Dance
+m_whirl,func_801B0020,WaterSpoutDropTake,takes a free drop out of the hundred
+m_whirl,func_801B0098,WaterSpoutDropRun,moves one drop and draws it with its tail
+m_whirl,func_801B0398,WaterSpoutStreakRun,moves one streak and draws it as a band
+m_whirl,func_801B07CC,WaterSpoutStreakTake,takes a free streak out of the hundred
+m_whirl,func_801B0844,WaterSpoutDropsRun,moves and draws all drops
+m_whirl,func_801B0910,WaterSpoutStreaksRun,moves and draws all streaks
+m_whirl,func_801B0A08,WaterSpoutWhirlDraw,draws the two layers of the whirl over the target
+m_whirl,func_801B0C78,WaterSpoutRun,runs the whirl at one target
+m_whirl,func_801B0F4C,WaterSpoutTargetStart,starts the whirl at one target
+m_whirl,func_801B105C,WaterSpoutPacketBufferTask,gives the effect its buffer for drawing commands
+m_whirl,func_801B10E0,WaterSpoutTargetsStart,loads the textures and starts a whirl for each target
+m_whirl,D_801B1150,water_spout_textures,the textures of the whirl
+m_whirl,D_801C2ED8,water_spout_streak_frames,frames the streaks have run
+m_whirl,D_801C2EDC,water_spout_drop_request,draws one square of a drop
+m_whirl,D_801C2F04,water_spout_drops_task,task that runs the drops
+m_whirl,D_801C2F08,water_spout_streaks_task,task that runs the streaks
+m_whirl,D_801C2F0C,water_spout_whirl_task,task that draws the whirl
+m_whirl,D_801C2F14,water_spout_centre,middle of the whirl on the ground
+m_whirl,D_801C2F1C,water_spout_brightness,"brightness of drops and streaks, 0x1000 is all"
+m_whirl,D_801C2F20,water_spout_drops,the hundred drops
+m_whirl,D_801C4CD0,water_spout_streaks,the hundred streaks
+m_whirl,D_801E6A80,water_spout_packet_pointer,where the next drawing command goes
+m_wlaser,func_801B0000,TwinLaserEffectStart,starts the effect of W-Laser and Hidden Artillery
+m_wlaser,func_801B0020,TwinLaserPacketBufferTask,gives the effect its buffer for drawing commands
+m_wlaser,func_801B008C,TwinLaserPictureDraw,draws one of three short pictures at the target
+m_wlaser,func_801B0180,TwinLaserBeamDraw,draws one beam from the attacker to the target
+m_wlaser,func_801B0364,TwinLaserRun,runs the two beams at one target and the hit
+m_wlaser,func_801B07A8,TwinLaserTargetFire,starts the two beams at one target
+m_wlaser,func_801B083C,TwinLaserTargetsStart,loads the textures and fires at each target
+m_wlaser,D_801B08B8,twin_laser_textures,the textures of the attack
+m_wlaser,D_801C893C,twin_laser_beam_frames,how many pictures the sprite of a beam has
+m_wlaser,D_801C8E3C,twin_laser_picture_request,draws one of the three short pictures
+m_wlaser,D_801C8E54,twin_laser_beam_request,draws a beam
+m_wlaser,D_801C8E60,twin_laser_beam_turn,turn that lays the beam along its way
+battle,func_800D2980,EffectTexturesLoad,"sends an effect's textures to video RAM, moved by a slot and an offset"
+battle,func_800D4284,PlaceBillboardMatrix,puts a place seen by the camera into a matrix that is given
+battle,func_800D44E8,BuildDirectionMatrix,works out the matrix that turns something along a way
+battle,D_801518F4,actor_bodies,the actors' records from the number of parts on; lies in battleActorStates
+battle,D_8015190F,actor_part_numbers,the numbers of an actor's centre and attach parts; lies in battleActorStates

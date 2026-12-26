@@ -1,0 +1,170 @@
+segment,token,name,meaning
+m_aeroga,func_801B0020,AeroPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_aeroga,func_801B008C,WindStreakDraw,draws one streak of wind and makes it older
+m_aeroga,func_801B04E8,WindStreaksDrawAll,draws all streaks of wind there are
+m_aeroga,func_801B055C,WindStreakNew,finds a free place for a streak and marks it
+m_aeroga,func_801B05A8,WindCircleTask,goes round the target and leaves two streaks in each frame
+m_aeroga,func_801B0754,AerogaWindTask,runs the wind at one target
+m_aeroga,func_801B095C,AerogaTargetStart,starts the wind at one target
+m_aeroga,func_801B09F0,AerogaStart,starts the spell Aeroga
+m_aeroga,D_801B0A64,wind_brightness,brightness of the streaks; it falls at the end
+m_aeroga,D_801B0A66,wind_over,set when no more streaks are wanted
+m_aeroga,D_801B0A68,wind_colours,the seven colours that run along a streak
+m_aeroga,D_801B0A94,wind_heights,"height of each circling task, in steps of 128"
+m_aeroga,D_801B0AA8,wind_streaks,the 200 streaks
+m_aeroga,D_801B1A48,wind_packet_buffers,the effect's two buffers for drawing commands
+m_aeroga,D_801C9A48,wind_packet_pointer,where the next drawing command of the wind goes
+m_alex,func_801B0040,AlexanderEntry,the way into the summon; gives its data back
+m_alex,func_801B0068,CameraScriptReadNumber,"reads the next number of a camera script, or a variable's value"
+m_alex,func_801B00A4,CameraScriptTask,runs a camera script: moves the eye and the point looked at
+m_alex,func_801B10C0,CameraScriptStart,starts the task that runs a camera script
+m_alex,func_801B1124,DrawEffectMesh,draws an effect mesh of shaded and textured triangles and quads
+m_alex,func_801B1BE4,SummonGroundPictureDraw,draws the stage's ground through a matrix into the texture memory
+m_alex,func_801B1E24,MeshMorphPrepare,works out how far each point of a mesh is from another shape
+m_alex,func_801B1EB4,MeshMorphApply,puts the points of a mesh between where they were and another shape
+m_alex,func_801B1F7C,GroundMeshDraw,"draws the broken ground, darker the deeper it lies"
+m_alex,func_801B2AE4,ParticlesClear,empties the list of particles
+m_alex,func_801B2B08,ParticleStart,starts a particle with the routine that runs it
+m_alex,func_801B2B80,ParticlesTask,"runs all particles, once in each frame"
+m_alex,func_801B2D94,GroundBreakShakeTask,shakes the camera while the ground breaks open
+m_alex,func_801B2F38,GroundPictureMake,makes the picture of the ground where the summon stands
+m_alex,func_801B2FC8,GroundBreakTask,breaks the ground open and keeps it open for a while
+m_alex,func_801B3430,PuffDraw,draws one puff
+m_alex,func_801B3498,PuffCirclingRun,runs a puff that rises and circles
+m_alex,func_801B359C,PuffsCirclingTask,sends out circling puffs for 140 frames
+m_alex,func_801B3924,FallingPieceTask,draws and moves one piece that falls from the summon
+m_alex,func_801B3BAC,FallingPiecesTask,lets pieces fall from the summon for 50 frames
+m_alex,func_801B3E14,PuffSinkingRun,runs a puff that sinks
+m_alex,func_801B3EA0,PuffsSinkingTask,sends out sinking puffs for 45 frames
+m_alex,func_801B402C,LandingShakeTask,shakes the camera up and down for ten frames
+m_alex,func_801B4118,PuffFlyingTask,runs a puff that flies apart from the others
+m_alex,func_801B4200,PuffJetRun,runs one puff of a jet
+m_alex,func_801B4348,PuffJetsTask,sends out the three jets for five frames
+m_alex,func_801B4614,LightRayColour,gives the colour of a ray for its age
+m_alex,func_801B46E0,LightRaySliceTask,draws one slice of a ray
+m_alex,func_801B4970,LightRayLineTask,draws one piece of the glowing line a ray leaves on the ground
+m_alex,func_801B4CD4,LightRaySweepTask,sweeps one ray over the ground for 15 frames
+m_alex,func_801B5084,BlastFlashTask,draws the flash of the blast
+m_alex,func_801B51EC,BlastSpokeTask,draws one spoke of light
+m_alex,func_801B53B0,BlastSpokesTask,starts the spokes of light
+m_alex,func_801B5584,BlastDomeTask,draws the dome of the blast
+m_alex,func_801B5770,BlastSpriteTask,"shows the last animated sprite, over twelve frames"
+m_alex,func_801B5850,BlastPieceTask,draws and moves one piece the blast throws up
+m_alex,func_801B5A90,GroundCracksTask,draws the hundred cracks in the ground for 41 frames
+m_alex,func_801B5C14,AlexanderRiseTask,lets the summon rise out of the ground
+m_alex,func_801B5E98,AlexanderTimetableTask,starts every part of the summon at its frame
+m_alex,func_801B6AB0,StartAlexanderSummon,starts the summon Alexander
+m_alex,D_801C6DEC,ground_mesh,the mesh of the broken ground
+m_alex,D_801DEA3C,puff_animation,the animated sprite of the puffs
+m_alex,D_801DED44,alexander_data,the summon's data the battle gets back
+m_alex,D_801EDB30,summon_space,"where the summon stands and which way it faces, as a matrix"
+m_alex,D_801EDB50,summon_turn,the turn summon_space is made of
+m_alex,D_801EDB58,ground_picture_request,what to draw for the picture of the ground
+m_alex,D_801EDB68,ground_picture_clear,the rectangle that clears the picture
+m_alex,D_801EDB78,ground_picture_cover,the quad that goes over the picture
+m_alex,D_801EDBA0,alexander_camera_script_a,one of the two camera scripts
+m_alex,D_801EDCC0,alexander_camera_script_b,the other camera script
+m_alex,D_801EDE0C,ground_picture_view,the view straight down on the ground
+m_alex,D_801EDE2C,ground_picture_place,the place under that view
+m_alex,D_801EDE4C,ground_picture_area,where the picture lies in the texture memory
+m_alex,D_801EDE54,ground_mesh_request,how the broken ground is drawn
+m_alex,D_801EDE64,ground_mesh_matrix,where the broken ground lies in the summon's space
+m_alex,D_801EDE84,ground_shapes,the ten shapes the ground goes through
+m_alex,D_801EDEAC,ground_side,which of the two sets of lists and quads is in use
+m_alex,D_801EDED0,ground_quads,"the four flat quads over the ground, twice"
+m_alex,D_801EDF90,ground_work,"working memory of the ground, in the fast RAM"
+m_alex,D_801EDF94,puff_request,how a puff is drawn
+m_alex,D_801EDFA4,falling_piece_request,how a falling piece is drawn
+m_alex,D_801EDFB4,falling_piece_models,the three models of the falling pieces
+m_alex,D_801EDFC0,falling_piece_work,"working memory of the falling pieces, in the fast RAM"
+m_alex,D_801EDFC8,puff_jet_request,how a puff of a jet is drawn
+m_alex,D_801EDFD4,puff_jet_origin,the point the jets come from
+m_alex,D_801EDFDC,puff_jet_work,"working memory of the jets, in the fast RAM"
+m_alex,D_801EDFE0,light_ray_sources,the points the two rays come from
+m_alex,D_801EDFF0,light_ray_work,"working memory of a ray, in the fast RAM"
+m_alex,D_801EDFF4,light_line_work,"working memory of the glowing line, in the fast RAM"
+m_alex,D_801EDFF8,light_sweep_work,"working memory of the sweep, in the fast RAM"
+m_alex,D_801EDFFC,blast_flash_request,how the flash is drawn
+m_alex,D_801EE0A0,blast_spoke_request,how a spoke is drawn
+m_alex,D_801EE0B0,blast_spoke_work,"working memory of the spokes, in the fast RAM"
+m_alex,D_801EE0B4,blast_dome_request,how the dome is drawn
+m_alex,D_801EE0C4,blast_dome_matrix,size and place of the dome
+m_alex,D_801EE0E4,blast_dome_work,"the dome's matrix in the view, in the fast RAM"
+m_alex,D_801EE0E8,blast_sprite_frames,the last sprite's twelve pictures
+m_alex,D_801EE118,blast_sprite_request,how the last sprite is drawn
+m_alex,D_801EE124,blast_sprite_matrix,size and place of the last sprite
+m_alex,D_801EE144,blast_piece_request,how a thrown piece is drawn
+m_alex,D_801EE154,blast_piece_models,the three models of the thrown pieces
+m_alex,D_801EE160,blast_piece_work,"working memory of the thrown pieces, in the fast RAM"
+m_alex,D_801EE164,ground_crack_work,"working memory of the cracks' drawing, in the fast RAM"
+m_alex,D_801EE168,landing_puff_places,the two places the puffs fly apart from
+m_alex,D_801EE178,ground_crack_middle,"the middle of the crack that is being made, in the fast RAM"
+m_alex,D_801EE17C,script_eye,the camera's eye as the script moves it
+m_alex,D_801EE1A4,script_aim,the point looked at as the script moves it
+m_alex,D_801EE1CC,script_point,the one of the two that is being worked on
+m_alex,D_801EE1D0,script_other_point,the other one
+m_alex,D_801EE1D4,ground_picture_restore,the command that brings the normal drawing settings back
+m_alex,D_801EE214,ground_picture_clip,the command that sets the drawing area
+m_alex,D_801EE220,ground_picture_offset,the command that sets the drawing offset
+m_alex,D_801EE22C,ground_picture_corner,"the area's corner, for that command"
+m_alex,D_801EE230,ground_shake_height,this frame's shake up or down
+m_alex,D_801EE234,ground_shake_depth,this frame's shake along z
+m_alex,D_801EE238,ground_shape_ways,how far each point is from the shape it goes to
+m_alex,D_801EFDF0,ground_depths,the ground's own two order lists
+m_alex,D_801F05F0,puff_jet_angles,the angle of each jet
+m_alex,D_801F05F8,puff_jet_frames,frames until a jet takes a new angle and speed
+m_alex,D_801F0600,puff_jet_speeds,the speed of each jet
+m_alex,D_801F0608,light_ray_packet,the drawing command of a ray's slice
+m_alex,D_801F060C,light_line_packet,the drawing command of the glowing line
+m_alex,D_801F0610,summon_view,the summon's space as the camera sees it
+m_alex,D_801F0630,summon_targets,the targets as bits
+m_alex,D_801F0632,camera_script_variables,variables a camera script can name by a number below zero
+m_alex,D_801F0648,effect_particles,the records of the 200 particles
+m_alex,D_801F1908,particle_routines,"the routine that runs each particle, 0 for a free place"
+m_alex,D_801F1C28,ground_cracks,the corners of the hundred cracks
+m_almighty,func_801B0020,SparkTask,draws one spark and moves it on
+m_almighty,func_801B01C0,SparkSourceTask,"sends out sparks from one target, then hits it"
+m_almighty,func_801B03E4,SparkTargetStart,starts the effect at one target
+m_almighty,func_801B0488,SparkPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_almighty,func_801B04E8,SparkEffectStart,starts the whole effect
+m_almighty,D_801B0574,spark_picture,the part of the texture a spark is drawn with
+m_almighty,D_801B0584,spark_picture_columns,the texture's column for each frame of a spark
+m_almighty,D_801B0598,spark_first_turn,the turn the next spark starts with
+m_almighty,D_801B05A8,sparks_per_frame,how many sparks a target sends out in each frame
+m_almighty,D_801B05AC,spark_packet_buffers,the effect's two buffers for drawing commands
+m_almighty,D_801D05AC,spark_packet_pointer,where the next drawing command of the sparks goes
+battle,func_800BBA84,PlayBattleSoundAtActor,plays a sound from where an actor stands
+battle,func_800BBEAC,StartEffectTask,takes a free effect task for a routine and gives its number
+battle,func_800D29D4,DrawEffectModel,draws a model of an effect
+battle,func_800D3994,GetActorBonePosition,gives the place of an actor's body part
+battle,func_800D4368,PlaceScaledBillboard,turns something of a given size at a place to the camera
+battle,func_800D4D90,DrawEffectSpriteFrame,draws one frame of an animated sprite
+battle,func_800D4FA8,NewEffectMessage,takes the next place among the messages effects send to the battle
+battle,func_800D5138,FadeScreenToWhite,takes the screen to full white over some frames
+battle,func_800D51D4,FadeScreenFromWhite,brings the screen back from white over some frames
+battle,func_800D52A0,FadeStageBrightness,fades the stage to a level over some frames
+battle,func_800D5444,ForEachTarget,starts a routine for each target with a pause between them
+battle,func_800D54BC,CountTargets,counts the targets
+battle,func_800D54EC,GetTargetsCenter,gives the middle of the targets
+battle,func_800D55F4,PlayEffectSound,plays the sounds of an effect
+battle,func_800D56A8,GetSoundPan,gives the side a sound from a place comes from
+battle,func_800D5774,ShowTargetHit,tells the battle that an effect has hit a target
+battle,func_800D6260,DrawEffectSprite,draws a part of a texture at a place
+battle,D_800F5B70,stage_colour_red,red part of the colour the stage fades to
+battle,D_800F5B71,stage_colour_green,green part of the colour the stage fades to
+battle,D_800F5B72,stage_colour_blue,blue part of the colour the stage fades to
+battle,D_800F5B74,stage_fade_level,how far the stage is faded
+battle,D_800F8368,battle_frame_side,which of the two pictures is being made
+battle,D_800F836C,barrier_targets,the targets whose barrier stops the running action
+battle,D_800F8380,stage_hide_flags,which parts of the stage are not drawn
+battle,D_800FA63C,battle_camera_matrix,the matrix of the battle's camera
+battle,D_800FAFF4,battle_frames,what each of the two pictures is drawn with
+battle,D_801031E8,camera_target,the point the camera looks at
+battle,D_8015169C,current_effect_task,number of the effect task that is running
+battle,D_801517C0,battle_frame,what the picture that is being made is drawn with
+battle,D_80158D00,camera_eye,the place of the camera
+battle,D_80162080,effect_task_count,how many effect tasks are running
+battle,D_8016209C,stage_ground_model,the model of the stage's ground
+battle,D_80162978,effect_tasks,the running effect tasks
+battle,D_80163C74,battle_packet_pointer,where the next drawing command goes
+main,D_80062D98,battle_paused,set while the battle is paused

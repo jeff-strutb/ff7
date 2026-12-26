@@ -1,0 +1,119 @@
+segment,token,name,meaning
+battle,D_800EEA80,gunFlashDistances,distance of the muzzle flash along the weapon for each weapon model of a member who shoots
+battle,D_800EEAA0,takeHitScript,fixed script 0x2E: shows the damage without a movement; a killed enemy vanishes
+battle,D_800EEAB0,dieAtOnceScript,fixed script 0x2F: the unit vanishes at once
+battle,D_800EEAB8,turnHomeScript,fixed script 0x30: the unit turns back to its own direction and shows the hits; a killed enemy vanishes
+battle,D_800EEAC8,emptyScriptA,fixed script 0x3A: goes back to the idle movement at once
+battle,D_800EEACC,emptyScriptB,fixed script 0x3B: goes back to the idle movement at once
+battle,D_800EEAD0,fadeInScript,fixed script 0x39: the unit appears by fading in
+battle,D_800EEAD8,effectOnlyScript,fixed script 0x34: loads and starts the effect of the action without a movement
+battle,D_800EEAE0,stepToBackRowScript,fixed script 0x31: the unit steps back by a row
+battle,D_800EEAEC,stepToFrontRowScript,fixed script 0x32: the unit steps forward by a row
+battle,D_800EEAF8,approachWithAuraScriptA,fixed script 0x38: the unit steps to the target with light 0 around it and comes back
+battle,D_800EEB04,approachWithAuraScriptB,fixed script 0x37: the same with light 2
+battle,D_800EEB10,approachWithAuraScriptC,fixed script 0x36: the same with light 3
+battle,D_800EEB1C,standWithAuraScript,fixed script 0x35: the unit stays in place with light 1 around it for 25 pictures
+battle,D_800F3122,clearedMenuValueH,"set to 0 by a routine that nothing is known to call, and never read; purpose not known"
+battle,D_800F384A,worry_answer_text,the first answer to the question whether to look after the other party; its width places the hand
+battle,D_800F5B73,stageCounterSpare,set to 31 with the stage and not read; purpose not known
+battle,D_800F8E74,first_enemy_kept_palettes,the palettes of the first enemy as its model brought them; lies in keptPalettes
+battle,D_800FA668,cameraShakeZ,"offset of the camera's node along z, used to shake it"
+battle,D_800FA704,weapon_turns_z,the turn about z of each member's weapon; lies in actorWeapons
+battle,D_800FA9B8,frame_time_unread,what VSync(1) gives when a picture has been made: how long it took; never read
+battle,D_800FA9E8,third_result_target,the target in the third entry of targetResults
+battle,D_800FAFD8,idleStartSkip,"grows by 3 each time; its low four bits are the pictures a movement skips at its start, so that units do not move alike"
+battle,D_8015122E,actor_texture_scrolls,how far each actor's texture is moved; lies in actorLooks
+battle,D_801513DC,first_enemy_look_flags,the flags in what the show keeps of the first enemy; lies in actorLooks
+battle,D_80151694,activeActorsCopy,"mask of the active units, copied in every picture and not read"
+battle,D_8015186E,glide_camera_eye,"the eye of the camera's fourth view, which glides to the fixed camera; lies in camera_eye_ends"
+battle,D_801518CE,glide_camera_target,the point the camera's fourth view looks at; lies in camera_target_ends
+battle,D_801518E0,limitHandHidden,hides the hand of the limit window when it is set; nothing is known to set it
+battle,D_80151A44,actor_stands,turn and place of each actor; lies in battleModels
+battle,D_80151A58,actor_part_nodes,the node of each part of each actor; lies in battleModels
+battle,D_80153D2C,battle_creature_parts,"the nodes of the parts of the actor behind the three of the party, the creature of an effect"
+battle,D_80158D08,drawBufferResult,what the change of drawing buffers gave back; never read
+battle,D_8016207C,last_effect_task_routine,the routine of the last of the hundred effect tasks
+battle,D_801620A8,startMessage,"set to -1, for no message, when a battle is set up; never read"
+battle,D_801635D8,last_effect_task_state,the state of the last of the hundred effect tasks
+battle,D_801635E4,last_effect_task_script,a value of the last of the hundred effect tasks: the script a camera task runs
+battle,D_801635E8,last_effect_task_matrix,a value of the last of the hundred effect tasks: the matrix a camera script's places are measured in
+battle,D_801635EC,last_effect_task_variant,a value of the last of the hundred effect tasks: a number that is kept but not read
+battle,D_801635F8,clearedMenuValueB,cleared with the battle menu and never read; purpose not known
+battle,D_80163758,targetable_actors,mask of the units that can be aimed at; lies in battleSetup
+battle,D_80163766,dead_actors,mask of the units that have fallen; lies in battleSetup
+battle,D_80163B46,stageShakeCounter2,"second counter of the stage's shaking, set to 16 with the stage; not read"
+battle,func_800A4B9C,BattleModelsNothing,does nothing
+battle,func_800B7F6C,WaitWhileBattlePaused,waits until the battle is no longer paused and keeps the disc reading meanwhile
+battle,func_800D1530,ClearCodeCache,"1024 steps that do nothing: they fill the processor's cache, so that no code of the last effect is left in it"
+battle,func_800D7340,StartShortScreenFade,starts the task that turns the screen white for two pictures; nothing is known to call it
+battle,func_800D8304,ScatteredTriangleIsOffScreen,"as TriangleIsOffScreen, for the models drawn in scattered pieces"
+battle,func_800D83A4,ScatteredQuadIsOffScreen,"as QuadIsOffScreen, for the models drawn in scattered pieces"
+battle,func_800D8A04,ViewMatrixNothing,does nothing
+battle,func_800D8A24,ViewMatrixNothingToo,does nothing
+battle,func_800D93DC,BattleMenuFrameNothing,does nothing
+battle,func_800E5960,GetArenaReelRow,gives the row of an arena reel from a remainder that may be below 0: its size without the sign
+battle,func_801B0000,StartLoadedProgram,"the first routine of the program that was loaded beside the battle: the battle's end, Demi 3 or Comet 2 on all targets"
+battle,func_801B000C,StartBolt3AllEffect,"starts the effect of Bolt 3 on several targets, in its own program"
+battle,func_801B0040,DeadSephirothEntry,"starts the scene of Sephiroth's end, in its own program"
+battle,func_801B0050,SetupBattle,"sets up a battle, in the program that is loaded for it"
+battle,func_801B0054,StartLoadedEffect,the start of most effects that are loaded beside the battle
+battle,func_801B0084,StartSecondLoadedEffect,"the start of Life 2, of Roulette and of Fire 3 on several targets, each in its own program"
+battle,func_801B00B0,StartBeatRush,"starts Beat Rush, in the program of the limit breaks of Tifa"
+battle,func_801B00B4,StartAngelWhisperEffect,"starts Angel Whisper, in its own program"
+battle,func_801B00D0,StartSomersault,"starts Somersault, in the program of the limit breaks of Tifa"
+battle,func_801B00E8,StartEnemyReviveEffect,"starts the reviving that an enemy uses, in its own program"
+battle,func_801B00F0,StartWaterkick,"starts Waterkick, in the program of the limit breaks of Tifa"
+battle,func_801B0110,StartMeteodrive,"starts Meteodrive, in the program of the limit breaks of Tifa"
+battle,func_801B0130,StartDolphinBlow,"starts Dolphin Blow, in the program of the limit breaks of Tifa"
+battle,func_801B0150,StartMeteorStrike,"starts Meteor Strike, in the program of the limit breaks of Tifa"
+battle,func_801B0170,StartFinalHeaven,"starts Final Heaven, in the program of the limit breaks of Tifa"
+battle,func_801B037C,StartCoinThrowEffect,"starts the effect of the command Coin, in its own program"
+battle,func_801B0490,SetupNextBattle,"sets up the next battle of a row, in the program that is loaded for it"
+battle,func_801B0498,ConfusionStart,"starts the spell Confusion, in its own program"
+battle,func_801B04C0,ChocobuckleStart,"starts the enemy skill Chocobuckle, in its own program"
+battle,TrailTask.unk00,state,0 for a trail with a rounded piece between two edges; -1 ends the task
+battle,ModelHeader.unk00E,jumpHeight,how high the unit jumps when its script gives no height
+battle,ModelHeader.unk024,textures,"textures that a script can let run: offsets, addresses once the file is taken in"
+battle,ModelHeader.unk064,cameraLift,how far above the unit the camera looks
+battle,ActorLook.unk28,jumpHeight,how high the unit jumps when its script gives no height
+battle,ActorLook.unk30,cameraLift,how far above the unit the camera looks
+battle,ActorLook.unk0A,cameraScaleSpare,fourth of the numbers that say how far the camera stays away; set to 0 for an effect's creature; no use known
+battle,Member.unk023,flags,"4 strikes enemies that stand far off, 8 has most HP and most MP changed over"
+battle,ActionWork.unk21C,clearedResult,set to 0 for each target and never read; purpose not known
+battle,BattleActor.unk56,defaultReaction,"the reaction to a hit when nothing else is chosen: 8 for the party, 2 for enemies"
+battle,ActorTimers.unk0C,standIn,the unit that is hit in its place; 255 for none
+battle,EffectMessage.unk0C,loadAddress,where a file goes that the effect asks for
+battle,BattleWork.unk2200,clearedPerAction,set to 0 at the start of each action; purpose not known
+batini,D_801B002C,arenaHandicapEvents,"the number sent with each status that a handicap of the arena brings, whose effect is shown"
+batini,BattleActor.unk4C,enemyMark,set to 1 for each enemy; nothing is known to read it
+batini,BattleActor.unk56,defaultReaction,"the reaction to a hit when nothing else is chosen: 8 for the party, 2 for enemies"
+batini,Limits.unk07,clearedPart,set to 0 with the limits of the menu; purpose not known
+batini,Member.unk022,clearedPart,set to 0 when a battle is set up; purpose not known
+batres,func_801B17CC,UpdateLearnedLimits,gives a character the limits that its kills and its uses of limits have earned
+field,D_800E0204,model_file_place,"where the file of a model goes, behind the models that are there already"
+field,D_800E4D44,movieInUse,1 from the loading of a movie until its end; the menu and the reading ahead of fields wait for it
+field,D_801142C8,movieJustEnded,"1 when a movie has ended, so that the display keeps its colours for one more picture"
+field,ModelSet.unk01,clearedByte,set to 0 with the set of models; purpose not known
+field,ModelSet.unk02,clearedShort,set to 0 with the set of models; purpose not known
+field,ModelSet.unk08,clearedWord,set to 0 with the set of models; purpose not known
+field,StateSource.unk08,frameNumber,the number of the movie's picture
+field,WatchLine.unk0D,entity,the entity whose script made the line
+field,FieldState.unk35,clearedPart,set to 0 when a field begins; purpose not known
+field,FieldState.unk39,movieCameraOff,1 when the camera of a movie is not used
+field,FieldState.unk40,clearedValue,set to 0 when a field begins; purpose not known
+field,FieldState.unk88,movieFrame,the number of the picture the movie is at
+ending,D_800A63D0,star_shift_depth,a number that two buttons at the shoulder change; nothing reads it
+ending,D_800A63D4,star_shift_across,a number that left and right change; nothing reads it
+ending,D_800A63D8,star_shift_down,a number that up and down change; nothing reads it
+world,D_800C74A4,world_first_section_files,sector and size of the file for the start on each map; each of its places holds four sections
+world,D_800C80C0,model_effect_state,what each drawing effect of a model keeps; the map uses it for the cut at the ground
+world,D_800E55EC,world_cleared_value,"set to 0 by a routine that nothing is known to call, and never read; purpose not known"
+world,D_80109D68,worldStepOutDistance,how far the player is moved when he leaves a vehicle
+world,D_80115A54,clearedModelValue,"only cleared, never read; purpose not known"
+world,D_80115A6C,cut_point_room,the memory for the points of a part that is cut at the ground
+world,func_800A0D1C,ClearUnreadWorldValue,clears a value that nothing reads; nothing is known to call it
+world,func_800A7E9C,DrawWorldPositionText,does nothing here; called when the text with the player's place is to be shown
+world,Unit.unk4E,unreadValue,"written by a routine that nothing is known to call, and never read"
+world,Unit.unk5E,drawKind,"the drawing effect its model was last drawn with: 12 cut off at the ground, -1 none"
+world,SaveData.unkD29,yuffieFlags,bit 0 lets Yuffie appear
+world,SaveData.unkF2A,laterStoryFlags,bit 4 tells apart two stages of the story from 1580 on

@@ -1,0 +1,197 @@
+segment,token,name,meaning
+m_hado,func_801B13F4,RunWaveShot,runs the wave shot on one target frame by frame
+m_hadoho,func_801B04C8,RunWaveCannonScreenGlow,lights up the screen for the wave cannon
+m_hadoho,func_801B0B44,DrawWaveCannonTrailRing,draws one ring of the trail behind the ball
+m_hadoho,func_801B0CC8,DrawWaveCannonExplosion,draws one explosion of the wave cannon
+m_hadoho,func_801B0DB4,DrawWaveCannonChargeLight,draws one light that gathers at the muzzle
+m_hadoho,func_801B10A8,DrawWaveCannonBall,moves and draws the ball of the wave cannon
+m_hadoho,func_801B1598,RunWaveCannon,runs the wave cannon frame by frame
+m_hadoho,D_801D2848,cannon_ball_model_1,the first of the three models of the ball
+m_hadoho,D_801D37EC,cannon_ball_model_2,the second model of the ball
+m_hadoho,D_801D4790,cannon_ball_model_3,the third model of the ball
+m_hadoho,D_801D53A8,cannon_explosion_animation,the sprite of an explosion
+m_hadoho,D_801D5530,cannon_screen_glow,how bright the screen glows
+m_hadoho,D_801D5594,cannon_trail_ring_turn,the turn of a ring of the trail
+m_hadoho,D_801D559C,cannon_trail_ring_request,how a ring of the trail is drawn
+m_hadoho,D_801D55AC,cannon_explosion_request,how an explosion is drawn
+m_hadoho,D_801D55B8,cannon_charge_light_request,how a light at the muzzle is drawn
+m_hadoho,D_801D55E0,cannon_ball_brightness,how bright the ball is
+m_hadoho,D_801D55E4,cannon_ball_scale,the size of the ball
+m_hadoho,D_801D55F4,cannon_ball_request,how the models of the ball are drawn
+m_hadoho,D_801D5604,cannon_ball_light_request,how the light round the ball is drawn
+m_hadoho,D_801D5610,cannon_ball_turn,the turn of the ball's models
+m_hadoho,D_801D5618,cannon_fragment_angle,the random angle a piece flies off at
+m_hadoho,D_801D561C,cannon_aim_matrix,the turn from the muzzle to the target
+m_hadoho,D_801D563C,cannon_targets,the mask of the targets
+m_hadoho,D_801ED648,cannon_packet_pointer,where the next drawing command of the wave cannon goes
+m_hakai,func_801B008C,DrawDestructionCrackleSpark,draws one spark of the crackle
+m_hakai,func_801B0180,RunDestructionCrackle,runs the crackle round one target
+m_hakai,func_801B03F4,StartDestructionCrackleOnTarget,starts the crackle for one target
+m_hakai,func_801B0448,StartDestructionCrackle,loads the textures and starts the crackle for every target
+m_hakai,D_801B04C4,crackle_textures,the textures of the crackle
+m_hakai,D_801B6754,crackle_spark_request,how a spark is drawn
+m_hakai,D_801B6760,crackle_spark_animations,the sprites a spark is taken from
+m_hakai,D_801CE768,crackle_packet_pointer,where the next drawing command of the crackle goes
+m_hakou,func_801B0060,DrawBladeBeamWave,draws the wave a beam leaves on the ground on both sides
+m_hakou,func_801B0378,DrawBladeBeamShred,draws a shred of light behind the first beam
+m_hakou,func_801B0488,DrawBladeBeam,moves and draws a beam and starts what it leaves behind
+m_hakou,func_801B0820,DrawBladeBeamSpark,moves and draws one short line of the burst
+m_hakou,func_801B0A70,DrawBladeBeamSparks,draws the 100 short lines of the burst
+m_hakou,func_801B0B74,DrawBladeBeamFlash,draws one flash that spreads from a target
+m_hakou,func_801B0C70,StartBladeBeamFlashes,starts three flashes at a target
+m_hakou,func_801B0D30,DrawBladeBeamPuff,moves and draws one puff of the burst
+m_hakou,func_801B0E4C,DrawBladeBeamPuffs,draws the 50 puffs of the burst
+m_hakou,func_801B0F54,DrawBladeBeamRingSprite,draws one sprite of a ring; nothing is known to use it
+m_hakou,func_801B1090,StartBladeBeamRing,starts sprites in a ring round a place; nothing is known to use it
+m_hakou,func_801B11D0,RunBladeBeam,runs the first beam and its burst
+m_hakou,func_801B17D8,RunBladeBeamSplit,runs one smaller beam
+m_hakou,func_801B19CC,WaitForBladeBeam,waits 30 frames and sends the first beam off
+m_hakou,func_801B1AAC,StartBladeBeamSplitOnTarget,starts a smaller beam to one target
+m_hakou,func_801B1B04,BladeBeamPacketTask,gives the effect a fresh buffer for drawing commands each frame
+m_hakou,func_801B1B78,StartBladeBeam,starts the first beam
+m_hakou,func_801B1C64,StartBladeBeamSplit,starts the smaller beams to the other targets
+m_hakou,D_801B1D24,blade_beam_textures,the textures of Blade Beam
+m_hakou,D_801B4D68,blade_beam_wave_animation,"the sprite of the waves on the ground, used for the ring too"
+m_hakou,D_801B4EB4,blade_beam_first_target,the actor the first beam hits
+m_hakou,D_801B4EB8,blade_beam_packet_task,the task that changes the packet buffer
+m_hakou,D_801B4EBC,blade_beam_over,1 when the effect may end
+m_hakou,D_801B5E24,blade_beam_wave_request,how a wave on the ground is drawn
+m_hakou,D_801B5E30,blade_beam_shred_request,how a shred of light is drawn
+m_hakou,D_801B5E3C,blade_beam_shred_turn,the turn of a shred against the beam
+m_hakou,D_801B5E44,blade_beam_request,how the model of a beam is drawn
+m_hakou,D_801B5E54,blade_beam_flash_request,how a flash is drawn
+m_hakou,D_801B5E60,blade_beam_puff_request,how a puff is drawn
+m_hakou,D_801B5E6C,blade_beam_ring_request,how a sprite of the ring is drawn
+m_hakou,D_801B5E78,blade_beam_ring_scale,the size of a sprite of the ring
+m_hakou,D_801B5E88,blade_beam_ring_matrix,points at the matrix a sprite of the ring is drawn with
+m_hakou,D_801B5E8C,blade_beam_hit_place,the middle of the first target
+m_hakou,D_801B5E94,blade_beam_split_hit_place,the middle of a smaller beam's target
+m_hakou,D_801B5E9C,blade_beam_matrices,the turn of each beam
+m_hakou,D_801B5F9C,blade_beam_next_matrix,the next matrix that is free
+m_hakou,D_801B5FA0,blade_beam_split_targets,the mask of the smaller beams' targets
+m_hakou,D_801B5FA4,blade_beam_is_first,"1 for the first beam, 0 for the smaller ones"
+m_hakou,D_801B5FA8,blade_beam_pieces,the puffs or short lines of the burst
+m_hakou,D_801B6778,blade_beam_packet_buffers,the effect's two buffers for drawing commands
+m_hakou,D_801D6778,blade_beam_packet_pointer,where the next drawing command of Blade Beam goes
+m_hakou,D_801D677C,blade_beam_split_start,where the smaller beams start
+m_hakugek1,func_801B04C8,DrawTwinMortarMuzzle,draws the fire at a muzzle
+m_hakugek1,func_801B062C,DrawTwinMortarFragment,moves and draws one fragment of a shell
+m_hakugek1,func_801B0878,DrawTwinMortarRing,draws one ring of the burst
+m_hakugek1,func_801B09F0,DrawTwinMortarBlast,draws the blast of a shell on the ground
+m_hakugek1,func_801B0D84,RunTwinMortar,runs the twin mortar on one target
+m_hakugek1,func_801B11B4,StartTwinMortarOnTarget,starts the twin mortar for one target
+m_hakugek1,D_801D139C,twin_mortar_cloud_model,the cloud of the blast
+m_hakugek1,D_801D1708,twin_mortar_cover_model,the cover over the cloud
+m_hakugek1,D_801D1B14,twin_mortar_ring_model,the ring of the blast that grows faster
+m_hakugek1,D_801D20E4,twin_mortar_flash_model,the flash of the impact
+m_hakugek1,D_801D296C,twin_mortar_muzzle_frames,the count of frames of the fire's sprite
+m_hakugek1,D_801D2A30,twin_mortar_muzzle_request,how the fire is drawn
+m_hakugek1,D_801D2A3C,twin_mortar_fragment_request,how a fragment is drawn
+m_hakugek1,D_801D2A48,twin_mortar_fragment_animations,the sprites of the fragments
+m_hakugek1,D_801D2A54,twin_mortar_ring_request,how a ring is drawn
+m_hakugek1,D_801D2A64,twin_mortar_blast_request,how the models of the blast are drawn
+m_hakugek1,D_801D2A74,twin_mortar_ring_widths,the first width of each of the five rings
+m_hakugek1,D_801EAA80,twin_mortar_packet_pointer,where the next drawing command of the twin mortar goes
+m_hakugek2,func_801B0878,DrawSingleMortarRing,draws one ring of the burst
+m_hakugek2,func_801B09E0,DrawSingleMortarBlast,draws the blast of the shell on the ground
+m_hakugek2,func_801B0D64,RunSingleMortar,runs the single mortar on one target
+m_hakugek2,D_801D1288,single_mortar_cloud_model,the cloud of the blast
+m_hakugek2,D_801D15F4,single_mortar_cover_model,the cover over the cloud
+m_hakugek2,D_801D1A00,single_mortar_ring_model,the ring of the blast that grows faster
+m_hakugek2,D_801D1FD0,single_mortar_flash_model,the flash of the impact
+m_hakugek2,D_801D2940,single_mortar_ring_request,how a ring is drawn
+m_hakugek2,D_801D2950,single_mortar_blast_request,how the models of the blast are drawn
+m_hakugek2,D_801D2960,single_mortar_ring_widths,the first width of each of the five rings
+m_hakugek2,D_801EA96C,single_mortar_packet_pointer,where the next drawing command of the single mortar goes
+m_hanmmer,func_801B0074,DrawMagicHammer,draws the hammer and swings it down
+m_hanmmer,func_801B02B8,DrawMagicHammerDust,moves and draws one cloud of dust
+m_hanmmer,func_801B0398,StartMagicHammerDust,throws up dust when the hammer hits
+m_hanmmer,func_801B05E0,StartMagicHammerOnTarget,starts hammer and dust for one target
+m_hanmmer,func_801B0810,BeginMagicHammer,starts a hammer for every target
+m_hanmmer,D_801B087C,magic_hammer_model,the hammer
+m_hanmmer,D_801B1BE0,magic_hammer_dust_request,how a cloud of dust is drawn
+m_hanmmer,D_801C9BF0,magic_hammer_packet_pointer,where the next drawing command of Magic Hammer goes
+m_hanmmer,D_801C9BF4,magic_hammer_packet_task,the task that changes the packet buffer
+m_hari1000,func_801B04D8,DrawNeedleSpraySplash,draws a splash where the needles hit
+m_hari1000,func_801B0594,SetNeedlePieceMatrix,sets the matrix of a sprite that faces the camera and is turned
+m_hari1000,func_801B069C,DrawNeedlePiece,moves and draws one tumbling piece; nothing is known to start it
+m_hari1000,func_801B07A0,DrawNeedleSprayNeedle,moves and draws one needle
+m_hari1000,func_801B0A38,RunNeedleSpray,runs the spray on one target
+m_hari1000,func_801B0FC4,StartNeedleSpray,loads the textures and starts the spray for every target
+m_hari1000,D_801B0020,needle_request_start,what the request for a needle starts as
+m_hari1000,D_801B119C,needle_textures_2,the second textures that are loaded
+m_hari1000,D_801B21DC,needle_textures_1,the first textures that are loaded
+m_hari1000,D_801B321C,needle_textures_3,the third textures that are loaded
+m_hari1000,D_801B425C,needle_piece_animation,the sprite of a tumbling piece
+m_hari1000,D_801B4448,needle_splash_frames,the count of frames of the splash's sprite
+m_hari1000,D_801B450C,needle_splash_request,how a splash is drawn
+m_hari1000,D_801B4518,needle_piece_turn,the turn of a tumbling piece
+m_hari1000,D_801B4520,needle_piece_request,how a tumbling piece is drawn
+m_hari1000,D_801B4530,needle_scale,the size of a needle
+m_hari1000,D_801CC540,needle_packet_pointer,where the next drawing command of the spray goes
+m_harrier,func_801B008C,DrawHarrierShotFlame,draws the flame at the muzzle
+m_harrier,func_801B01D8,DrawHarrierShotHit,draws a hit or an explosion at the target
+m_harrier,func_801B0324,DrawHarrierShotBullet,moves and draws one bullet
+m_harrier,func_801B04B4,RunHarrierShot,runs the shots on one target
+m_harrier,func_801B0C20,StartHarrierShotOnTarget,starts the shots for one target and aims the gun
+m_harrier,func_801B0D58,StartHarrierShot,loads the textures and starts the shots for every target
+m_harrier,D_801B0DD4,harrier_bullet_model_1,the first model of a bullet
+m_harrier,D_801B0EB8,harrier_bullet_model_2,the second model of a bullet
+m_harrier,D_801B0F9C,harrier_textures,the textures of the shots
+m_harrier,D_801C9334,harrier_flame_animation,the sprite of the flame
+m_harrier,D_801C939C,harrier_flame_request,how the flame is drawn
+m_harrier,D_801C93A8,harrier_flame_turn,the turn of the flame against the line of fire
+m_harrier,D_801C93B0,harrier_flame_scale,the size of the flame
+m_harrier,D_801C93C0,harrier_hit_request,how a hit is drawn
+m_harrier,D_801C93CC,harrier_hit_animations,the sprite of each kind of hit
+m_harrier,D_801C93D8,harrier_hit_sizes,the size of each kind of hit
+m_harrier,D_801C93E0,harrier_bullet_scale,the size of a bullet
+m_harrier,D_801C93F0,harrier_bullet_request,how a bullet is drawn
+m_harrier,D_801C9400,harrier_bullet_turn,the turn of a bullet against the line of fire
+m_harrier,D_801C9408,harrier_explosion_angle,the random angle an explosion flies off at
+m_harrier,D_801E140C,harrier_packet_pointer,where the next drawing command of the shots goes
+m_harrier,D_801E1410,harrier_aim_matrix,the turn from the gun to the target
+m_hatena,func_801B0074,DrawQuestionMarksTexturedTriangles,draws the triangles with a texture of the model
+m_hatena,func_801B02AC,DrawQuestionMarksTexturedQuads,draws the quads with a texture of the model
+m_hatena,func_801B0544,DrawQuestionMarksShadedTriangles,draws the triangles with a colour at each corner
+m_hatena,func_801B0764,DrawQuestionMarksShadedQuads,draws the quads with a colour at each corner
+m_hatena,func_801B09E4,DrawQuestionMarksModel,draws all faces of the model
+m_hatena,func_801B0A90,DropQuestionMarks,drops the model on the target and draws it
+m_hatena,func_801B0C50,DrawQuestionMarksDust,moves and draws one cloud of dust
+m_hatena,func_801B0D2C,StartQuestionMarksDust,throws up dust when the model lands
+m_hatena,func_801B0F60,SetUpQuestionMarks,sets up the model and the dust
+m_hatena,func_801B105C,BeginQuestionMarks,starts the tasks of the skill
+m_hatena,D_801B1128,question_marks_textures,the textures of the skill
+m_hatena,D_801BA544,question_marks_model,the model that falls
+m_hatena,D_801BB1F8,question_marks_dust_request,how a cloud of dust is drawn
+m_hatena,D_801D3204,question_marks_packet_pointer,where the next drawing command of the skill goes
+m_hatena,D_801D3208,question_marks_packet_task,the task that changes the packet buffer
+m_hatena,D_801D320C,question_marks_target,the target
+m_heart1,func_801B137C,PlayHeartSparkles,starts the sparkling of the target and its sound
+m_heart1,D_801CB140,heart_sparkle_targets,the mask of the targets
+m_heart2,func_801B0F9C,DrawHeartVortex,draws the vortex on the ground
+m_heart2,func_801B11C4,DrawHeartVortexLight,moves and draws a light that is drawn into the vortex
+m_heart2,func_801B1318,DrawHeartVortexColumn,draws the model that stands on the vortex
+m_heart2,func_801B17A0,RunHeartVortex,runs the vortex frame by frame
+m_heart2,func_801B1C60,OpenHeartVortex,makes the turning palettes and starts the vortex
+m_heart2,func_801B1D54,AwaitHeartVortexEnd,"waits for the card, works out the sizes and opens the vortex"
+m_heart2,D_801B20F6,vortex_colours,"the 15 colours that turn, in the loaded textures"
+m_heart2,D_801CFB28,vortex_upper_request,how the sprite of the vortex that is drawn last is drawn
+m_heart2,D_801CFB34,vortex_lower_request,how the sprite of the vortex that is drawn first is drawn
+m_heart2,D_801CFB40,vortex_matrix,the matrix that lays the vortex flat
+m_heart2,D_801CFB60,vortex_palette_area,where the turning palette lies in the texture memory
+m_heart2,D_801CFB68,vortex_light_request,how a light is drawn
+m_heart2,D_801CFB78,vortex_column_turn,the turn of the model on the vortex
+m_heart2,D_801CFB80,vortex_column_scale,the size of the model on the vortex as it is drawn
+m_heart2,D_801CFB90,vortex_column_request,how the model on the vortex is drawn
+m_heart2,D_801E7BA0,vortex_packet_pointer,where the next drawing command of the vortex goes
+m_heart2,D_801E7BA8,vortex_targets,the mask of the targets
+m_heart2,D_801E7BAC,vortex_target,the target
+m_heart2,D_801E7BB0,vortex_attacker,the attacker
+m_heart2,D_801E7BB4,vortex_size,the full size of the vortex
+m_heart2,D_801E7BB8,vortex_reach,how far away the lights start
+m_heart2,D_801E7BBC,vortex_column_size,the full width of the model on the vortex
+m_heart2,D_801E7BC0,vortex_smallest_light,the smallest size of a light
+m_heart2,D_801E7BC4,vortex_largest_light,the largest size of a light
+m_heart2,D_801E7BC8,vortex_palettes,the 15 palettes with the colours turned
+m_heart2,D_801E7DC8,vortex_middle,the middle of the targets

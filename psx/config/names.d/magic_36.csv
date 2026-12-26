@@ -1,0 +1,140 @@
+segment,token,name,meaning
+m_sdust,func_801B007C,DrawStardustRaySparkTask,draws one spark of a hit
+m_sdust,func_801B0148,StardustRayHitTask,lets sparks fly from a target that is hit
+m_sdust,func_801B0318,DrawStardustRayShootingStarTask,draws the star that shoots across the sky
+m_sdust,func_801B04C4,DrawStardustRaySkyStar,draws one star of the sky
+m_sdust,func_801B05BC,StardustRaySkyTask,shows the stars of the sky
+m_sdust,func_801B0818,DrawStardustRayRingTask,draws a ring of light that spreads on the ground
+m_sdust,func_801B09AC,DrawStardustRayGlitter,draws the rays of one flake
+m_sdust,func_801B0DCC,StardustRayFlakesTask,lets the flakes fall
+m_sdust,func_801B1424,StardustRaySteadySpinningStarsTask,lets spinning stars fall at a steady speed
+m_sdust,func_801B1ADC,StardustRaySpinningStarsTask,lets the stars fall that spin
+m_sdust,func_801B2250,StardustRaySteadyPlainStarsTask,lets stars that do not spin fall at a steady speed
+m_sdust,func_801B276C,StardustRayPlainStarsTask,lets the stars fall that do not spin
+m_sdust,func_801B2D3C,DrawStardustRayShadedSky,paints the sky with bands that get brighter towards the ground
+m_sdust,func_801B2E38,DrawStardustRayPlainSky,paints the sky in one shade of grey
+m_sdust,func_801B2F04,DirectStardustRayTask,runs the attack frame by frame
+m_sdust,func_801B3418,SetUpStardustRayTask,sets the attack up
+m_sdust,D_801B72D8,stardust_ray_shooting_star_model,the model of the star that shoots across the sky
+m_sdust,D_801B7428,stardust_ray_ring_model,the model of the ring on the ground
+m_sdust,D_801B91A0,stardust_ray_shooting_star_way,the way the shooting star flies before it is turned
+m_sdust,D_801B91B0,stardust_ray_random_numbers,random numbers for the rays of the flakes
+m_sdust,D_801B95B0,stardust_ray_spark_request,how a spark is drawn
+m_sdust,D_801B95BC,stardust_ray_flake_request,how a flake is drawn
+m_sdust,D_801B95C8,stardust_ray_steady_spinning_star_request,how a star of the unused spinning shower is drawn
+m_sdust,D_801B95D4,stardust_ray_spinning_star_request,how a star that spins is drawn
+m_sdust,D_801B95E0,stardust_ray_steady_plain_star_request,how a star of the unused plain shower is drawn
+m_sdust,D_801B95EC,stardust_ray_plain_star_request,how a star that does not spin is drawn
+m_sdust,D_801E15F8,stardust_ray_packet_pointer,where the next drawing command goes
+m_sdust,D_801E1600,stardust_ray_targets,the targets as bits
+m_sdust,D_801E1604,stardust_ray_flakes,the flakes that fall
+m_sdust,D_801E26E4,stardust_ray_spinning_stars,the stars that fall and spin
+m_sdust,D_801E3224,stardust_ray_plain_stars,the stars that fall and do not spin
+m_sdust,D_801E3D64,stardust_ray_sky_stars,the stars of the sky
+m_sdust,D_801E4034,stardust_ray_random_index,which random number was taken last
+m_seald,func_801B0074,PrepareShieldTriangles,moves every triangle of the shell away from its place
+m_seald,func_801B0330,PrepareShieldPieces,gets the triangles of the shell ready
+m_seald,func_801B0388,DrawShieldTriangles,draws the triangles of the shell and moves each nearer to its place
+m_seald,func_801B0728,DrawShieldPieces,draws the shell while it closes
+m_seald,func_801B07A0,DrawShieldBurst,draws the shell that bursts off the target
+m_seald,func_801B0974,DrawShieldShell,draws the shell that closes round the target
+m_seald,func_801B0B3C,RunShield,runs the spell frame by frame
+m_seald,func_801B0D4C,SetUpShield,sets the spell up
+m_seald,func_801B0E98,StartShieldTasks,starts Shield
+m_seald,D_801B0F64,shield_textures,the textures of Shield
+m_seald,D_801C1084,shield_shell_model,the model of the shell that closes round the target
+m_seald,D_801C22A8,shield_burst_model,the model of the shell that bursts off the target
+m_seald,D_801DB3AC,shield_packet_pointer,where the next drawing command goes
+m_seald,D_801DB3B0,shield_packet_task,the task that chooses the packet buffer
+m_seald,D_801DB3B4,shield_target,the target
+m_seald,D_801DB3C0,shield_pieces,how far each triangle of the shell is from its place
+m_search,func_801B022C,DrawSearchBeam,draws one of the four beams
+m_search,func_801B05A0,RunSearchBeams,runs the attack at one target frame by frame
+m_search,func_801B07B0,StartSearchBeamOnTarget,starts the attack on one target
+m_search,func_801B08B4,StartSearchBeamEffect,starts the whole effect
+m_search,D_801B0954,search_beam_textures,the textures of the beams
+m_search,D_801B4994,search_wide_beam_model,the model of the odd beams
+m_search,D_801B4D78,search_thin_beam_model,the model of the even beams
+m_search,D_801B5418,search_beam_brightness,how bright the beams are
+m_search,D_801B541C,search_beam_request,how a beam is drawn
+m_search,D_801B5434,search_beam_way,the way from the attacker to the target
+m_search,D_801B543C,search_beam_space,the matrix that turns towards the target
+m_search,D_801CD45C,search_packet_pointer,where the next drawing command goes
+m_seed,func_801B0128,RunShotSeed,draws one seed and moves it on
+m_seed,func_801B038C,RunSeedShot,runs the shot at one target frame by frame
+m_seed,func_801B08D0,StartSeedShotEffect,starts the whole effect
+m_seed,D_801B0CC4,seed_shot_textures_first,the first set of textures
+m_seed,D_801B1D04,seed_shot_textures_second,the second set of textures
+m_seed,D_801B2D44,seed_shot_textures_third,the third set of textures
+m_seed,D_801B3E5C,seed_shot_seed_scale,the size of a seed
+m_seed,D_801B3E6C,seed_shot_seed_request_second,how the second kind of seed is drawn
+m_seed,D_801B3E7C,seed_shot_seed_request_first,how the first kind of seed is drawn
+m_seed,D_801CBE8C,seed_shot_packet_pointer,where the next drawing command goes
+m_seija,func_801B0088,DrawDoomOfTheLivingRisingLight,draws a picture that rises and goes out
+m_seija,func_801B018C,UpdateDoomOfTheLivingBurst,draws the burst of a hit
+m_seija,func_801B0280,UpdateDoomOfTheLivingDrop,draws one of the drops that fly from the target
+m_seija,func_801B038C,UpdateDoomOfTheLivingRing,draws the ring of light on the ground under a hit
+m_seija,func_801B0580,RunDoomOfTheLivingRing,starts the ring of light under a hit
+m_seija,func_801B0638,RunDoomOfTheLiving,runs the fifteen blows
+m_seija,D_801C2F08,doom_of_the_living_ring_model_second,the second model of the ring of light
+m_seija,D_801C34EC,doom_of_the_living_ring_model_first,the first model of the ring of light
+m_seija,D_801C7474,doom_of_the_living_rising_light_request,how the rising light is drawn
+m_seija,D_801C7480,doom_of_the_living_rising_light_animations,the pictures of the rising light
+m_seija,D_801C7490,doom_of_the_living_burst_request,how the burst of a hit is drawn
+m_seija,D_801C749C,doom_of_the_living_burst_animations,the three animations of the burst
+m_seija,D_801C74A8,doom_of_the_living_drop_request,how a drop is drawn
+m_seija,D_801C74B4,doom_of_the_living_ring_request,how the ring of light is drawn
+m_seija,D_801C74C4,doom_of_the_living_ring_turn,the turn of the ring of light
+m_seija,D_801C74CC,doom_of_the_living_blow_frames,the frames in which the blows start
+m_seija,D_801C74EC,doom_of_the_living_hit_frames,the frames in which the blows hit
+m_seija,D_801C750A,doom_of_the_living_blow,the number of the blow
+m_seija,D_801C750C,doom_of_the_living_hit_countdown,frames left until the blow hits
+m_seija,D_801C7510,doom_of_the_living_work_place,a place to work with
+m_seija,D_801C7518,doom_of_the_living_strike_place,where the attacker stands for the blow
+m_seija,D_801C7520,doom_of_the_living_target,the target of the blow
+m_seija,D_801C7524,doom_of_the_living_attacker,the actor who strikes
+m_seija,D_801D7528,doom_of_the_living_packet_pointer,where the next drawing command of the ring goes
+m_sekika,func_801B12E8,DrawPetrifyGlimmer,draws one glimmer near the target
+m_sekika,func_801B1408,DrawPetrifyDust,draws one puff of the dust that circles the target
+m_sekika,func_801B1538,DrawPetrifySmoke,draws one puff of the smoke that comes out of the breaking stone
+m_sekika,func_801B17A4,RunPetrifyDust,leaves dust round the target from its top to its feet
+m_sekika,func_801B18D0,ResetPetrifyPieces,gets the pieces of the stone ready
+m_sekika,func_801B1B98,DrawPetrifyStone,draws the stone round the target and lets it break
+m_sekika,func_801B1EE0,DrawPetrifyRay,draws one of the four beams
+m_sekika,func_801B2240,RunPetrifyRayEffect,runs the ray at one target frame by frame
+m_sekika,func_801B27FC,StartPetrifyRayOnTarget,starts the ray at one target
+m_sekika,func_801B2914,StartPetrifyRayOnTargets,starts the whole effect
+m_sekika,D_801B29BC,petrify_ray_textures,the textures of the ray
+m_sekika,D_801CAA9C,petrify_ray_model_odd,the model of the odd beams
+m_sekika,D_801CAD90,petrify_ray_model_even,the model of the even beams
+m_sekika,D_801CD6B4,petrify_dust_frames,how many pictures the animation of dust and smoke has
+m_sekika,D_801CD784,petrify_glimmer_request,how a glimmer is drawn
+m_sekika,D_801CD790,petrify_glimmer_animations,the three animations of a glimmer
+m_sekika,D_801CD79C,petrify_dust_request,how a puff of dust is drawn
+m_sekika,D_801CD7A8,petrify_smoke_request,how a puff of smoke is drawn
+m_sekika,D_801CD7CC,petrify_stone_turn,the turn of the stone
+m_sekika,D_801CD7D4,petrify_stone_scale,the size of the stone
+m_sekika,D_801CD7E4,petrify_stone_request,how the stone is drawn
+m_sekika,D_801CD7F4,petrify_stone_models,the eight models of the growing stone
+m_sekika,D_801CD814,petrify_ray_level,how bright the beams are
+m_sekika,D_801CD818,petrify_ray_request,how a beam is drawn
+m_sekika,D_801CD844,petrify_ray_way,the way from the attacker to the target
+m_sekika,D_801CD84C,petrify_ray_space,the matrix that turns towards the target
+m_sekika,D_801E586C,petrify_ray_packet_pointer,where the next drawing command goes
+m_sekika,D_801E5870,petrify_piece_places,how far each piece of the stone is from its place
+m_sekika,D_801E5C70,petrify_piece_ways,the way each piece of the stone flies
+m_sennkoku,func_801B01C8,RunRouletteMarker,moves the marker of Roulette from fighter to fighter and draws it
+m_sennkoku,func_801B0650,SetUpRoulette,sets the skill up
+m_sennkoku,func_801B089C,BeginRoulette,starts the skill
+m_sennkoku,D_801B0930,roulette_textures,the textures of the two skills
+m_sennkoku,D_801B54DC,roulette_waits,the frames the marker waits after each of its 48 steps
+m_sennkoku,D_801CD5A4,roulette_choosable,the fighters the marker can stop at as bits
+m_sennkoku,D_801CD5A8,roulette_targets,the targets as bits
+m_sennkoku,D_801CD5AC,roulette_target,the target
+m_sennkoku,D_801CD5B0,roulette_with_marker,1 for Roulette and 0 for Death Sentence
+m_sennkoku,D_801CD5B4,roulette_fighters,the fighters the marker steps through
+m_sennkoku,D_801CD5DC,roulette_position,where the marker is in the list of fighters
+m_sennkoku,D_801CD5E0,roulette_fighter_count,how many fighters the list has
+m_sennkoku,D_801CD5E4,roulette_steps,how many steps the marker has taken
+m_sennkoku,D_801CD5E8,roulette_wait,frames until the next step
+m_sennkoku,D_801CD5EC,roulette_stopped_frames,frames since the marker stopped

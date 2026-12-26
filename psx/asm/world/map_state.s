@@ -1,0 +1,822 @@
+# Written by psx/tools/asmgen.py from the original program: do not edit.
+.set noreorder
+.set noat
+.set nomacro
+
+# @routine world 800B717C GetWorldStoryStage
+# WHAT IT DOES: Turns the story's progress into the number of a stage of the world map.
+# HOW: 0 below 1000; 1 to 4 below 1580, by a bit of the saved variables and whether the progress is 1620 or more, which
+#      cannot be there; 5 to 8 from 1580 on, by another bit and that same limit.
+# Entry: nothing. Exit: 0 to 8.
+.section .text.GetWorldStoryStage, "ax", @progbits
+.globl GetWorldStoryStage
+GetWorldStoryStage:
+    lui $v1, %hi(savedVars)
+    lhu $v1, %lo(savedVars)($v1)
+    nop
+    sltiu $v0, $v1, 0x3E8
+    bne $v0, $zero, .L800B71F8
+     addu $v0, $zero, $zero
+    sltiu $v0, $v1, 0x62C
+    beq $v0, $zero, .L800B71CC
+     nop
+    lui $v0, %hi(partyFieldFlags)
+    lbu $v0, %lo(partyFieldFlags)($v0)
+    nop
+    andi $a0, $v0, 0x1
+    sltiu $v0, $v1, 0x654
+    bne $v0, $zero, .L800B71C4
+     ori $v0, $a0, 0x2
+    j .L800B71F8
+     addiu $v0, $v0, 0x1
+.L800B71C4:
+    j .L800B71F8
+     addiu $v0, $a0, 0x1
+.L800B71CC:
+    sltiu $v1, $v1, 0x654
+    lui $v0, %hi(D_8009D60E)
+    lbu $v0, %lo(D_8009D60E)($v0)
+    nop
+    andi $v0, $v0, 0x10
+    beq $v0, $zero, .L800B71F4
+     xori $v1, $v1, 0x1
+    ori $v0, $v1, 0x2
+    j .L800B71F8
+     addiu $v0, $v0, 0x5
+.L800B71F4:
+    addiu $v0, $v1, 0x5
+.L800B71F8:
+    jr $ra
+     nop
+
+# @routine world 800B7200 IsWorldThemeHeldBack
+# WHAT IT DOES: Says whether the story's progress is from 1000 to 1199.
+# HOW: Compares.
+# Entry: nothing. Exit: 1 or 0.
+.section .text.IsWorldThemeHeldBack, "ax", @progbits
+.globl IsWorldThemeHeldBack
+IsWorldThemeHeldBack:
+    lui $v0, %hi(savedVars)
+    lhu $v0, %lo(savedVars)($v0)
+    nop
+    addiu $v0, $v0, -0x3E8
+    jr $ra
+     sltiu $v0, $v0, 0xC8
+
+# @routine world 800B7218 GetSavedWorldMapKind
+# WHAT IT DOES: Gives the kind of map from the saved state.
+# HOW: Reads the saved byte.
+# Entry: nothing. Exit: 0 the overworld, 2 under water, 3 the snowfield.
+.section .text.GetSavedWorldMapKind, "ax", @progbits
+.globl GetSavedWorldMapKind
+GetSavedWorldMapKind:
+    lui $v0, %hi(D_8009D686)
+    lbu $v0, %lo(D_8009D686)($v0)
+    jr $ra
+     nop
+
+# @routine world 800B7228 LoadWorldState
+# WHAT IT DOES: Puts entities, view and options back from the saved state.
+# HOW: Error 2 when the last 128 bytes do not add up to 0. The view's angle is only taken after a battle, after reason
+#      2, or at the first start. The three entities of the snowfield come back only after a battle and are
+#      forgotten otherwise.
+# Entry: where the reason stands why the map was left, and its number, each may be NULL; whether the menu locks are taken
+#        away and the snowfield is left alone. Exit: nothing.
+.section .text.LoadWorldState, "ax", @progbits
+.globl LoadWorldState
+LoadWorldState:
+    addiu $sp, $sp, -0x38
+    sw $s1, 0x24($sp)
+    addu $s1, $a0, $zero
+    sw $s2, 0x28($sp)
+    addu $s2, $a1, $zero
+    sw $s3, 0x2C($sp)
+    addu $s3, $a2, $zero
+    addu $v1, $zero, $zero
+    sw $s0, 0x20($sp)
+    ori $s0, $zero, 0x380
+    sw $ra, 0x30($sp)
+.L800B7254:
+    lui $at, %hi(savedVars)
+    addiu $at, $at, %lo(savedVars)
+    addu $at, $at, $s0
+    lbu $v0, 0x0($at)
+    addiu $s0, $s0, 0x1
+    addu $v1, $v1, $v0
+    slti $v0, $s0, 0x400
+    bne $v0, $zero, .L800B7254
+     andi $v0, $v1, 0xFF
+    beq $v0, $zero, .L800B7288
+     nop
+    jal ReportWorldError
+     ori $a0, $zero, 0x2
+.L800B7288:
+    beq $s1, $zero, .L800B72A8
+     nop
+    lw $v0, 0x0($s1)
+    nop
+    lui $at, %hi(world_exit_kind)
+    sw $v0, %lo(world_exit_kind)($at)
+    j .L800B72B0
+     nop
+.L800B72A8:
+    lui $at, %hi(world_exit_kind)
+    sw $zero, %lo(world_exit_kind)($at)
+.L800B72B0:
+    beq $s2, $zero, .L800B72D0
+     nop
+    lw $v0, 0x0($s2)
+    nop
+    lui $at, %hi(world_exit_number)
+    sw $v0, %lo(world_exit_number)($at)
+    j .L800B72D8
+     nop
+.L800B72D0:
+    lui $at, %hi(world_exit_number)
+    sw $zero, %lo(world_exit_number)($at)
+.L800B72D8:
+    lui $v0, %hi(D_8009D680)
+    lhu $v0, %lo(D_8009D680)($v0)
+    nop
+    srl $v0, $v0, 12
+    andi $v0, $v0, 0x3
+    sltiu $a0, $v0, 0x3
+    subu $a0, $zero, $a0
+    jal SetWorldViewMode
+     and $a0, $v0, $a0
+    lui $v1, %hi(world_exit_kind)
+    lw $v1, %lo(world_exit_kind)($v1)
+    nop
+    bne $v1, $zero, .L800B7324
+     addiu $v0, $v1, -0x1
+    lui $v0, %hi(world_exit_number)
+    lw $v0, %lo(world_exit_number)($v0)
+    nop
+    beq $v0, $zero, .L800B7330
+     addiu $v0, $v1, -0x1
+.L800B7324:
+    sltiu $v0, $v0, 0x2
+    beq $v0, $zero, .L800B7340
+     nop
+.L800B7330:
+    lui $a0, %hi(D_8009D680)
+    lhu $a0, %lo(D_8009D680)($a0)
+    jal SetWorldViewAngle
+     andi $a0, $a0, 0xFFF
+.L800B7340:
+    lui $s1, %hi(D_8009D680)
+    addiu $s1, $s1, %lo(D_8009D680)
+    lhu $a0, 0x0($s1)
+    jal SetWorldRadarMode
+     srl $a0, $a0, 14
+    addiu $a0, $s1, -0x2EF
+    addiu $a1, $s1, -0xAA4
+    jal MatchFieldParty
+     addu $a2, $zero, $zero
+    lui $a0, %hi(play_seconds)
+    lw $a0, %lo(play_seconds)($a0)
+    jal SeedWorldRandom
+     nop
+    lui $a0, %hi(D_8009D67C)
+    lw $a0, %lo(D_8009D67C)($a0)
+    jal SetRopeBridges
+     nop
+    lui $a0, %hi(D_8009D63E)
+    lhu $a0, %lo(D_8009D63E)($a0)
+    jal SetWorldBridgeHold
+     nop
+    jal ResetWorldEntities
+     addiu $a0, $s1, -0x40
+    beq $s3, $zero, .L800B73C4
+     nop
+    lui $v0, %hi(D_8009D2A6)
+    lhu $v0, %lo(D_8009D2A6)($v0)
+    nop
+    andi $v0, $v0, 0xFCFF
+    lui $at, %hi(D_8009D2A6)
+    sh $v0, %lo(D_8009D2A6)($at)
+    j .L800B7458
+     nop
+.L800B73C4:
+    lui $a0, %hi(D_8009D683)
+    lbu $a0, %lo(D_8009D683)($a0)
+    jal ResetSnowfield
+     nop
+    lui $v1, %hi(world_exit_kind)
+    lw $v1, %lo(world_exit_kind)($v1)
+    ori $v0, $zero, 0x1
+    bne $v1, $v0, .L800B7444
+     ori $s0, $zero, 0x2
+    addu $s0, $zero, $zero
+    addiu $s1, $s1, -0x10
+.L800B73F0:
+    lw $v0, 0x0($s1)
+    nop
+    beq $v0, $zero, .L800B742C
+     nop
+    jal AddWorldEntity
+     nop
+    jal SetActiveEntityModel
+     addiu $a0, $s0, 0x15
+    lhu $v0, 0x0($s1)
+    sw $zero, 0x14($sp)
+    sw $v0, 0x10($sp)
+    lhu $v0, 0x2($s1)
+    addiu $a0, $sp, 0x10
+    jal PlaceActiveEntity
+     sw $v0, 0x18($sp)
+.L800B742C:
+    addiu $s0, $s0, 0x1
+    slti $v0, $s0, 0x3
+    bne $v0, $zero, .L800B73F0
+     addiu $s1, $s1, 0x4
+    j .L800B7458
+     nop
+.L800B7444:
+    addiu $v0, $s1, -0x8
+.L800B7448:
+    sw $zero, 0x0($v0)
+    addiu $s0, $s0, -0x1
+    bgez $s0, .L800B7448
+     addiu $v0, $v0, -0x4
+.L800B7458:
+    jal StopWorldCountdown
+     nop
+    lw $ra, 0x30($sp)
+    lw $s3, 0x2C($sp)
+    lw $s2, 0x28($sp)
+    lw $s1, 0x24($sp)
+    lw $s0, 0x20($sp)
+    addiu $sp, $sp, 0x38
+    jr $ra
+     nop
+
+# @routine world 800B7480 SaveWorldState
+# WHAT IT DOES: Writes entities, view and options into the saved state.
+# HOW: The angle is only kept in the first way of looking or on the snowfield. A player in the airship who got in from
+#      a chocobo is saved as model 43. The last byte makes the sum of the last 128 bytes 0.
+# Entry: nothing. Exit: nothing.
+.section .text.SaveWorldState, "ax", @progbits
+.globl SaveWorldState
+SaveWorldState:
+    addiu $sp, $sp, -0x30
+    sw $ra, 0x28($sp)
+    sw $s1, 0x24($sp)
+    jal GetWorldViewMode
+     sw $s0, 0x20($sp)
+    bne $v0, $zero, .L800B74B8
+     nop
+    jal GetWorldMapKind
+     nop
+    ori $v1, $zero, 0x3
+    beq $v0, $v1, .L800B74B8
+     nop
+    jal SetWorldViewAngle
+     addu $a0, $zero, $zero
+.L800B74B8:
+    jal GetWorldViewAngle
+     nop
+    jal GetWorldViewMode
+     addu $s0, $v0, $zero
+    jal GetWorldRadarMode
+     addu $s1, $v0, $zero
+    andi $s0, $s0, 0xFFF
+    sll $s1, $s1, 12
+    andi $s1, $s1, 0x3000
+    or $s0, $s0, $s1
+    sll $v0, $v0, 14
+    or $s0, $s0, $v0
+    lui $at, %hi(D_8009D680)
+    sh $s0, %lo(D_8009D680)($at)
+    jal GetPlayerEntityModel
+     nop
+    lui $at, %hi(D_8009D685)
+    sb $v0, %lo(D_8009D685)($at)
+    lui $v1, %hi(D_8009D685)
+    lbu $v1, %lo(D_8009D685)($v1)
+    ori $v0, $zero, 0x3
+    bne $v1, $v0, .L800B7534
+     nop
+    jal GetBoardedModel
+     nop
+    jal IsChocoboModel
+     andi $a0, $v0, 0xFF
+    beq $v0, $zero, .L800B7534
+     ori $v0, $zero, 0x2B
+    lui $at, %hi(D_8009D685)
+    sb $v0, %lo(D_8009D685)($at)
+.L800B7534:
+    jal SaveWorldEntityPlaces
+     nop
+    jal GetWorldMapKind
+     nop
+    lui $s1, %hi(D_8009D686)
+    addiu $s1, $s1, %lo(D_8009D686)
+    jal GetRopeBridges
+     sb $v0, 0x0($s1)
+    lui $at, %hi(D_8009D67C)
+    sw $v0, %lo(D_8009D67C)($at)
+    jal GetWorldBridgeHold
+     nop
+    lui $at, %hi(D_8009D63E)
+    sh $v0, %lo(D_8009D63E)($at)
+    lbu $v1, 0x0($s1)
+    ori $v0, $zero, 0x3
+    bne $v1, $v0, .L800B75D8
+     addu $v1, $zero, $zero
+    jal GetSnowMarker
+     addu $s0, $zero, $zero
+    lui $at, %hi(D_8009D683)
+    sb $v0, %lo(D_8009D683)($at)
+    addiu $s1, $s1, -0x16
+.L800B7590:
+    jal SelectEntityByModel
+     addiu $a0, $s0, 0x15
+    beq $v0, $zero, .L800B75C0
+     nop
+    jal GetActiveEntityPosition
+     addiu $a0, $sp, 0x10
+    lw $v0, 0x18($sp)
+    lhu $v1, 0x10($sp)
+    sll $v0, $v0, 16
+    or $v1, $v1, $v0
+    j .L800B75C4
+     sw $v1, 0x0($s1)
+.L800B75C0:
+    sw $zero, 0x0($s1)
+.L800B75C4:
+    addiu $s0, $s0, 0x1
+    slti $v0, $s0, 0x3
+    bne $v0, $zero, .L800B7590
+     addiu $s1, $s1, 0x4
+    addu $v1, $zero, $zero
+.L800B75D8:
+    ori $s0, $zero, 0x380
+.L800B75DC:
+    lui $at, %hi(savedVars)
+    addiu $at, $at, %lo(savedVars)
+    addu $at, $at, $s0
+    lbu $v0, 0x0($at)
+    addiu $s0, $s0, 0x1
+    addu $v1, $v1, $v0
+    slti $v0, $s0, 0x3FF
+    bne $v0, $zero, .L800B75DC
+     subu $v0, $zero, $v1
+    lui $at, %hi(D_8009D687)
+    sb $v0, %lo(D_8009D687)($at)
+    lw $ra, 0x28($sp)
+    lw $s1, 0x24($sp)
+    lw $s0, 0x20($sp)
+    addiu $sp, $sp, 0x30
+    jr $ra
+     nop
+
+# @routine world 800B7620 EndWorldMap
+# WHAT IT DOES: Gives the reason why the map ends and saves its state.
+# HOW: Writes the reason, its number and the battle where the caller wants them. Bit 29 of the battle says that a
+#      countdown was started on the map. Two of the menu's locks are set.
+# Entry: where the three go, each may be NULL. Exit: nothing.
+.section .text.EndWorldMap, "ax", @progbits
+.globl EndWorldMap
+EndWorldMap:
+    addiu $sp, $sp, -0x18
+    beq $a0, $zero, .L800B763C
+     sw $ra, 0x10($sp)
+    lui $v0, %hi(world_exit_kind)
+    lw $v0, %lo(world_exit_kind)($v0)
+    nop
+    sw $v0, 0x0($a0)
+.L800B763C:
+    beq $a1, $zero, .L800B7654
+     nop
+    lui $v0, %hi(world_exit_number)
+    lw $v0, %lo(world_exit_number)($v0)
+    nop
+    sw $v0, 0x0($a1)
+.L800B7654:
+    beq $a2, $zero, .L800B767C
+     nop
+    lui $v0, %hi(world_countdown_started)
+    lw $v0, %lo(world_countdown_started)($v0)
+    lui $v1, %hi(world_exit_battle)
+    lw $v1, %lo(world_exit_battle)($v1)
+    beq $v0, $zero, .L800B7678
+     lui $v0, 0x2000
+    or $v1, $v1, $v0
+.L800B7678:
+    sw $v1, 0x0($a2)
+.L800B767C:
+    lui $v1, %hi(D_8009D2A6)
+    addiu $v1, $v1, %lo(D_8009D2A6)
+    lhu $v0, 0x0($v1)
+    nop
+    ori $v0, $v0, 0x300
+    jal SaveWorldState
+     sh $v0, 0x0($v1)
+    lw $ra, 0x10($sp)
+    addiu $sp, $sp, 0x18
+    jr $ra
+     nop
+
+# @routine world 800B76A8 BoardSavedVehicle
+# WHAT IT DOES: Puts the player on the vehicle he was saved on.
+# HOW: Finds the entity and boards it. Model 43 stands for a chocobo in the airship: he boards the chocobo, 19, and then
+#      the airship, 3. The walking angle is taken from the vehicle.
+# Entry: nothing. Exit: nothing.
+.section .text.BoardSavedVehicle, "ax", @progbits
+.globl BoardSavedVehicle
+BoardSavedVehicle:
+    lui $a0, %hi(D_8009D685)
+    lbu $a0, %lo(D_8009D685)($a0)
+    addiu $sp, $sp, -0x18
+    sltiu $v0, $a0, 0x3
+    bne $v0, $zero, .L800B7704
+     sw $ra, 0x10($sp)
+    sltiu $v0, $a0, 0x2B
+    bne $v0, $zero, .L800B76E0
+     nop
+    jal SelectEntityByModel
+     ori $a0, $zero, 0x13
+    jal BoardActiveEntity
+     nop
+    ori $a0, $zero, 0x3
+.L800B76E0:
+    jal SelectEntityByModel
+     nop
+    jal BoardActiveEntity
+     nop
+    jal GetActiveEntityFacing
+     nop
+    sll $v0, $v0, 16
+    jal SetWorldWalkAngle
+     sra $a0, $v0, 16
+.L800B7704:
+    lw $ra, 0x10($sp)
+    addiu $sp, $sp, 0x18
+    jr $ra
+     nop
+
+# @routine world 800B7714 SetWorldFieldEntry
+# WHAT IT DOES: Ends the map with a place in a field, by its entry number.
+# HOW: The table has two rows for each entry; bit 0 of the number chooses. The row goes to the request the field reads.
+# Entry: the entry number times 256, with bit 0. Exit: reason 0 and the number.
+.section .text.SetWorldFieldEntry, "ax", @progbits
+.globl SetWorldFieldEntry
+SetWorldFieldEntry:
+    sra $v0, $a0, 8
+    addiu $v0, $v0, -0x1
+    sll $v0, $v0, 1
+    andi $v0, $v0, 0x1FE
+    andi $v1, $a0, 0x1
+    or $v0, $v0, $v1
+    sll $v1, $v0, 1
+    addu $v1, $v1, $v0
+    sll $v1, $v1, 2
+    lui $v0, %hi(worldFieldEntries)
+    addiu $v0, $v0, %lo(worldFieldEntries)
+    addu $v1, $v1, $v0
+    lhu $v0, 0x6($v1)
+    nop
+    lui $at, %hi(D_8009ABF6)
+    sh $v0, %lo(D_8009ABF6)($at)
+    lhu $v0, 0x0($v1)
+    nop
+    lui $at, %hi(D_8009ABF8)
+    sh $v0, %lo(D_8009ABF8)($at)
+    lhu $v0, 0x2($v1)
+    nop
+    lui $at, %hi(D_8009ABFA)
+    sh $v0, %lo(D_8009ABFA)($at)
+    lhu $v0, 0x4($v1)
+    lui $at, %hi(world_exit_kind)
+    sw $zero, %lo(world_exit_kind)($at)
+    lui $at, %hi(world_exit_number)
+    sw $a0, %lo(world_exit_number)($at)
+    lui $at, %hi(D_8009AC16)
+    sh $v0, %lo(D_8009AC16)($at)
+    lbu $v0, 0x8($v1)
+    nop
+    lui $at, %hi(D_8009AC18)
+    sh $v0, %lo(D_8009AC18)($at)
+    jr $ra
+     nop
+
+# @routine world 800B77A8 SetWorldBattle
+# WHAT IT DOES: Sets the battle the world map ends with.
+# HOW: Keeps the battle and reason 1. A battle against Yuffie also sets entry 33, where its field follows.
+# Entry: the battle's number; bit 30 marks the one against Yuffie. Exit: nothing.
+.section .text.SetWorldBattle, "ax", @progbits
+.globl SetWorldBattle
+SetWorldBattle:
+    addiu $sp, $sp, -0x18
+    sw $s0, 0x10($sp)
+    addu $s0, $a0, $zero
+    lui $v0, 0x4000
+    and $v0, $s0, $v0
+    beq $v0, $zero, .L800B77CC
+     sw $ra, 0x14($sp)
+    jal SetWorldFieldEntry
+     ori $a0, $zero, 0x2100
+.L800B77CC:
+    ori $v0, $zero, 0x1
+    lui $at, %hi(world_exit_kind)
+    sw $v0, %lo(world_exit_kind)($at)
+    lui $at, %hi(world_exit_battle)
+    sw $s0, %lo(world_exit_battle)($at)
+    lw $ra, 0x14($sp)
+    lw $s0, 0x10($sp)
+    addiu $sp, $sp, 0x18
+    jr $ra
+     nop
+
+# @routine world 800B77F4 StartWorldCountdown
+# WHAT IT DOES: Starts the countdown.
+# HOW: Writes its time into the saved game and marks it as started, there and for EndWorldMap.
+# Entry: the time in seconds. Exit: nothing.
+.section .text.StartWorldCountdown, "ax", @progbits
+.globl StartWorldCountdown
+StartWorldCountdown:
+    lui $v0, %hi(countdownTime)
+    addiu $v0, $v0, %lo(countdownTime)
+    sw $a0, 0x0($v0)
+    ori $v0, $zero, 0x1
+    lui $at, %hi(world_countdown_started)
+    sw $v0, %lo(world_countdown_started)($at)
+    ori $v0, $zero, 0x1
+    lui $at, %hi(D_8009D2E7)
+    sb $v0, %lo(D_8009D2E7)($at)
+    jr $ra
+     nop
+
+# @routine world 800B7820 StopWorldCountdown
+# WHAT IT DOES: Ends the countdown.
+# HOW: Clears both marks.
+# Entry: nothing. Exit: nothing.
+.section .text.StopWorldCountdown, "ax", @progbits
+.globl StopWorldCountdown
+StopWorldCountdown:
+    lui $at, %hi(world_countdown_started)
+    sw $zero, %lo(world_countdown_started)($at)
+    lui $at, %hi(D_8009D2E7)
+    sb $zero, %lo(D_8009D2E7)($at)
+    jr $ra
+     nop
+
+# @routine world 800B7838 SetWorldExitKindTwo
+# WHAT IT DOES: Sets the reason why the map ends to 2.
+# HOW: Clears its number and the battle.
+# Entry: nothing. Exit: nothing.
+.section .text.SetWorldExitKindTwo, "ax", @progbits
+.globl SetWorldExitKindTwo
+SetWorldExitKindTwo:
+    ori $v0, $zero, 0x2
+    lui $at, %hi(world_exit_kind)
+    sw $v0, %lo(world_exit_kind)($at)
+    lui $at, %hi(world_exit_number)
+    sw $zero, %lo(world_exit_number)($at)
+    lui $at, %hi(world_exit_battle)
+    sw $zero, %lo(world_exit_battle)($at)
+    jr $ra
+     nop
+
+# @routine world 800B785C GetWorldExitKind
+# WHAT IT DOES: Gives the reason why the map ends or was left.
+# HOW: Reads world_exit_kind.
+# Entry: nothing. Exit: 0 a field, 1 a battle, or 2.
+.section .text.GetWorldExitKind, "ax", @progbits
+.globl GetWorldExitKind
+GetWorldExitKind:
+    lui $v0, %hi(world_exit_kind)
+    lw $v0, %lo(world_exit_kind)($v0)
+    jr $ra
+     nop
+
+# @routine world 800B786C GetWorldExitPlace
+# WHAT IT DOES: Gives the number that goes with the reason.
+# HOW: Reads world_exit_number.
+# Entry: nothing. Exit: the number.
+.section .text.GetWorldExitPlace, "ax", @progbits
+.globl GetWorldExitPlace
+GetWorldExitPlace:
+    lui $v0, %hi(world_exit_number)
+    lw $v0, %lo(world_exit_number)($v0)
+    jr $ra
+     nop
+
+# @routine world 800B787C MatchFieldParty
+# WHAT IT DOES: Brings the field's party up to that of the menu.
+# HOW: Makes a set of bits of each. Who has gone leaves his place empty, 255; who has come takes the first empty one.
+#      Those who stay keep their places.
+# Entry: the field's three places, the menu's three, whether the scripts are told what changed. Exit: nothing.
+.section .text.MatchFieldParty, "ax", @progbits
+.globl MatchFieldParty
+MatchFieldParty:
+    addiu $sp, $sp, -0x20
+    sw $s0, 0x10($sp)
+    addu $s0, $a0, $zero
+    ori $a3, $zero, 0x1
+    sw $ra, 0x1C($sp)
+    sw $s2, 0x18($sp)
+    sw $s1, 0x14($sp)
+    lbu $a0, 0x0($s0)
+    lbu $v1, 0x1($s0)
+    lbu $v0, 0x2($s0)
+    sllv $a0, $a3, $a0
+    sllv $v1, $a3, $v1
+    or $a0, $a0, $v1
+    sllv $v0, $a3, $v0
+    or $s2, $a0, $v0
+    lbu $v1, 0x0($a1)
+    lbu $v0, 0x1($a1)
+    lbu $a0, 0x2($a1)
+    sllv $v1, $a3, $v1
+    sllv $v0, $a3, $v0
+    or $v1, $v1, $v0
+    sllv $a3, $a3, $a0
+    beq $a2, $zero, .L800B78E8
+     or $s1, $v1, $a3
+    addu $a0, $s2, $zero
+    jal NotePartyChangeModels
+     addu $a1, $s1, $zero
+.L800B78E8:
+    nor $v0, $zero, $s1
+    and $a2, $s2, $v0
+    ori $a3, $zero, 0x1
+    ori $a1, $zero, 0xFF
+    addu $v1, $s0, $zero
+    addiu $a0, $s0, 0x3
+.L800B7900:
+    lbu $v0, 0x0($v1)
+    nop
+    sllv $v0, $a3, $v0
+    and $v0, $a2, $v0
+    beq $v0, $zero, .L800B791C
+     nop
+    sb $a1, 0x0($v1)
+.L800B791C:
+    addiu $v1, $v1, 0x1
+    sltu $v0, $v1, $a0
+    bne $v0, $zero, .L800B7900
+     nor $v0, $zero, $s2
+    and $a2, $v0, $s1
+    addu $a0, $zero, $zero
+    beq $a2, $zero, .L800B799C
+     addu $a3, $zero, $zero
+    ori $t0, $zero, 0xFF
+    addu $a1, $s0, $zero
+.L800B7944:
+    andi $v0, $a2, 0x1
+    beq $v0, $zero, .L800B7990
+     sltiu $v0, $a0, 0x3
+    beq $v0, $zero, .L800B799C
+     addu $v1, $a0, $s0
+.L800B7958:
+    lbu $v0, 0x0($v1)
+    nop
+    beq $v0, $t0, .L800B7980
+     sltiu $v0, $a0, 0x3
+    addiu $v1, $v1, 0x1
+    addiu $a0, $a0, 0x1
+    sltiu $v0, $a0, 0x3
+    bne $v0, $zero, .L800B7958
+     addiu $a1, $a1, 0x1
+    sltiu $v0, $a0, 0x3
+.L800B7980:
+    beq $v0, $zero, .L800B799C
+     addiu $a0, $a0, 0x1
+    sb $a3, 0x0($a1)
+    addiu $a1, $a1, 0x1
+.L800B7990:
+    srl $a2, $a2, 1
+    bne $a2, $zero, .L800B7944
+     addiu $a3, $a3, 0x1
+.L800B799C:
+    lw $ra, 0x1C($sp)
+    lw $s2, 0x18($sp)
+    lw $s1, 0x14($sp)
+    lw $s0, 0x10($sp)
+    addiu $sp, $sp, 0x20
+    jr $ra
+     nop
+
+# @routine world 800B79B8 GetPartyLeaderModel
+# WHAT IT DOES: Gives the model for the party's leader.
+# HOW: Tifa's when character 2 is in the party, else Cid's when character 8 is, else Cloud's. Cloud's too while a place
+#      holds 0, which is Cloud himself.
+# Entry: nothing. Exit: 0 Cloud, 1 Tifa, 2 Cid.
+.section .text.GetPartyLeaderModel, "ax", @progbits
+.globl GetPartyLeaderModel
+GetPartyLeaderModel:
+    lui $a1, %hi(fieldParty)
+    lbu $a1, %lo(fieldParty)($a1)
+    nop
+    beq $a1, $zero, .L800B7A38
+     addu $v0, $zero, $zero
+    lui $a0, %hi(D_8009D392)
+    lbu $a0, %lo(D_8009D392)($a0)
+    nop
+    beq $a0, $zero, .L800B7A38
+     nop
+    lui $v1, %hi(D_8009D393)
+    lbu $v1, %lo(D_8009D393)($v1)
+    nop
+    beq $v1, $zero, .L800B7A34
+     ori $v0, $zero, 0x2
+    beq $a1, $v0, .L800B7A2C
+     nop
+    beq $a0, $v0, .L800B7A2C
+     nop
+    beq $v1, $v0, .L800B7A2C
+     ori $v0, $zero, 0x8
+    beq $a1, $v0, .L800B7A24
+     nop
+    beq $a0, $v0, .L800B7A24
+     nop
+    bne $v1, $v0, .L800B7A38
+     addu $v0, $zero, $zero
+.L800B7A24:
+    j .L800B7A38
+     ori $v0, $zero, 0x2
+.L800B7A2C:
+    j .L800B7A38
+     ori $v0, $zero, 0x1
+.L800B7A34:
+    addu $v0, $zero, $zero
+.L800B7A38:
+    jr $ra
+     nop
+
+# @routine world 800B7A40 UpdateWorldPartyAfterMenu
+# WHAT IT DOES: Changes the player's model when the menu changed the party.
+# HOW: Not under water. When the player rides something, the model that waits below is changed, else his own.
+# Entry: nothing. Exit: nothing.
+.section .text.UpdateWorldPartyAfterMenu, "ax", @progbits
+.globl UpdateWorldPartyAfterMenu
+UpdateWorldPartyAfterMenu:
+    addiu $sp, $sp, -0x18
+    sw $ra, 0x14($sp)
+    jal GetWorldMapKind
+     sw $s0, 0x10($sp)
+    lui $a0, %hi(fieldParty)
+    addiu $a0, $a0, %lo(fieldParty)
+    xori $v0, $v0, 0x2
+    addiu $a1, $a0, -0x7B5
+    jal MatchFieldParty
+     sltu $a2, $zero, $v0
+    jal GetWorldMapKind
+     nop
+    ori $v1, $zero, 0x2
+    beq $v0, $v1, .L800B7AAC
+     nop
+    jal GetPartyLeaderModel
+     nop
+    jal IsPlayerRiding
+     andi $s0, $v0, 0xFF
+    lui $v1, %hi(SetPlayerEntityModel)
+    addiu $v1, $v1, %lo(SetPlayerEntityModel)
+    beq $v0, $zero, .L800B7AA4
+     nop
+    lui $v1, %hi(SetFirstBoardedModel)
+    addiu $v1, $v1, %lo(SetFirstBoardedModel)
+.L800B7AA4:
+    jalr $v1
+     addu $a0, $s0, $zero
+.L800B7AAC:
+    lw $ra, 0x14($sp)
+    lw $s0, 0x10($sp)
+    addiu $sp, $sp, 0x18
+    jr $ra
+     nop
+
+# @routine world 800B7AC0 SaveWorldPlaceName
+# WHAT IT DOES: Writes the name of the region into the saved state.
+# HOW: Copies one of the map's texts to bytes 872 to 895, up to and with the end mark 255.
+# Entry: the text's number. Exit: nothing.
+.section .text.SaveWorldPlaceName, "ax", @progbits
+.globl SaveWorldPlaceName
+SaveWorldPlaceName:
+    addiu $sp, $sp, -0x18
+    sw $ra, 0x10($sp)
+    sll $a0, $a0, 16
+    jal GetWorldMessageText
+     sra $a0, $a0, 16
+    addu $a0, $v0, $zero
+    ori $a2, $zero, 0xFF
+    lui $v0, %hi(savedVars)
+    addiu $v0, $v0, %lo(savedVars)
+    addiu $v1, $v0, 0x368
+    addiu $a1, $v0, 0x380
+.L800B7AEC:
+    lbu $v0, 0x0($a0)
+    addiu $a0, $a0, 0x1
+    sb $v0, 0x0($v1)
+    beq $v0, $a2, .L800B7B0C
+     addiu $v1, $v1, 0x1
+    slt $v0, $v1, $a1
+    bne $v0, $zero, .L800B7AEC
+     nop
+.L800B7B0C:
+    lw $ra, 0x10($sp)
+    addiu $sp, $sp, 0x18
+    jr $ra
+     nop

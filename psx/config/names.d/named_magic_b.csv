@@ -1,0 +1,115 @@
+segment,token,name,meaning
+m_echoes,func_801B0000,StartEchoScreenEffect,the way into the program: starts the item Echo Screen
+m_echoes,func_801B0404,StartEchoScreen,loads the textures and starts the item Echo Screen at every target
+m_elecball,func_801B0000,StartElectricShockEffect,the way into the program: starts the attack Electric Shock
+m_elevator,func_801B0000,StartWallShotsEffect,the way into the program: starts the shots on the wall of the lift
+m_energy,D_801D6E58,energy_shot_cloud_animation,the sprite of a cloud of dust
+m_energy,D_801D7158,energy_shot_cloud_request,how a cloud of dust is drawn
+m_energy,func_801B0000,StartEnergyShotEffect,the way into the program: starts the energy shot
+m_erave,func_801B0000,EarthRavePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_erave,D_801D1418,earth_rave_first_packet_buffer,one of the two buffers for drawing commands
+m_erave,D_801DD418,earth_rave_second_packet_buffer,the other buffer for drawing commands
+m_erave,func_801B02D4,ProjectPointOntoPlane,puts a point onto a plane; nothing calls it
+m_erave,func_801B03B0,DistanceDownToPlane,tells how far a point must go straight up to reach a plane; nothing calls it
+m_faiga,func_801B0030,Fire3PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_faiga,D_801CAFC4,fire3_first_packet_buffer,one of the two buffers for drawing commands
+m_faiga,D_801D6FC4,fire3_second_packet_buffer,the other buffer for drawing commands
+m_faiga2,func_801B0030,Fire3AllPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_faiga2,D_801C3ABC,fire3_all_first_packet_buffer,one of the two buffers for drawing commands
+m_faiga2,D_801CFABC,fire3_all_second_packet_buffer,the other buffer for drawing commands
+m_faiga2,BlastDrawWork.unk28,alwaysZero,set to 0 before the blast is drawn; nothing reads it
+m_fire,func_801B037C,CallNothingForFire,calls an empty routine of the main program; nothing is known to call it
+m_flame,func_801B1084,StartFlameStreamsOtherPart,loads the textures and starts a stream of fire from another body part of the attacker to every target
+m_flea,func_801B0000,FlarePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_flea,D_801D35D8,flare_first_packet_buffer,one of the two buffers for drawing commands
+m_flea,D_801DF5D8,flare_second_packet_buffer,the other buffer for drawing commands
+m_freeze,func_801B0000,StartFreezeEffect,the way into the program: starts the spell Freeze
+m_freeze,func_801B17D0,StartFreeze,loads the textures and starts the spell Freeze at every target
+m_fubuki,D_801D1AF4,hubuki_splash_request,how a splash is drawn
+m_fubuki,func_801B0020,StartHubukiEffect,the way into the program: starts the snowstorm
+m_fubuki,BattleFrame.unk4070,layers,several short lists of drawing commands that are drawn before and after what has a depth
+m_h_blow,BattleFrame.unk4070,layers,several short lists of drawing commands that are drawn before and after what has a depth
+m_gaisei,D_801BED80,landscaper_rock_request,how a glowing piece that the shot throws up is drawn
+m_gas,func_801B0010,StartGasShellEffect,the way into the program: starts the attack Gas Shell
+m_gas,func_801B0F84,StartGasShell,loads the textures and starts the attack Gas Shell at every target
+m_geki1,D_801BD49C,ground_shock_smoke_sprite,a puff of smoke
+m_geki2,func_801B0000,StartGreatGroundShockEffect,the way into the program: starts the attack Great Ground Shock
+m_gesui,func_801B0000,StartSewageWaveEffect,the way into the program: starts the wave of sewage
+m_gesui,func_801B0020,StartSewageWaveOtherEffect,the second way into the program: starts the wave of sewage the other way round
+m_goblinp,func_801B0000,GoblinPunchPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_goblinp,D_801BA3C8,goblin_punch_first_packet_buffer,one of the two buffers for drawing commands
+m_goblinp,D_801C63C8,goblin_punch_second_packet_buffer,the other buffer for drawing commands
+m_hades,func_801B02C0,ProjectPointOntoPlane,puts a point onto a plane; nothing calls it
+m_hades,func_801B039C,DistanceDownToPlane,tells how far a point must go straight up to reach a plane; nothing calls it
+m_hado,D_801D6E58,wave_shot_cloud_animation,the sprite of a cloud of dust
+m_hado,D_801D7158,wave_shot_cloud_request,how a cloud of dust is drawn
+m_hado,D_801D7164,wave_shot_fragment_request,how a fragment is drawn
+m_hado,D_801D7178,wave_shot_ring_request,how the ring is drawn
+m_hado,D_801D718C,wave_shot_dome_request,how the dome is drawn
+m_hado,D_801D719C,wave_shot_explosion_request,how an explosion is drawn
+m_hado,D_801D71A8,wave_shot_muzzle_request,how the light at the attacker is drawn
+m_hado,D_801D71B8,wave_shot_beam_request,how the beam is drawn
+m_hado,D_801D71E4,wave_shot_ball_request,how the models of the ball are drawn
+m_hado,D_801D71F4,wave_shot_ball_light_request,how the sprite over the ball is drawn
+m_hado,func_801B0000,StartWaveShotEffect,the way into the program: starts the wave shot
+m_hado,func_801B1990,StartWaveShot,loads the textures and starts the wave shot at every target
+m_hadoho,D_801D5170,cannon_burst_animation,the sprite of a burst that nothing starts
+m_hadoho,D_801D5534,cannon_burst_request,how a burst that nothing starts is drawn
+m_hadoho,D_801D5540,cannon_fragment_request,how a glowing piece is drawn
+m_hadoho,D_801D555C,cannon_rock_request,how a rock is drawn
+m_hadoho,D_801D5584,cannon_flash_request,how the flash at the muzzle is drawn
+m_hadoho,D_801D55C8,cannon_beam_request,how the beam is drawn
+m_hadoho,func_801B0000,StartWaveCannonEffect,the way into the program: starts the wave cannon
+m_hakugek1,func_801B0000,StartTwinMortarEffect,the way into the program: starts the twin mortar
+m_hakugek1,func_801B1290,StartTwinMortar,loads the textures and starts the twin mortar at every target
+m_hakugek2,func_801B0000,StartSingleMortarEffect,the way into the program: starts the single mortar
+m_hakugek2,func_801B117C,StartSingleMortar,loads the textures and starts the single mortar at every target
+m_hakugek2,D_801D291C,single_mortar_muzzle_request,how the fire at the muzzle is drawn
+m_hakugek2,D_801D2928,single_mortar_fragment_request,how a fragment is drawn
+m_hanmmer,func_801B0000,MagicHammerPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hanmmer,D_801B1BF0,magic_hammer_first_packet_buffer,one of the two buffers for drawing commands
+m_hanmmer,D_801BDBF0,magic_hammer_second_packet_buffer,the other buffer for drawing commands
+m_hatena,func_801B0000,QuestionMarksPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hatena,D_801BB204,question_marks_first_packet_buffer,one of the two buffers for drawing commands
+m_hatena,D_801C7204,question_marks_second_packet_buffer,the other buffer for drawing commands
+m_heart1,func_801B0000,HeartCardPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_heart1,D_801B3138,heart_card_first_packet_buffer,one of the two buffers for drawing commands
+m_heart1,D_801BF138,heart_card_second_packet_buffer,the other buffer for drawing commands
+m_heart1,func_801B0054,StartHeartCardEffect,the way into the program: starts the first heart card
+m_heart1,func_801B153C,StartHeartCard,loads the textures and gets the first heart card ready
+m_heart2,func_801B0000,HeartVortexPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_heart2,D_801CFBA0,vortex_first_packet_buffer,one of the two buffers for drawing commands
+m_heart2,D_801DBBA0,vortex_second_packet_buffer,the other buffer for drawing commands
+m_heart2,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing calls it
+m_heart2,func_801B03A8,DistanceDownToPlane,tells how far a point must go straight up to reach a plane; nothing calls it
+m_heart2,func_801B0054,StartHeartVortexEffect,the way into the program: starts the second heart card
+m_heatbu,func_801B0000,HeatbuPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_heatbu,D_801C09EC,heatbu_first_packet_buffer,one of the two buffers for drawing commands
+m_heatbu,D_801CC9EC,heatbu_second_packet_buffer,the other buffer for drawing commands
+m_heist,func_801B0000,HastePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_heist,D_801BAFA8,haste_first_packet_buffer,one of the two buffers for drawing commands
+m_heist,D_801C6FA8,haste_second_packet_buffer,the other buffer for drawing commands
+m_heist,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing calls it
+m_heist,func_801B03A8,DistanceDownToPlane,tells how far a point must go straight up to reach a plane; nothing calls it
+m_heist,func_801B0054,StartHasteEffect,the way into the program: starts the spell Haste
+m_hikari,D_801B8918,hikari_explosion_request,how an explosion is drawn
+m_hikari2,D_801B8ACC,blue_glow_flash_request,how the flash at the attacker is drawn
+m_hikari2,func_801B0000,StartBlueHikariEffect,the way into the program: starts the attack whose screen glows in blue
+m_hikari2,func_801B0854,StartBlueHikariTasks,loads the textures and starts the attack on every target
+m_hikari3,D_801B8A8C,red_glow_flash_request,how the flash at the attacker is drawn
+m_hikari3,D_801B8A98,red_glow_explosion_request,how an explosion is drawn
+m_hikari3,func_801B0000,StartRedHikariEffect,the way into the program: starts the attack whose screen glows in red
+m_hikari3,func_801B0814,StartRedHikariTasks,loads the textures and starts the attack on every target
+m_hmoon,func_801B0000,HowlingMoonPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hmoon,D_801CB73C,howling_moon_first_packet_buffer,one of the two buffers for drawing commands
+m_hmoon,D_801D773C,howling_moon_second_packet_buffer,the other buffer for drawing commands
+m_hmoon,func_801B02D4,ProjectPointOntoPlane,puts a point onto a plane; nothing calls it
+m_hmoon,func_801B03B0,DistanceDownToPlane,tells how far a point must go straight up to reach a plane; nothing calls it
+m_ho_den,D_801D6C5C,ho_den_spark_request,how an explosion near the target is drawn
+m_ho_den,func_801B0000,StartHoDenEffect,the way into the program: starts the discharge
+m_ho_den,func_801B10B0,StartHoDen,loads the textures and starts the discharge at every target
+m_hyper,D_801D22A8,hyper_jump_dust_animation,the sprite of a puff of dust
+m_hyper,D_801D469C,hyper_jump_explosion_request,how the explosion on the ground is drawn
+m_hyper,D_801D46A8,hyper_jump_dust_request,how a puff of dust is drawn
+m_ifleet,D_801F00A8,ifrit_billboard_matrix,size and place of the picture that is made to face the camera
+m_ifleet,func_801B1220,PlaceIfritBillboard,makes everything ready to draw a scaled picture that faces the summon's camera at a point

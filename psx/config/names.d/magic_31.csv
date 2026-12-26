@@ -1,0 +1,155 @@
+segment,token,name,meaning
+m_phoenix,func_801B122C,DrawPhoenixTexturedMesh,draws the textured faces of a mesh; the stage's ground for its picture
+m_phoenix,func_801B18B8,RunPhoenixTrailSpark,draws one spark of the falling light's trail
+m_phoenix,func_801B1978,RunPhoenixFallingLight,draws the falling light and leaves sparks behind it
+m_phoenix,func_801B1B74,RunPhoenixFireRing,draws the ring of fire on the ground
+m_phoenix,func_801B1E40,RunPhoenixRisingLight,draws one light that rises from the ground
+m_phoenix,func_801B1F80,StartPhoenixRisingLights,starts three rising lights in each of 45 frames
+m_phoenix,func_801B2138,RunPhoenixBeam,draws one beam of the circle
+m_phoenix,func_801B2490,StartPhoenixBeams,starts the twenty beams one after the other
+m_phoenix,func_801B275C,RunPhoenixRainbow,draws the rainbow
+m_phoenix,func_801B28D0,RunPhoenixFlameStream,draws the stream of flames
+m_phoenix,func_801B2C04,RunPhoenixRay,draws one ray that goes out from Phoenix
+m_phoenix,func_801B2F34,StartPhoenixRays,starts a ray in each of 54 frames
+m_phoenix,func_801B30D0,RunPhoenixFlyingLight,draws one light that flies along the stream of flames
+m_phoenix,func_801B3210,StartPhoenixFlyingLights,starts two flying lights in each of 35 frames
+m_phoenix,func_801B3384,TakePhoenixGroundPicture,draws the stage's ground from above into the texture memory
+m_phoenix,func_801B35F8,BuildPhoenixGround,builds the round mesh of the ground
+m_phoenix,func_801B3960,SetPhoenixRipples,lifts rings of the ground so that waves go outwards
+m_phoenix,func_801B39D0,RunPhoenixGround,draws the ground with its waves
+m_phoenix,func_801B3C08,RaisePhoenix,raises Phoenix for 45 frames
+m_phoenix,func_801B3D30,DrawPhoenixShine,draws the shine behind Phoenix
+m_phoenix,func_801B3F84,RunPhoenixBurst,draws the burst of a hundred lights
+m_phoenix,func_801B41C0,RunPhoenixScene,starts every part of the summon at its frame
+m_phoenix,func_801B47DC,StartPhoenixScene,starts the summon Phoenix
+m_phoenix,D_801B48FC,phoenix_textures,the pictures for the texture memory; the burst's lights use the same place later
+m_phoenix,D_801D49DC,phoenix_fire_ring_model,the first model of the ring of fire
+m_phoenix,D_801D5670,phoenix_fire_ring_inner_model,the second model of the ring of fire that turns the other way
+m_phoenix,D_801D9F9C,phoenix_trail_spark_animation,the animated sprite of a spark
+m_phoenix,D_801DA084,phoenix_data,the summon's data the battle gets back
+m_phoenix,D_801EC528,phoenix_scene_matrix,where the scene stands and which way it faces
+m_phoenix,D_801EC548,phoenix_scene_turn,the turn the scene's matrix is made of
+m_phoenix,D_801EC550,phoenix_place,the place of Phoenix in the scene
+m_phoenix,D_801EC558,phoenix_burst_lights,the hundred lights of the burst
+m_phoenix,D_801EC55C,phoenix_camera_script_a,one of the two camera scripts
+m_phoenix,D_801EC608,phoenix_camera_script_b,the other camera script
+m_phoenix,D_801EC6B4,phoenix_facing_matrix,the matrix of what always faces the camera
+m_phoenix,D_801EC6D4,phoenix_trail_spark_request,how a spark is drawn
+m_phoenix,D_801EC6E0,phoenix_falling_light_request,how the falling light is drawn
+m_phoenix,D_801EC6EC,phoenix_fire_ring_request,how the ring of fire is drawn
+m_phoenix,D_801EC6FC,phoenix_rising_light_request,how a rising light is drawn
+m_phoenix,D_801EC708,phoenix_beam_corners,the corners of the piece of a beam that is being drawn
+m_phoenix,D_801EC72C,phoenix_beam_place,the place on the circle or the angle of the next beam
+m_phoenix,D_801EC730,phoenix_rainbow_request,how the rainbow is drawn
+m_phoenix,D_801EC740,phoenix_stream_request,how a piece of the stream of flames is drawn
+m_phoenix,D_801EC750,phoenix_stream_end_request,how the end of the stream is drawn
+m_phoenix,D_801EC760,phoenix_stream_scale,size of the stream
+m_phoenix,D_801EC770,phoenix_stream_tilt,the turn the stream lies in
+m_phoenix,D_801EC778,phoenix_stream_piece_step,from one piece of the stream to the next
+m_phoenix,D_801EC780,phoenix_ray_left,one corner of a ray's wide end
+m_phoenix,D_801EC788,phoenix_ray_right,the other corner of a ray's wide end
+m_phoenix,D_801EC790,phoenix_ray_point,the third corner of a ray
+m_phoenix,D_801EC798,phoenix_ray_angle,the angle of the last ray that was started
+m_phoenix,D_801EC79C,phoenix_flying_light_request,how a flying light is drawn
+m_phoenix,D_801EC7A8,phoenix_flying_light_tilt,the turn the flying lights' way lies in
+m_phoenix,D_801EC7B0,phoenix_flying_light_work,"working memory of a flying light, in the fast RAM"
+m_phoenix,D_801EC7B4,phoenix_ground_picture_request,what to draw for the picture of the ground
+m_phoenix,D_801EC7C4,phoenix_ground_view,the view straight down on the ground
+m_phoenix,D_801EC7E4,phoenix_turned_ground_view,the same view when the scene faces the other way
+m_phoenix,D_801EC804,phoenix_ground_picture_clear,the rectangle that clears the picture
+m_phoenix,D_801EC814,phoenix_ground_side,which of the two sets of the ground's commands is in use
+m_phoenix,D_801EC818,phoenix_rise_work,"working memory of the rise, in the fast RAM"
+m_phoenix,D_801EC81C,phoenix_shine_request,how the shine is drawn
+m_phoenix,D_801EC82C,phoenix_shine_matrix,size and place of the shine
+m_phoenix,D_801EC84C,phoenix_shine_work,"working memory of the shine, in the fast RAM"
+m_phoenix,D_801EC850,phoenix_burst_request,how a light of the burst is drawn
+m_phoenix,D_801EC85C,phoenix_ground_picture_eye,the point the ground is looked at from
+m_phoenix,D_801EC864,phoenix_ground_picture_area,where the picture lies in the texture memory
+m_phoenix,D_801EC86C,phoenix_close_view,the point looked at and the eye while the camera is held close to Phoenix
+m_phoenix,D_801EC87C,phoenix_scene_work,"working memory of the scene, in the fast RAM"
+m_phoenix,D_801EC8E0,phoenix_beam_places_used,which places of the circle have had their beam
+m_phoenix,D_801EC8F4,phoenix_ground_picture_restore,the command that brings the normal drawing settings back
+m_phoenix,D_801EC934,phoenix_ground_picture_clip,the command that sets the drawing area
+m_phoenix,D_801EC940,phoenix_ground_picture_offset,the command that sets the drawing offset
+m_phoenix,D_801EC94C,phoenix_ground_picture_corner,"the area's corner, for that command"
+m_phoenix,D_801EC954,phoenix_view_matrix,the scene as seen from the camera
+m_phoenix,D_801EC974,phoenix_targets,a bit for each target
+m_phoenix,D_801EC98C,phoenix_ground_points,the points of the ground in 33 rings
+m_phoenix,D_801EDA0C,phoenix_ground_faces,the faces of the ground with their drawing commands
+m_pink,func_801B04EC,RunPinkRings,runs the stream of rings from the caster to the targets
+m_pink,func_801B06D4,DrawPinkSwirl,draws the swirl round the stream
+m_pink,func_801B0884,DrawPinkParticle,draws one heart and moves it
+m_pink,func_801B09DC,DrawPinkTargetLight,draws the light at a target and throws hearts up from it
+m_pink,func_801B0C94,RunPinkHeartsEffect,starts every part of the effect at its frame
+m_pink,func_801B11D4,StartPinkHeartsTask,starts the effect with the pink hearts
+m_pink,D_801B12EC,pink_hearts_textures,the pictures for the texture memory
+m_pink,D_801C9B4C,pink_hearts_done,1 when the effect is over and the hearts' task can end
+m_pink,D_801C9B5C,pink_ring_request,how a ring is drawn
+m_pink,D_801C9B68,pink_swirl_light,counts the light of the swirl
+m_pink,D_801C9B6C,pink_swirl_scale,size of the swirl
+m_pink,D_801C9B7C,pink_swirl_request,how the swirl is drawn
+m_pink,D_801C9B8C,pink_particle_request,how a heart is drawn
+m_pink,D_801C9B98,pink_particle_animations,the animated sprites of the two kinds of hearts
+m_pink,D_801C9BA0,pink_target_light_request,how the light at a target is drawn
+m_pink,D_801C9BB0,pink_target_light_turn,the turn of the light at a target
+m_pink,D_801C9BB8,pink_screen_light,how much pink the screen gets
+m_pink,D_801C9BD0,pink_hearts_packet_buffers,the effect's two buffers for drawing commands
+m_pink,D_801E1BD0,pink_hearts_packet_pointer,where the next drawing command of the effect goes
+m_pink,D_801E1BD4,pink_hearts_targets,a bit for each target
+m_pink,D_801E1BD8,pink_rings,the rings of the stream
+m_pink,D_801E2218,pink_particles,the hearts
+m_pink,D_801E34D8,pink_particle_number,which heart is being drawn
+m_punch,func_801B0010,StartBothFistsEffect,starts the attack with both fists
+m_punch,func_801B0048,StartOneFistEffect,starts the attack with one fist
+m_punch,func_801B00E0,RunFlyingFistFlash,flashes the screen red and shakes the camera as a fist hits
+m_punch,func_801B01D8,DrawFlyingFistImage,draws a fist at one place of its flight
+m_punch,func_801B0388,MoveFlyingFist,moves a fist on and leaves an image of it
+m_punch,func_801B0490,RunFlyingFist,runs the attack on one target
+m_punch,func_801B07EC,StartFlyingFistOnTarget,starts the attack on one target
+m_punch,func_801B0880,StartFlyingFistOnTargets,starts the attack on every target
+m_punch,D_801B176C,flying_fist_both,1 when both fists fly
+m_punch,D_801B176E,flying_fist_flash_red,how strong the flash is
+m_punch,D_801B1770,flying_fist_angles,the turn of the fist's model before it is turned to its way
+m_punch,D_801B1778,flying_fist_request,how a fist is drawn
+m_punch,D_801B1788,flying_fist_models,the models of the two fists
+m_punch,D_801B1790,flying_fist_packet_buffers,the effect's two buffers for drawing commands
+m_punch,D_801C9790,flying_fist_packet_pointer,where the next drawing command of the effect goes
+m_punch,D_801C9794,flying_fist_frames,how many frames a fist flies
+m_quasar,func_801B0144,DrawKueisaRay,draws one ray from the core to the targets
+m_quasar,func_801B0340,DrawKueisaSpark,draws one spark on its way to the targets
+m_quasar,func_801B045C,DrawKueisaBurst,draws the burst of a rock on the ground
+m_quasar,func_801B05B0,DrawKueisaRock,draws one rock on its way to the targets
+m_quasar,func_801B07BC,DrawKueisaCore,draws the core and lets sparks and rocks fly out of it
+m_quasar,func_801B0E88,DrawKueisaRing,draws the ring that goes out from the core
+m_quasar,func_801B0F74,RunKueisaBall,runs the ball of light the rest of the effect comes from
+m_quasar,func_801B1318,RunKueisa,runs the effect and changes the light of the stage
+m_quasar,func_801B1470,StartKueisaTask,starts the effect Quasar
+m_quasar,D_801B1540,kueisa_textures,the pictures for the texture memory
+m_quasar,D_801D1680,kueisa_core_dark_model,the core's model that comes out of black
+m_quasar,D_801D5EAC,kueisa_core_flicker_model,the core's model that flickers
+m_quasar,D_801D70F0,kueisa_ray_animation_a,the animated sprite of the first kind of ray
+m_quasar,D_801D7278,kueisa_ray_animation_b,the animated sprite of the second kind of ray
+m_quasar,D_801D7414,kueisa_ray_request,how a ray is drawn
+m_quasar,D_801D7420,kueisa_ray_scale,size of a ray
+m_quasar,D_801D7470,kueisa_ray_frames,the lists of pictures of the two kinds of rays
+m_quasar,D_801D7478,kueisa_spark_request,how a spark is drawn
+m_quasar,D_801D7484,kueisa_burst_request,how the burst of a rock is drawn
+m_quasar,D_801D7494,kueisa_rock_request,how a rock is drawn
+m_quasar,D_801D74A4,kueisa_rock_models,the six models of the rocks
+m_quasar,D_801D74BC,kueisa_core_brightness,counts the light of the core
+m_quasar,D_801D74C0,kueisa_core_request,how the core is drawn
+m_quasar,D_801D74D0,kueisa_core_models,the ten models of the core that follow each other
+m_quasar,D_801D74F8,kueisa_ring_request,how the ring is drawn
+m_quasar,D_801D7504,kueisa_ring_brightness,the light of the ring
+m_quasar,D_801D7508,kueisa_ball_request,how the ball is drawn
+m_quasar,D_801D7514,kueisa_ball_picture,which picture of the ball is shown
+m_quasar,D_801D7516,kueisa_ball_brightness,the light of the ball
+m_quasar,D_801D7518,kueisa_burst_scale,size of a burst
+m_quasar,D_801D7528,kueisa_rock_scale,size of a rock
+m_quasar,D_801D7538,kueisa_core_scale,size of the core
+m_quasar,D_801D754C,kueisa_packet_buffers,the effect's two buffers for drawing commands
+m_quasar,D_801EF54C,kueisa_packet_pointer,where the next drawing command of the effect goes
+m_quasar,D_801EF550,kueisa_targets,a bit for each target
+m_quasar,D_801EF554,kueisa_aim,the middle of the targets
+m_quasar,D_801EF55C,kueisa_matrix,turns something along the way to the targets
+m_quasar,D_801EF57C,kueisa_distance,how far the middle of the targets is

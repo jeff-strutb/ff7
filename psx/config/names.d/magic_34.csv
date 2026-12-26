@@ -1,0 +1,135 @@
+segment,token,name,meaning
+m_riva,func_801B142C,PrepareLeviathanBallShards,works out how each face of the ball of water flies when it bursts
+m_riva,func_801B1744,DrawLeviathanWaterBallTask,"draws the ball of water, first whole and then in pieces"
+m_riva,func_801B1C10,DrawLeviathanGatheringDropTask,draws one drop on its way into the ball
+m_riva,func_801B1F8C,DrawLeviathanBurstDrop,draws one drop of the burst ball
+m_riva,func_801B2104,DrawLeviathanBurstDropsTask,draws all drops of the burst ball
+m_riva,func_801B21B0,DrawLeviathanPulsingModelTask,draws a model that gets a little larger and smaller all the time
+m_riva,func_801B2308,DrawLeviathanRisingWavesTask,draws the two waves that rise out of the ground
+m_riva,func_801B254C,MeasureLeviathanWaveSteps,works out how far each point of a model goes in one frame
+m_riva,func_801B2670,MoveLeviathanWavePoints,moves each point of a model by its step
+m_riva,func_801B26E4,DrawLeviathanTidalWaveTask,"draws the tidal wave, lets it roll over and brings it nearer"
+m_riva,func_801B28EC,DrawLeviathanSplashTask,draws one splash at a target
+m_riva,func_801B29B0,LeadLeviathanSummon,runs the summon from the first drops to the hits
+m_riva,func_801B309C,StageLeviathanSummon,sets up the summon Leviathan
+m_riva,D_801B3268,leviathan_textures,the textures
+m_riva,D_801CB328,leviathan_ball_point_bytes,the size in bytes of the points of the ball's model
+m_riva,D_801CB32C,leviathan_ball_points,"the points of the ball's model, its faces behind them"
+m_riva,D_801D1934,leviathan_tidal_wave_points,the points of the tidal wave's model
+m_riva,D_801DD178,leviathan_tidal_wave_shapes,the shapes the tidal wave goes through
+m_riva,D_801DD198,leviathan_splash_frames,the number of pictures of a splash
+m_riva,D_801DD25C,leviathan_tidal_wave_steps,how far each point of the tidal wave goes in one frame
+m_riva,D_801DD260,leviathan_burst_drops,the 300 drops of the burst ball
+m_riva,D_801DD264,leviathan_turn,the turn of the summon's space
+m_riva,D_801F337C,leviathan_camera_script,the first camera script
+m_riva,D_801F3444,leviathan_other_camera_script,the second camera script
+m_riva,D_801F3538,leviathan_ball_turn,the turn of the inner shell of the ball
+m_riva,D_801F3540,leviathan_ball_other_turn,the turn of the outer shell of the ball
+m_riva,D_801F3548,leviathan_ball_request,the request for the whole ball
+m_riva,D_801F3558,leviathan_ball_shards_request,the request for the ball in pieces
+m_riva,D_801F356C,leviathan_gathering_drop_request,the request for a drop that flies into the ball
+m_riva,D_801F357C,leviathan_gathering_drop_matrix,the matrix of a drop that flies into the ball
+m_riva,D_801F359C,leviathan_burst_drop_request,the request for a drop of the burst ball
+m_riva,D_801F35AC,leviathan_burst_drop_matrix,the matrix of a drop of the burst ball
+m_riva,D_801F35CC,leviathan_pulsing_model_request,the request for the model that pulses
+m_riva,D_801F35DC,leviathan_pulsing_model_matrix,the matrix of the model that pulses
+m_riva,D_801F35FC,leviathan_turning_wave_request,the request for the rising wave that turns
+m_riva,D_801F360C,leviathan_standing_wave_request,the request for the rising wave that stands
+m_riva,D_801F361C,leviathan_turning_wave_turn,the turn of the rising wave that turns
+m_riva,D_801F3624,leviathan_standing_wave_turn,the turn of the rising wave that stands
+m_riva,D_801F362C,leviathan_rising_wave_middle,the point that gives the rising waves their depth
+m_riva,D_801F3634,leviathan_tidal_wave_request,the request for the tidal wave
+m_riva,D_801F3644,leviathan_tidal_wave_turn,the turn of the tidal wave
+m_riva,D_801F365C,leviathan_splash_request,the request for a splash
+m_riva,D_801F3668,leviathan_drop_turn,the direction of the last drop; it is turned on for each
+m_riva,D_801F3670,leviathan_drop_offset,how far from the ball's middle a drop starts
+m_riva,D_801F36D8,leviathan_pulsing_model_task,the task of the model that pulses
+m_riva,D_801F36DC,leviathan_shard_ways,how far each piece of the ball has flown
+m_riva,D_801F403C,leviathan_shard_steps,how far each piece of the ball flies in one frame
+m_riva,D_801F499C,leviathan_shard_count,the number of pieces of the ball
+m_riva,D_801F49A0,leviathan_rising_waves_task,the task of the rising waves
+m_riva,D_801F49A4,leviathan_targets,"the targets, one bit for each actor"
+m_riva,D_801F49AC,leviathan_caster,the number of the caster
+m_riva,D_801F49B0,leviathan_actor,the number the summon has among the actors
+m_riva,D_801F49B8,leviathan_caster_model,the caster's record among the actors' models
+m_riva,D_801F49BC,leviathan_actor_model,the summon's record among the actors' models
+m_riva,D_801F49C0,leviathan_matrix,the matrix of the summon's space
+m_riva,D_801F49E0,leviathan_view_matrix,the matrix of the summon's space as the camera sees it
+m_rmissile,func_801B0640,DrawMissileVolleyFragment,draws one glowing fragment thrown up by the missiles
+m_rmissile,func_801B085C,DrawMissileVolleyRing,draws the ring that spreads from the place that was hit
+m_rmissile,func_801B0994,DrawMissileVolleyExplosion,draws the dome of light where the missiles hit
+m_rmissile,func_801B0DA0,DrawVolleyMissile,draws one missile with its fire and sparks
+m_rmissile,func_801B134C,RunMissileVolley,runs the volley on one target
+m_rmissile,D_801D2524,missile_volley_dome_model,the model of the dome
+m_rmissile,D_801D42C8,missile_volley_dome_shade_model,the model of the dome with a shade of its own
+m_rmissile,D_801D44A0,missile_volley_fire_frames,the number of pictures of a missile's fire
+m_rmissile,D_801D47DC,missile_volley_fragment_request,the request for a fragment
+m_rmissile,D_801D47E8,missile_volley_ring_turn,the turn of the ring
+m_rmissile,D_801D47F0,missile_volley_ring_request,the request for the ring
+m_rmissile,D_801D4800,missile_volley_dome_light,how bright the dome is
+m_rmissile,D_801D4804,missile_volley_dome_request,the request for the dome
+m_rmissile,D_801D4814,volley_missile_scale,the size of a missile
+m_rmissile,D_801D4824,volley_missile_request,the request for a missile
+m_rmissile,D_801D4834,volley_missile_fire_request,the request for a missile's fire
+m_rmissile,D_801D4840,volley_missile_tail_request,the request for the row of pictures behind a missile
+m_rmissile,D_801EC850,missile_volley_packets,where the next drawing command goes
+m_rocket,func_801B04C8,DrawRocketSmokePuff,draws one puff of smoke
+m_rocket,func_801B06F0,RunRocketSideSmoke,leaves a row of puffs to the side of the muzzle
+m_rocket,func_801B0810,DrawRocket,draws the rocket with its fire and leaves smoke behind it
+m_rocket,func_801B0D98,DrawRocketExplosion,draws the dome of light where the rocket hits
+m_rocket,func_801B11FC,RunRocketEffect,runs the rocket attack on one target
+m_rocket,D_801D2028,rocket_dome_first_shape,the points of the dome in its first shape
+m_rocket,D_801D3DCC,rocket_dome_last_shape,the points of the dome in its last shape
+m_rocket,D_801D5B6C,rocket_dome_model,the model of the dome whose points are moved
+m_rocket,D_801D7910,rocket_dome_shell_model,the second model of the dome
+m_rocket,D_801D7A54,rocket_dome_shade_model,the model of the dome with a shade of its own
+m_rocket,D_801D8514,rocket_smoke_request,the request for a puff of smoke
+m_rocket,D_801D8520,rocket_smoke_animations,the animation of each kind of smoke
+m_rocket,D_801D8530,rocket_smoke_sizes,the size of each kind of smoke
+m_rocket,D_801D8544,rocket_scale,the size of the rocket
+m_rocket,D_801D8554,rocket_request,the request for the rocket
+m_rocket,D_801D8564,rocket_model_turn,turns the rocket's model the way it flies
+m_rocket,D_801D856C,rocket_fire_request,the request for the rocket's fire
+m_rocket,D_801D859C,rocket_dome_light,how bright the dome is
+m_rocket,D_801D85A0,rocket_dome_request,the request for the dome
+m_rocket,D_801F05B4,rocket_packets,where the next drawing command goes
+m_rollfire,func_801B0020,DrawFourFlamesBit,draws one flame and moves it on
+m_rollfire,func_801B0384,EmitFourFlames,starts new flames at the beginning of a stream
+m_rollfire,func_801B0610,RunFourFlames,runs the four streams of flames
+m_rollfire,D_801BCE2C,four_flames_request,the request for a flame
+m_rollfire,D_801BCE38,four_flames_place_work,fast RAM for the place of a flame
+m_rollfire,D_801BCE3C,four_flames_corners,where the four streams start on the attacker's body part
+m_rollfire,D_801BCE5C,four_flames_stream_work,fast RAM for the start and direction of a stream
+m_rollfire,D_801DCE60,four_flames_packets,where the next drawing command goes
+m_rollfire,D_801DCE64,four_flames_targets,"the targets, one bit for each actor"
+m_rollfire,D_801DCE68,four_flames_attacker,the number of the attacker
+m_saikyo,func_801B008C,DrawSonicBlastWave,draws one wave that flies out of the ball
+m_saikyo,func_801B0274,RunSonicBlastOrangeScreen,lights the whole screen up in orange
+m_saikyo,func_801B035C,DrawSonicBlastBall,draws the ball of light and lets waves fly out of it
+m_saikyo,func_801B0810,DrawSonicBlastStone,draws one stone that flies up from the ground
+m_saikyo,func_801B0A68,DrawSonicBlastGroundRing,"draws two rings that spread, with dust and stones"
+m_saikyo,func_801B0F3C,RunSonicBlast,runs Sonic Blast
+m_saikyo,func_801B10A8,StartSonicBlastTask,starts Sonic Blast
+m_saikyo,D_801B118C,sonic_blast_textures,the textures
+m_saikyo,D_801D12EC,sonic_blast_upper_ring_model,the model of the ring at the height of the ball
+m_saikyo,D_801D14E0,sonic_blast_ground_ring_model,the model of the ring on the ground
+m_saikyo,D_801D16D4,sonic_blast_ball_shell_model,the shell of the ball
+m_saikyo,D_801D6008,sonic_blast_wave_request,the request for a wave
+m_saikyo,D_801D6014,sonic_blast_wave_animations,the animation of each kind of wave
+m_saikyo,D_801D6030,sonic_blast_screen_light,how bright the screen's glow is
+m_saikyo,D_801D6034,sonic_blast_ball_request,the request for the ball's models
+m_saikyo,D_801D6044,sonic_blast_ball_models,the eight models of the ball that follow each other
+m_saikyo,D_801D6064,sonic_blast_ball_sprite_request,the request for the sprite in the ball
+m_saikyo,D_801D6070,sonic_blast_ball_light,how bright the ball is
+m_saikyo,D_801D6080,sonic_blast_stone_request,the request for a stone
+m_saikyo,D_801D6090,sonic_blast_stone_models,the model of each kind of stone
+m_saikyo,D_801D60AC,sonic_blast_ring_request,the request for the rings
+m_saikyo,D_801D60BC,sonic_blast_ring_turn,the turn of the rings
+m_saikyo,D_801D60C4,sonic_blast_ball_scale,the size of the ball
+m_saikyo,D_801D60D4,sonic_blast_stone_scale,the size of a stone
+m_saikyo,D_801D60E4,sonic_blast_ring_scale,the size of a ring
+m_saikyo,D_801EE0F4,sonic_blast_packets,where the next drawing command goes
+m_saikyo,D_801EE0F8,sonic_blast_targets,"the targets, one bit for each actor"
+m_sailess,func_801B03FC,StartSilenceTasks,starts Silence
+m_sailess,D_801B0498,silence_textures,the textures
+m_sailess,D_801D0E80,silence_packet_buffer_task,the task that changes the packet buffers

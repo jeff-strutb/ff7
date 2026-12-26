@@ -1,0 +1,436 @@
+address,name,evidence
+80036298,SpuInit,spu: calls _SpuInit with 0
+800362B8,_SpuInit,"spu: resets callbacks, then _spu_init and SpuStart"
+800363B0,SpuStart,spu: opens and enables the event of the SPU's DMA
+8003642C,_spu_init,"spu: text ""SPU:T/O [%s]"""
+800366C0,_spu_writeByIO,"spu: sends words through the data port; text ""SPU:T/O [%s]"""
+8003688C,_spu_FiDMA,"spu: end of a transfer, run by the DMA interrupt; uses 1F801C00"
+8003695C,_spu_Fr_,spu: starts a DMA read; uses 1F8010C0 1F8010C4 1F8010C8
+80036A18,_spu_t,"spu: address, direction and start of a transfer; uses 1F8010C0 1F8010C4 1F8010C8"
+80036CA8,_spu_Fw,"spu: write, by DMA or by port"
+80036D30,_spu_Fr,spu: read
+80036D98,_spu_FsetRXX,spu: stores one SPU register; uses 1F801C00
+80036DE0,_spu_FsetRXXa,spu: stores an address in 8 byte units; uses 1F801C00
+80036E84,_spu_FgetRXXa,spu: reads an address back; uses 1F801C00
+80036EC0,_spu_FsetPCR,spu: priority bits of the DMA control; uses 1F8010F0
+80036F20,_spu_FsetDelayW,spu: bus delay for writing; uses 1F801014
+80036F4C,_spu_FsetDelayR,spu: bus delay for reading; uses 1F801014
+80036F78,_spu_Fw1ts,spu: short wait loop
+80036FD8,_SpuDataCallback,spu: hands DMA channel 4 to DMACallback
+80036FFC,SpuInitMalloc,spu: takes a count and a table of blocks
+800373AC,SpuMalloc,spu: finds a free block in that table
+80037664,_spu_gcSPU,spu: joins free blocks of that table
+80037964,SpuSetNoiseVoice,spu: voice bits at register 194
+80037988,_SpuSetAnyVoice,spu: sets or clears voice bits in a register pair; uses 1F801C00
+80037B90,SpuSetNoiseClock,spu: bits 8 to 13 of the control register; uses 1F801C00
+80037BE0,SpuRead,spu: transfer with mode read
+80037C40,SpuSetReverb,"spu: reverb bit of the control register, checks the work area; uses 1F801C00"
+80037D10,_SpuIsInAllocateArea,spu: looks an address up in the block table
+80037D90,_SpuIsInAllocateArea_,"spu: as _SpuIsInAllocateArea, with an address in 8 byte units"
+80037E1C,SpuSetReverbModeParam,"spu: mask, mode, depth, delay and feedback; uses 1F801C00"
+8003832C,_spu_setReverbAttr,spu: writes 32 reverb registers under a mask; uses 1F801C00
+800387FC,SpuGetReverbModeParam,"spu: gives the kept mode, depth, delay and feedback"
+8003884C,SpuSetReverbDepth,spu: registers 184 and 186; uses 1F801C00
+800388C4,SpuSetReverbVoice,spu: voice bits at register 198
+800388E8,SpuClearReverbWorkArea,spu: writes zeros over the mode's work area
+80038A84,SpuSetIRQ,"spu: interrupt bit of the control register; text ""SPU:T/O [%s]"""
+80038BC4,SpuSetIRQAddr,spu: register 1A4
+80038C04,SpuSetIRQCallback,"spu: keeps the routine, passes it to _SpuCallback"
+80038C48,_SpuCallback,spu: hands interrupt 9 to InterruptCallback
+80038C6C,SpuSetKey,spu: key on and key off registers; uses 1F801C00
+80038E70,SpuGetKeyStatus,spu: key bits and the envelope of a voice; uses 1F801C00
+80038F04,SpuWrite,spu: transfer with mode write
+80038F64,SpuSetTransferStartAddr,spu: keeps the transfer address
+80038FB8,SpuSetTransferMode,spu: keeps DMA or port
+80038FEC,SpuSetTransferCallback,spu: keeps the routine for the end of a transfer
+80039010,SpuSetPitchLFOVoice,spu: voice bits at register 190
+80039034,SpuSetCommonAttr,"spu: master, CD and external volume under a mask; uses 1F801C00"
+800393C8,SpuSetVoiceVolume,spu: voice registers 0 and 2; uses 1F801C00
+80039450,SpuSetVoiceVolumeAttr,spu: voice registers 0 and 2 with modes; uses 1F801C00
+800395C8,SpuSetVoicePitch,spu: voice register 4; uses 1F801C00
+80039644,SpuSetVoiceStartAddr,spu: voice register 6
+800396C0,SpuSetVoiceLoopStartAddr,spu: voice register E
+8003973C,SpuSetVoiceDR,spu: bits 4 to 7 of voice register 8; uses 1F801C00
+800397C8,SpuSetVoiceSL,spu: bits 0 to 3 of voice register 8; uses 1F801C00
+80039850,SpuSetVoiceARAttr,spu: high half of voice register 8 with the mode; uses 1F801C00
+800398EC,SpuSetVoiceSRAttr,spu: bits 6 to 15 of voice register A with the mode; uses 1F801C00
+800399D0,SpuSetVoiceRRAttr,spu: bits 0 to 5 of voice register A with the mode; uses 1F801C00
+80039A74,rsin,"gte: sine, handles the sign and calls sin_1"
+80039AB0,sin_1,gte: looks the quarter up in the sine table
+80039B40,rcos,gte: cosine from the same table
+80039BE0,SetFogNearFar,"gte: works out DQA and DQB from near, far and h"
+80039E40,csqrt,gte: square root through a table
+80039EDC,InitGeom,gte: sets GTE control 24 to 30
+80039F5C,SquareRoot0,gte: count of leading zeros and a table
+80039FEC,InvSquareRoot,gte: gives mantissa and shift
+8003A078,VectorNormalS,"gte: long in, short out"
+8003A08C,VectorNormal,"gte: long in, long out"
+8003A0B8,VectorNormalSS,"gte: short in, short out"
+8003A28C,gteMIMefunc,gte: adds scaled differences to vertices; GTE GPF
+8003A30C,LoadAverage12,gte: GTE GPF GPL
+8003A35C,LoadAverage0,gte: GTE GPF GPL
+8003A3AC,LoadAverageShort12,gte: GTE GPF GPL
+8003A434,LoadAverageShort0,gte: GTE GPF GPL
+8003A4BC,LoadAverageByte,gte: GTE GPF GPL
+8003A51C,LoadAverageCol,gte: GTE GPF GPL
+8003A59C,SquareRoot12,gte: square root with 12 bits of fraction
+8003A63C,CompMatrix,gte: product of two matrices with their offsets; GTE MVMVA; sets GTE control 0 to 4
+8003A79C,MulMatrix0,gte: product into a third matrix; GTE MVMVA; sets GTE control 0 to 4
+8003A8A8,MulRotMatrix0,"gte: rotation matrix times one, into another; GTE MVMVA"
+8003A98C,MulRotMatrix,"gte: rotation matrix times one, in place; GTE MVMVA"
+8003AA74,SetMulMatrix,gte: product goes to the rotation registers; GTE MVMVA; sets GTE control 0 to 4
+8003AB84,ApplyMatrixLV,gte: long vector in two halves; GTE MVMVA; sets GTE control 0 to 4
+8003ACE4,ApplyRotMatrix,gte: short vector by the set matrix; GTE MVMVA
+8003AD14,ScaleMatrixL,gte: scales by rows
+8003AE38,PushMatrix,"gte: text ""Error: Can't push matrix,stack(max 20) is full!""; reads GTE control 0 to 7"
+8003AED8,PopMatrix,"gte: text ""Error: Can't pop matrix,stack is empty!""; sets GTE control 0 to 7"
+8003AF78,ReadRotMatrix,gte: reads GTE control 0 to 7
+8003AFC0,ReadLightMatrix,gte: reads GTE control 8 to 15
+8003B008,ReadColorMatrix,gte: reads GTE control 16 to 23
+8003B05C,MulMatrix,gte: product into the first matrix; GTE MVMVA; sets GTE control 0 to 4
+8003B16C,MulMatrix2,gte: product into the second matrix; GTE MVMVA; sets GTE control 0 to 4
+8003B27C,ApplyMatrix,"gte: short vector in, long vector out; GTE MVMVA; sets GTE control 0 to 4"
+8003B2CC,ApplyMatrixSV,gte: short vector in and out; GTE MVMVA; sets GTE control 0 to 4
+8003B32C,TransMatrix,gte: stores the three offsets of a matrix
+8003B35C,ScaleMatrix,gte: scales by columns
+8003B48C,SetRotMatrix,gte: sets GTE control 0 to 4
+8003B4BC,SetLightMatrix,gte: sets GTE control 8 to 12
+8003B4EC,SetColorMatrix,gte: sets GTE control 16 to 20
+8003B51C,SetTransMatrix,gte: sets GTE control 5 to 7
+8003B53C,SetVertex0,gte: loads GTE data 0 and 1
+8003B54C,SetVertex1,gte: loads GTE data 2 and 3
+8003B55C,SetVertex2,gte: loads GTE data 4 and 5
+8003B56C,SetVertexTri,gte: loads GTE data 0 to 5
+8003B58C,SetRGBfifo,gte: loads GTE data 20 to 22
+8003B5A0,SetIR123,gte: sets GTE data 9 to 11
+8003B5B4,SetIR0,gte: sets GTE data 8
+8003B5C0,SetSZfifo3,gte: sets GTE data 17 to 19
+8003B5D4,SetSZfifo4,gte: sets GTE data 16 to 19
+8003B5EC,SetSXSYfifo,gte: sets GTE data 12 to 14
+8003B600,SetRii,gte: sets GTE control 0 to 4
+8003B614,SetMAC123,gte: sets GTE data 25 to 27
+8003B628,SetData32,gte: sets GTE data 30
+8003B634,SetDQA,gte: sets GTE control 27
+8003B640,SetDQB,gte: sets GTE control 28
+8003B64C,ReadGeomOffset,gte: reads GTE control 24 to 25
+8003B66C,ReadGeomScreen,gte: reads GTE control 26
+8003B67C,SetBackColor,gte: sets GTE control 13 to 15
+8003B69C,SetFarColor,gte: sets GTE control 21 to 23
+8003B6BC,SetGeomOffset,gte: sets GTE control 24 to 25
+8003B6DC,SetGeomScreen,gte: sets GTE control 26
+8003B6EC,LocalLight,gte: GTE MVMVA
+8003B710,DpqColor,gte: GTE DPCS
+8003B72C,NormalColor,gte: GTE NCS
+8003B748,NormalColor3,gte: GTE NCT
+8003B784,NormalColorDpq,gte: GTE NCDS
+8003B7A8,NormalColorDpq3,gte: GTE NCDT
+8003B7F0,NormalColorCol,gte: GTE NCCS
+8003B810,NormalColorCol3,gte: GTE NCCT
+8003B854,ColorDpq,gte: GTE CDP
+8003B87C,ColorCol,gte: GTE CC
+8003B8CC,LightColor,gte: GTE MVMVA
+8003B8F4,DpqColorLight,gte: GTE DCPL
+8003B91C,DpqColor3,gte: GTE DPCT
+8003B958,Intpl,gte: GTE INTPL
+8003B97C,Square12,gte: GTE SQR
+8003B9A4,Square0,gte: GTE SQR
+8003B9CC,AverageZ3,gte: GTE AVSZ3
+8003B9EC,AverageZ4,gte: GTE AVSZ4
+8003BA10,OuterProduct12,gte: GTE OP; sets GTE control 0 to 4; reads GTE control 0 to 4
+8003BA68,OuterProduct0,gte: GTE OP; sets GTE control 0 to 4; reads GTE control 0 to 4
+8003BAC0,Lzc,"gte: GTE data 30 in, 31 out"
+8003BADC,RotTransSV,gte: GTE MVMVA; reads GTE control 31
+8003BB0C,SquareSS12,gte: GTE SQR
+8003BB44,SquareSS0,gte: GTE SQR
+8003BB7C,SquareSL12,gte: GTE SQR
+8003BBAC,SquareSL0,gte: GTE SQR
+8003BBDC,RotTransPers,gte: GTE RTPS; reads GTE control 31
+8003BC0C,RotTransPers3,gte: GTE RTPT; reads GTE control 31
+8003BC6C,RotTrans,gte: GTE MVMVA; reads GTE control 31
+8003BC9C,RotTransPers4,gte: GTE RTPT RTPS; reads GTE control 31
+8003BD1C,RotAverage3,gte: GTE RTPT AVSZ3; reads GTE control 31
+8003BD7C,RotAverage4,gte: GTE RTPT RTPS AVSZ4; reads GTE control 31
+8003BDFC,RotAverageNclip3,gte: GTE RTPT NCLIP AVSZ3; reads GTE control 31
+8003BE8C,RotAverageNclip4,gte: GTE RTPT NCLIP RTPS AVSZ4; reads GTE control 31
+8003BF3C,TransposeMatrix,gte: swaps rows and columns
+8003BF8C,RotMatrix,"gte: three angles, the product X times Y times Z"
+8003C21C,RotMatrixYXZ,"gte: three angles, the product Y times X times Z"
+8003C4AC,RotMatrixZYX,"gte: three angles, the product Z times Y times X"
+8003C73C,RotMatrixX,"gte: one angle, changes rows 1 and 2"
+8003C8DC,RotMatrixY,"gte: one angle, changes rows 0 and 2"
+8003CA7C,RotMatrixZ,"gte: one angle, changes rows 0 and 1"
+8003CC1C,ratan2,gte: angle from y and x through a table
+8003CD9C,_patch_gte,"gte: copies its words into the kernel's handler, called by InitGeom"
+8003CE3C,PadInit,"etc: keeps the mode and calls PAD_init, BIOS B0:15"
+8003CE8C,PadRead,"etc: calls PAD_dr, BIOS B0:16, and gives the pad word inverted"
+8003CEBC,PadStop,"etc: calls StopPAD, BIOS B0:14"
+8003CEDC,VSync,"etc: the count of blanks, or waits for the next; uses 1F801110 1F801814"
+8003D024,v_wait,"etc: text ""VSync: timeout"""
+8003D0C0,ResetCallback,etc: entry 3 of the interrupt table
+8003D0F0,InterruptCallback,etc: entry 2 of the interrupt table
+8003D120,DMACallback,etc: entry 1 of the interrupt table
+8003D150,VSyncCallback,etc: entry 5 of the interrupt table with number 4
+8003D184,VSyncCallbacks,etc: entry 5 of the interrupt table with the number given
+8003D1B4,StopCallback,etc: entry 4 of the interrupt table
+8003D1E4,RestartCallback,etc: entry 6 of the interrupt table
+8003D214,CheckCallback,etc: tells whether an interrupt routine is running
+8003D224,GetIntrMask,etc: reads the interrupt mask; uses 1F801074
+8003D23C,SetIntrMask,etc: swaps the interrupt mask; uses 1F801074
+8003D258,startIntr,etc: clears the tables and hooks the exception entry; uses 1F801070 1F801074 1F8010F0
+8003D334,trapIntr,"etc: calls the routine of each interrupt that is set; text ""unexpected interrupt(%04x)"""
+8003D51C,setIntr,etc: puts a routine in the table and its bit in the mask; uses 1F801074
+8003D670,stopIntr,etc: keeps the masks and gives the entry back; uses 1F801070 1F801074 1F8010F0
+8003D71C,restartIntr,etc: hooks the entry again and puts the masks back; uses 1F801074 1F8010F0
+8003D7D0,startIntrVSync,etc: sets up eight routines for the blank; uses 1F801114
+8003D828,trapIntrVSync,etc: counts the blank and calls the eight routines
+8003D8A0,setIntrVSync,etc: puts a routine in that table
+8003D8F8,startIntrDMA,etc: sets up the routines of the DMA channels; uses 1F8010F4
+8003D948,trapIntrDMA,"etc: calls the routine of each channel that ended; text ""DMA bus error: code=%08x"""
+8003DACC,setIntrDMA,etc: puts a routine in that table and its bits in the DMA control; uses 1F8010F4
+8003DBA0,StSetRing,"cd: keeps the ring's address and size, then clears it"
+8003DBD0,CdInit,"cd: text ""CdInit: Init failed"""
+8003DC60,def_cbsync,cd: delivers event F0000003 with 20
+8003DC88,def_cbready,"cd: delivers event F0000003 with 40, the ready callback CdInit sets"
+8003DCB0,def_cbread,"cd: delivers event F0000003 with 40, the read callback CdInit sets"
+8003DCD8,CdStatus,cd: gives the status byte
+8003DCE8,CdMode,cd: gives the mode byte
+8003DCF8,CdLastCom,cd: gives the last command
+8003DD08,CdLastPos,cd: gives the last position
+8003DD18,CdReset,"cd: mode 0, 1 or 2 picks what is set up"
+8003DD84,CdFlush,cd: calls CD_flush
+8003DDA4,CdSetDebug,cd: swaps the debug level
+8003DDBC,CdComstr,"cd: name of a command, 28 of them; text ""none"""
+8003DDF4,CdIntstr,"cd: name of an interrupt result, 7 of them; text ""none"""
+8003DE2C,CdSync,cd: calls CD_sync
+8003DE4C,CdReady,cd: calls CD_ready
+8003DE6C,CdSyncCallback,cd: swaps the routine CdControl holds back
+8003DE84,CdReadyCallback,cd: swaps the ready routine
+8003DE9C,CdControl,"cd: sends a command, four tries"
+8003DFD4,CdControlF,"cd: as CdControl, without waiting and without a result"
+8003E100,CdControlB,"cd: as CdControl, then waits with CD_sync"
+8003E244,CdMix,cd: calls CD_vol
+8003E268,CdGetSector,cd: calls CD_getsector
+8003E28C,CdDataCallback,cd: hands DMA channel 3 to DMACallback
+8003E2B0,CdDataSync,cd: calls CD_datasync
+8003E2D0,CdIntToPos,"cd: sector to minute, second, sector in packed tens"
+8003E3D4,CdPosToInt,"cd: the way back, less 150"
+8003E454,getintr,"cd: reads and acknowledges the drive's interrupt; text ""DiskError:"""
+8003E9DC,CD_sync,"cd: text ""CD_sync"""
+8003EC60,CD_ready,"cd: text ""CD_ready"""
+8003EF30,CD_cw,"cd: text ""%s..."""
+8003F398,CD_vol,cd: writes the four volumes; uses 1F801800 1F801801 1F801802
+8003F420,CD_flush,cd: drops pending interrupts; uses 1F801020 1F801800 1F801802
+8003F500,CD_initvol,cd: SPU and drive volumes; uses 1F801800 1F801801 1F801802
+8003F5F4,CD_initintr,"cd: clears the callbacks, hooks interrupt 2"
+8003F644,CD_init,"cd: text ""CD_init:"""
+8003F830,CD_datasync,"cd: text ""CD_datasync"""
+8003F99C,CD_getsector,cd: DMA channel 3 from the drive; uses 1F801018 1F801020 1F8010B0
+8003FB8C,CdSearchFile,"cd: text ""%s: path level (%d) error"""
+8003FE98,CD_newmedia,"cd: text ""CD_newmedia: Read error in cd_read(PVD)"""
+8004018C,CD_searchdir,cd: finds a name with its parent in the kept directory table
+80040238,CD_cachefile,"cd: text ""CD_cachefile: dir not found"""
+800404F4,cd_read,"cd: seek, CdRead, CdReadSync; the texts of CD_newmedia name it"
+80040594,CdRead2,"cd: sets the mode, the streaming callbacks and command 1B"
+80040648,CdDiskReady,"cd: commands 1 and 13 until the drive answers; gives 2, 5 or 10"
+8004076C,CdGetDiskType,"cd: reads sector 16 and looks for the ISO mark; text ""CD001"""
+80040898,StClearRing,cd: clears the ring's counters and marks
+800408F8,StUnSetRing,cd: takes the two callbacks off; uses 1F801800 1F801803
+800409E0,StGetBackloc,cd: position after the last frame
+80040A40,StSetStream,"cd: mode, first frame, last frame and two routines"
+80040AC8,StFreeRing,cd: gives the sectors of a frame back
+80040BC4,StGetNext,cd: gives the next whole frame and its header
+80040C88,StSetMask,"cd: keeps mask, start and end"
+80040CA8,StCdInterrupt,cd: takes one streamed sector into the ring; uses 1F801018 1F801020 1F801098
+80041810,StRingStatus,cd: counts free sectors and whole frames
+80041CD4,CdReadBreak,cd: stops a read and puts the callbacks back
+80041D28,CdRead,"cd: sectors, buffer, mode"
+80041E30,CdReadSync,"cd: waits, tries again after a time out"
+80041EFC,CdReadCallback,cd: swaps the read routine
+80041F14,DecDCTReset,press: calls MDEC_rest
+80041F4C,DecDCTGetEnv,press: copies out the tables
+80041FD8,DecDCTPutEnv,press: copies in the two quantizer tables
+80042038,DecDCTBufSize,press: first half word of a run level buffer
+80042044,DecDCTin,"press: sets the depth bits, calls MDEC_in"
+800420C0,DecDCTout,press: calls MDEC_out
+800420E0,DecDCTinSync,press: calls MDEC_in_sync
+80042100,DecDCToutSync,press: calls MDEC_out_sync
+80042120,DecDCTinCallback,press: hands DMA channel 0 to DMACallback
+80042144,DecDCToutCallback,press: hands DMA channel 1 to DMACallback
+80042168,MDEC_rest,"press: text ""MDEC_rest:bad option(%d)"""
+80042270,MDEC_in,press: DMA channel 0 to the decoder; uses 1F801080 1F801084 1F801088
+80042304,MDEC_out,press: DMA channel 1 from the decoder; uses 1F801090 1F801094 1F801098
+80042394,MDEC_in_sync,"press: text ""MDEC_in_sync"""
+8004242C,MDEC_out_sync,"press: text ""MDEC_out_sync"""
+800425FC,DecDCTvlcSize,press: keeps the size limit of DecDCTvlc
+8004262C,DecDCTvlc,"press: unpacks the variable length code, goes on when the source is 0"
+80042990,InitHeap,api: BIOS call A0:39
+800429A0,FlushCache,api: BIOS call A0:44
+800429B0,_bu_init,api: BIOS call A0:70
+800429C0,_96_remove,api: BIOS call A0:72
+800429D0,SetMem,api: BIOS call A0:9F
+800429E0,SystemError,api: BIOS call A0:A1
+800429F0,DeliverEvent,api: BIOS call B0:07
+80042A00,OpenEvent,api: BIOS call B0:08
+80042A10,CloseEvent,api: BIOS call B0:09
+80042A20,WaitEvent,api: BIOS call B0:0A
+80042A30,TestEvent,api: BIOS call B0:0B
+80042A40,EnableEvent,api: BIOS call B0:0C
+80042A50,DisableEvent,api: BIOS call B0:0D
+80042A60,InitPAD,api: BIOS call B0:12
+80042A70,StartPAD,api: BIOS call B0:13
+80042A80,StopPAD,api: BIOS call B0:14
+80042A90,PAD_init,api: BIOS call B0:15
+80042AA0,PAD_dr,api: BIOS call B0:16
+80042AB0,ReturnFromException,api: BIOS call B0:17
+80042AC0,ResetEntryInt,api: BIOS call B0:18
+80042AD0,HookEntryInt,api: BIOS call B0:19
+80042AE0,UnDeliverEvent,api: BIOS call B0:20
+80042AF0,EnterCriticalSection,api: system call 1
+80042B00,ExitCriticalSection,api: system call 2
+80042B10,SetSp,api: swaps the stack pointer
+80042B20,open,api: BIOS call B0:32
+80042B30,read,api: BIOS call B0:34
+80042B40,write,api: BIOS call B0:35
+80042B50,close,api: BIOS call B0:36
+80042B60,format,api: BIOS call B0:41
+80042B70,firstfile,api: BIOS call B0:42
+80042B80,nextfile,api: BIOS call B0:43
+80042B90,erase,api: BIOS call B0:45
+80042BA0,ChangeClearPAD,api: BIOS call B0:5B
+80042BB0,ChangeClearRCnt,api: BIOS call C0:0A
+80042BC0,SetRCnt,api: target and mode of a root counter; uses 1F801100
+80042C60,GetRCnt,api: value of a root counter; uses 1F801100
+80042C98,StartRCnt,api: sets the counter's interrupt bit; uses 1F801070
+80042CCC,StopRCnt,api: clears the counter's interrupt bit; uses 1F801070
+80042D00,ResetRCnt,api: sets the counter to 0; uses 1F801100
+80042D38,exit,api: BIOS call B0:38
+80042D48,puts,c: BIOS call B0:3F
+80042D58,setjmp,c: BIOS call A0:13
+80042D68,strcmp,c: BIOS call A0:17
+80042D78,strncmp,c: BIOS call A0:18
+80042D88,bcopy,c: BIOS call A0:27
+80042D98,memcpy,c: BIOS call A0:2A
+80042DA8,rand,c: BIOS call A0:2F
+80042DB8,srand,c: BIOS call A0:30
+80042DC8,printf,c: BIOS call A0:3F
+80042DD8,sprintf,"c: buffer, format, values; text ""0123456789ABCDEF"""
+80043634,strlen,c: BIOS call A0:1B
+80043644,memchr,c: BIOS call A0:2E
+80043654,memmove,c: copies from the end when the blocks can overlap
+800436C0,LoadTPage,"gpu: LoadImage with the width by depth, then GetTPage"
+800437AC,LoadClut,"gpu: LoadImage of 256 by 1, then GetClut"
+80043814,SetDefDrawEnv,gpu: fills a drawing environment
+800438D4,SetDefDispEnv,gpu: fills a display environment
+80043910,SetVideoMode,gpu: swaps the video mode
+80043928,GetVideoMode,gpu: gives the video mode
+80043938,ResetGraph,"gpu: text ""ResetGraph:jtb=%08x,env=%08x"""
+80043A94,SetGraphReverse,"gpu: text ""SetGraphReverse(%d)..."""
+80043BA8,SetGraphDebug,"gpu: text ""SetGraphDebug:level:%d,type:%d reverse:%d"""
+80043C14,SetGraphQueue,"gpu: text ""SetGrapQue(%d)..."""
+80043CC0,GetGraphType,gpu: gives the type byte
+80043CD0,GetGraphDebug,gpu: gives the level byte
+80043CE0,DrawSyncCallback,"gpu: text ""DrawSyncCallback(%08x)..."""
+80043D3C,SetDispMask,"gpu: text ""SetDispMask(%d)..."""
+80043DD8,DrawSync,"gpu: text ""DrawSync(%d)..."""
+80043E44,checkRECT,"gpu: compares a rectangle with the size of the video memory; text ""%s:bad RECT"""
+80043F6C,ClearImage,"gpu: text ""ClearImage"""
+80044000,LoadImage,"gpu: text ""LoadImage"""
+80044064,StoreImage,"gpu: text ""StoreImage"""
+800440C8,MoveImage,"gpu: text ""MoveImage"""
+8004418C,ClearOTag,"gpu: text ""ClearOTag(%08x,%d)..."""
+80044244,ClearOTagR,"gpu: text ""ClearOTagR(%08x,%d)..."""
+800442DC,DrawPrim,"gpu: waits, then sends one primitive's words"
+8004433C,DrawOTag,"gpu: text ""DrawOTag(%08x)..."""
+800443B0,PutDrawEnv,"gpu: text ""PutDrawEnv(%08x)..."""
+80044474,GetDrawEnv,"gpu: copies the kept environment, 92 bytes"
+800444AC,PutDispEnv,"gpu: text ""PutDispEnv(%08x)..."""
+800448D0,GetDispEnv,"gpu: copies the kept environment, 20 bytes"
+80044908,GetODE,gpu: top bit of the GPU's status
+8004493C,SetTexWindow,gpu: command E2
+80044978,SetDrawArea,gpu: commands E3 and E4
+800449FC,SetDrawOffset,gpu: command E5
+80044A40,SetPriority,gpu: command E6
+80044A68,SetDrawMode,gpu: commands E1 and E2
+80044AC0,SetDrawEnv,gpu: builds the primitive of a drawing environment
+80044D64,get_mode,gpu: makes command E1
+80044DC0,get_cs,gpu: makes command E3
+80044E8C,get_ce,gpu: makes command E4
+80044F58,get_ofs,gpu: makes command E5
+80044FA0,get_tw,gpu: makes command E2
+80045024,get_dx,gpu: display x by type and reverse
+800450E0,_status,gpu: reads the GPU's status; uses 1F801814
+800450F8,_otc,gpu: clears an ordering table with DMA channel 6; uses 1F8010E0 1F8010E4 1F8010E8
+800451E0,_clr,gpu: fills a rectangle
+80045400,_dws,gpu: sends an image to the video memory; uses 1F8010A0 1F8010A4 1F8010A8
+80045654,_drs,gpu: reads an image from the video memory; uses 1F8010A0 1F8010A4 1F8010A8
+800458F0,_ctl,gpu: writes a control command and keeps it; uses 1F801814
+8004591C,_getctl,gpu: gives the kept control command
+80045934,_cwb,gpu: sends words through the data port; uses 1F801810 1F801814
+80045984,_cwc,gpu: starts DMA channel 2 with a list; uses 1F8010A0 1F8010A4 1F8010A8
+800459D0,_param,"gpu: control command 10, asks for a value; uses 1F801810 1F801814"
+80045A00,_addque,gpu: _addque2 with a size of 0
+80045A24,_addque2,gpu: puts a call in the queue of 64; uses 1F8010A8 1F801814
+80045D18,_exeque,gpu: runs the calls of the queue; uses 1F8010A8 1F801814
+8004602C,_reset,gpu: clears queue and GPU; uses 1F8010A8 1F8010F0 1F801814
+80046168,_sync,"gpu: waits for the queue, or counts it; uses 1F8010A8 1F801814"
+800462B0,set_alarm,gpu: keeps the blank count plus 240
+800462E4,get_alarm,"gpu: text ""GPU timeout:que=%d,stat=%08x,chcr=%08x,madr=%08x,"""
+80046450,_version,gpu: finds the type of the GPU; uses 1F801810 1F801814
+8004655C,GPU_cw,gpu: BIOS call A0:49
+8004656C,GetTPage,"gpu: page number from depth, blend, x and y"
+80046634,GetClut,gpu: number from x and y
+8004664C,DumpTPage,"gpu: text ""tpage: (%d,%d,%d,%d)"""
+8004671C,DumpClut,"gpu: text ""clut: (%d,%d)"""
+8004675C,NextPrim,gpu: follows the link of a primitive
+80046778,IsEndPrim,gpu: compares the link with FFFFFF
+80046794,AddPrim,gpu: links one primitive in
+800467D0,AddPrims,gpu: links a chain in
+8004680C,CatPrim,gpu: links two primitives
+80046830,TermPrim,gpu: sets the link to FFFFFF
+80046848,SetSemiTrans,gpu: bit 1 of the code
+80046870,SetShadeTex,gpu: bit 0 of the code
+80046898,SetPolyF3,"gpu: length 4, code 20"
+800468AC,SetPolyFT3,"gpu: length 7, code 24"
+800468C0,SetPolyG3,"gpu: length 6, code 30"
+800468D4,SetPolyGT3,"gpu: length 9, code 34"
+800468E8,SetPolyF4,"gpu: length 5, code 28"
+800468FC,SetPolyFT4,"gpu: length 9, code 2C"
+80046910,SetPolyG4,"gpu: length 8, code 38"
+80046924,SetPolyGT4,"gpu: length 12, code 3C"
+80046938,SetSprt8,"gpu: length 3, code 74"
+8004694C,SetSprt16,"gpu: length 3, code 7C"
+80046960,SetSprt,"gpu: length 4, code 64"
+80046974,SetTile1,"gpu: length 2, code 68"
+80046988,SetTile8,"gpu: length 2, code 70"
+8004699C,SetTile16,"gpu: length 2, code 78"
+800469B0,SetTile,"gpu: length 3, code 60"
+800469C4,SetLineF2,"gpu: length 3, code 40"
+800469D8,SetLineG2,"gpu: length 4, code 50"
+800469EC,SetLineF3,"gpu: length 5, code 48, end mark 55555555"
+80046A0C,SetLineG3,"gpu: length 7, code 58, end mark 55555555"
+80046A2C,SetLineF4,"gpu: length 6, code 4C, end mark 55555555"
+80046A4C,SetLineG4,"gpu: length 9, code 5C, end mark 55555555"
+80046A6C,SetBlockFill,"gpu: length 3, code 02"
+80046A9C,MargePrim,"gpu: joins the lengths of two primitives, at most 32"
+80046AD0,DumpDrawEnv,"gpu: text ""clip (%3d,%3d)-(%d,%d)"""
+80046C50,DumpDispEnv,"gpu: text ""disp   (%3d,%3d)-(%d,%d)"""
+80046CFC,OpenTIM,gpu: keeps the address
+80046D0C,ReadTIM,gpu: next picture of the file
+80046D74,OpenTMD,gpu: opens a model file and gives its count
+80046DB4,ReadTMD,gpu: next primitive of the model
+80048498,memset,c: BIOS call A0:2B
+800484A8,BreakDraw,gpu: stops the list DMA and gives where it stood; uses 1F8010A0 1F8010A8
+80048540,IsIdleGPU,gpu: looks at the GPU's idle bit up to a count; uses 1F801814
+800485A0,ContinueDraw,"gpu: saves the drawing state, links the lists, starts the DMA again; uses 1F8010A0 1F8010A4 1F8010A8"
+80048968,_card_info,api: BIOS call A0:AB
+80048978,_card_load,api: BIOS call A0:AC
+80048988,_card_auto,api: BIOS call A0:AD
+80048998,_card_clear,"api: _new_card, then writes block 63"
+800489D0,_card_write,api: BIOS call B0:4E
+800489E0,_new_card,api: BIOS call B0:50
+800489F0,InitCARD,"api: InitCARD2 and the kernel patches, interrupts off"
+80048A44,StartCARD,api: StartCARD2 with interrupts off
+80048A7C,StopCARD,"api: StopCARD2, then takes the patches back"
+80048AAC,InitCARD2,api: BIOS call B0:4A
+80048ABC,StartCARD2,api: BIOS call B0:4B
+80048ACC,StopCARD2,api: BIOS call B0:4C

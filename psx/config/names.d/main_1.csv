@@ -1,0 +1,153 @@
+segment,token,name,meaning
+main,func_800110B8,StartNothing,does nothing; the compiler calls it first
+main,func_800110C0,ProgramStart,clears the memory and calls the main routine
+main,func_8001117C,SoundPlayMenu,plays a sound effect of the menu's kind
+main,func_800111E4,BattleEnter,goes into a battle and comes back when it is over
+main,func_80011274,SoundLoadAgain,loads the sound driver's effects again
+main,func_800112E8,WorldMapRun,loads the world map's program and runs it
+main,func_8001146C,LoadingFadeDraw,goes on fading the screen while a program is loaded
+main,func_8001155C,ScreenBlankRun,runs at every blank of the screen and moves the clocks
+main,func_8001171C,LibrariesStart,"starts the libraries for screen, geometry, sound and buttons"
+main,func_80011784,ScreenBuffersInit,sets up the two pictures that are drawn and shown in turn
+main,func_80011860,FieldRun,loads the field's program and runs it
+main,func_80011920,KeptFieldForget,forgets the field whose data was kept in memory
+main,func_80011938,SoundLoadAtStart,loads the sound driver's instruments and effects when the game starts
+main,func_800119E4,SavePlaceWrite,writes into the saved game where the party stands
+main,func_80011AEC,SavePlaceRead,puts the party where the saved game says
+main,func_80011BB4,SavePlaceInit,sets the place a new game starts at
+main,func_80011C1C,GameMain,the game's main routine
+main,func_80012840,FadeSetBlend,sets how the fade's colour is blended with the picture
+main,func_800128B8,FadeInit,sets up the tiles of the fade
+main,func_800129D0,ScreenCopyToOther,copies the picture that is shown to the place of the other
+main,func_80012A8C,FadeDrawGrey,lays one grey over the picture
+main,func_80012DB0,FadeDrawAtLevel,lays a colour over the picture as strong as the fade has got
+main,func_800131B8,FadeDrawColour,lays a colour over the picture as it is
+main,func_800134F4,FadeStepDown,moves a fade towards the clear picture
+main,func_80013564,FadeStepUp,moves a fade towards the full colour
+main,func_800135C0,FadeBetween,finds a value on the way from one to another
+main,func_80013624,FadeStepColour,moves a fade from one colour to another on by one step
+main,func_80013800,LoadingFadeStep,goes on darkening the screen while a program is loaded
+main,func_800138EC,FadeRun,draws one step of the field's fade
+main,func_80013C9C,SwirlStep,works out the next picture of the swirl
+main,func_800140A4,SwirlDraw,draws the swirl at each second blank of the screen
+main,func_800140F4,SwirlStart,starts the swirl in front of a battle
+main,func_800144D8,BattleFileSector,tells where on the disc a file of the battle's table begins
+main,func_800144F0,DiscSeekSector,moves the disc's head to a sector
+main,func_80014510,BattleFileSeek,moves the disc's head to a file of the battle's table
+main,func_80014540,NextProgramLoad,starts to load the program that follows the battle
+main,func_80014578,BattleFileLoad,starts to load a file of the battle's table
+main,func_800145BC,DiscWait,waits until the disc reader has nothing more to do
+main,func_80014608,BattleNothing,does nothing
+main,func_80014610,BattleFileTableLoad,reads the battle's table of files from the disc
+main,func_80014658,BattleProgramRun,loads a program of the battle and runs it
+main,func_800146A4,BattleRun,runs the battle and its test menu until the game is in another mode
+main,func_80014750,KernelUnpack,unpacks KERNEL.BIN: the game's tables and all its texts
+main,func_80014804,WindowUnpack,unpacks WINDOW.BIN: the menu's pictures and the letters' widths
+main,func_800148A0,BattleSettingsClear,clears what is left of the last battle's settings
+main,func_800148B4,KernelInit,sets up what the battle and the menus share when the game starts
+main,func_80014934,SavedGameInit,sets the saved game back to the one a new game starts with
+main,func_80014980,PictureLoad,moves a picture and its palette to the picture memory
+main,func_800149E0,DrawWait,waits until everything that was to be drawn is drawn
+main,func_80014A00,WordsCopy,copies memory word by word
+main,func_80014A38,BitHighest,finds the highest bit that is set
+main,func_80014A58,BitsCount,counts the bits that are set
+main,func_80014A84,BitPickRandom,picks one of the bits that are set by chance
+main,func_80014B08,NumberChangeWithin,changes a number and keeps it between 0 and a limit
+main,func_80014B54,RandomNextPlace,goes on to the next of the eight places random numbers are drawn from
+main,func_80014B70,RandomByte,gives a random number from 0 to 255
+main,func_80014BA8,RandomBelow,gives a random number below a limit
+main,func_80014BE4,RandomHalf,gives a random number from 0 to 65535
+main,func_80014C44,RandomInit,sets the eight places random numbers are drawn from
+main,func_80014C70,TextSectionsClear,empties the memory for texts
+main,func_80014C80,TextSectionNew,takes memory for the next section of texts
+main,func_80014CBC,TextFindLook,finds the look that belongs to an attack or an item
+main,func_80014D58,TextCopy,copies a text without its end
+main,func_80014D9C,TextFindPacked,finds a packed text
+main,func_80014DD0,TextPutSection,puts a text of a section into another text
+main,func_80014E0C,TextPutName,puts a character's name into a text
+main,func_80014E74,TextFill,copies a text and puts in the names and numbers it calls for
+main,func_800150E4,TextUnpack,unpacks a text
+main,func_800151F4,BattleTextFindPacked,finds a text of the battle that is still packed
+main,func_8001521C,BattleTextGet,gives a text of the battle
+main,func_80015248,TextGetFor,gives the name or the description of nearly anything
+main,func_800155A4,BattleErrorSet,notes that one of the battle's queues has run full
+main,func_800155B0,BattleErrorStop,stops the battle when an error was noted
+main,func_80015654,ResultsExpInit,gets ready to count experience up
+main,func_80015668,ResultsExpStep,counts the experience won in a battle up by one step
+main,func_800159B0,ResultsItemsTake,puts the items that were taken after a battle into the bag
+main,func_80015AFC,CharacterGrowthGet,reads one value of a character's record of growth and limits
+main,func_80015B44,ArchiveOpen,opens an archive
+main,func_80015B50,ArchiveNextKind,tells the kind of the next file
+main,func_80015B88,ArchiveNextSize,tells how long the next file is when it is unpacked
+main,func_80015BC0,ArchiveNextUnpack,unpacks the next file and goes on to the one after it
+main,func_80015C3C,ArchiveUnpackKind,unpacks the first file of a kind
+main,func_80015CA0,ProgramUnpack,unpacks a program to where it runs
+main,func_80015D14,InflateTakeTable,takes memory for a table
+main,func_80015D64,InflateBuildTables,builds the tables that decode one set of codes
+main,func_80016320,InflateFreeTables,gives the memory of linked tables back
+main,func_80016340,InflateCodes,unpacks the codes of one block
+main,func_800166C0,InflateStoredBlock,copies a block that was stored without packing
+main,func_80016808,InflateFixedBlock,unpacks a block that uses the codes the method lays down
+main,func_800169B8,InflateOwnCodesBlock,unpacks a block that brings its own codes
+main,func_80016F90,InflateBlock,unpacks one block
+main,func_8001708C,InflateAll,unpacks all blocks of a file
+main,func_80017108,InflateFile,unpacks a gzip file
+main,func_80017238,MateriaLevelGet,takes a materia's word apart and tells its level
+main,func_8001726C,MateriaGiveAp,gives a member's materia the AP won in a battle
+main,func_80017678,MateriaPartyBonuses,adds up what the party's materia do outside a battle
+main,func_8001786C,MemberStatsWorkOut,works out the values a member of the party fights with
+main,func_80017E68,MateriaPairApply,lets two materia work together when their slots are joined
+main,func_80017F38,MateriaPairSort,finds out which of two joined materia supports the other
+main,func_80018028,MateriaSupportApply,applies a support materia to the materia it is joined with
+main,func_80018220,MateriaElementApply,puts the element of a materia into the weapon or the armour
+main,func_800182FC,MateriaStatesApply,puts the states a materia causes into the weapon or the armour
+main,func_80018390,MateriaCommandSupport,applies the support materia with effect 84 to commands
+main,func_8001840C,MateriaMagicSupport,applies the support materia with effect 85 to magic and summons
+main,D_8009C560,game_mode,"which program runs: 1 the field, 2 a battle, 3 the world map, and so on"
+main,D_800965EC,last_game_mode,the mode before this one
+main,D_80095DD4,blank_picture,what the blank of the screen draws while the disc is read
+main,D_80075DEC,screen_buffer,which of the two pictures is drawn
+main,D_8007E7A0,fade_lists,the start of the list with the fade for each of the two pictures
+main,D_8007EAAC,draw_settings,how each of the two pictures is drawn
+main,D_8007EB68,display_settings,how each of the two pictures is shown
+main,D_8009A068,fade_covers,the tiles of the fade for each of the two pictures
+main,D_80048CFC,program_files,where on the disc the programs and the sound files lie
+main,D_80048D84,battle_files,where on the disc the battle's files lie
+main,D_80071744,next_program_sector,where the program that follows the battle lies on the disc
+main,D_80095DD8,next_program_size,how long it is
+main,D_800722C8,next_program_memory,where it is put
+main,D_80071E28,world_map_state,what the world map starts from and why it ended
+main,D_800716D0,battle_request_flags,flags the next battle gets on top of its own
+main,D_80071A58,loading_fade,whether the screen fades while a program is loaded; 3 is the slow fade
+main,D_80071A5C,kept_field,the field whose data is still in memory
+main,D_8009A000,sound_command,the command for the sound driver
+main,D_80062E18,random_place,which of the eight places is in use
+main,D_80062E10,random_places,the eight places random numbers are drawn from
+main,D_80083084,random_table,the table of random numbers
+main,D_80062E1C,text_section_count,number of text sections in memory
+main,D_80062E20,text_memory_used,bytes of the text memory in use
+main,D_80069490,text_sections,where each text section begins
+main,D_80063690,text_memory,the memory for texts
+main,D_80063560,unpacked_text,the text that was unpacked last
+main,D_80062F14,battle_error,the error that was noted
+main,D_80062E30,archive_next,the next file of the open archive
+main,D_80062E44,inflate_memory,the memory for the tables
+main,D_80062D54,inflate_memory_used,words of the table memory in use
+main,D_80062E34,inflate_written,bytes unpacked so far
+main,D_80062E38,inflate_read,bytes read so far
+main,D_80062E3C,inflate_source,the packed file
+main,D_80062E40,inflate_target,the unpacked file
+main,D_80062E48,inflate_bits,bits that are read but not used
+main,D_80062E4C,inflate_bit_count,how many they are
+main,D_80062E50,inflate_table_entries,table entries made
+main,D_80062D58,inflate_length_bits,bits the first table of lengths takes at once
+main,D_80062D5C,inflate_distance_bits,bits the first table of distances takes at once
+main,D_80062F18,gil_bonus,what the party's materia add to the gil; 16 is as always
+main,D_80062F19,encounter_rate,what they do to the number of battles; 16 is as always
+main,D_80062F1A,chocobo_bonus,what they add to the chocobos met
+main,D_80062F1B,preemptive_bonus,what they add to the first strikes
+main,D_80062E60,member_stats,the battle values of the member that is worked on
+main,D_800730D0,materia_records,facts about each materia
+main,D_80075D04,experience_count,the experience of the party as it is counted up
+main,D_8009D7E4,experience_shown,what the results show of each member
+main,D_8009D808,items_won,the items that can be taken after a battle

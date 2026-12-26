@@ -1,0 +1,76 @@
+segment,token,name,meaning
+m_brizag2,func_801B0000,SwitchIce3AllPacketBuffer,gives the effect the other packet buffer in every frame
+m_brizag2,func_801B0054,StartIce3AllEffect,starts the spell; the battle calls it
+m_brizag2,func_801B0074,Ice3AllAngleBetween,gives the angle between two directions and the axis to turn around
+m_brizag2,func_801B0150,MakeIce3AllAxisMatrix,makes the matrix of a turn around any axis
+m_brizag2,func_801B048C,DrawIce3AllTexturedTriangles,draws the triangles with a texture of a model of ice
+m_brizag2,func_801B06F8,DrawIce3AllTexturedQuads,draws the quads with a texture of a model of ice
+m_brizag2,func_801B09C4,DrawIce3AllShadedTriangles,draws the triangles with a colour at each corner of a model of ice
+m_brizag2,func_801B0C04,DrawIce3AllShadedQuads,draws the quads with a colour at each corner of a model of ice
+m_brizag2,func_801B0EB4,DrawIce3AllMesh,draws a whole model of ice
+m_brizag2,func_801B0F78,SetUpIce3AllTexturedTrianglePieces,makes a flying piece of every triangle with a texture
+m_brizag2,func_801B123C,SetUpIce3AllTexturedQuadPieces,makes a flying piece of every quad with a texture
+m_brizag2,func_801B1524,SetUpIce3AllShadedTrianglePieces,makes a flying piece of every triangle with a colour at each corner
+m_brizag2,func_801B17E8,SetUpIce3AllShadedQuadPieces,makes a flying piece of every quad with a colour at each corner
+m_brizag2,func_801B1AD0,SetUpIce3AllPieces,makes the pieces a model of ice will come apart into
+m_brizag2,func_801B1B68,DrawIce3AllTexturedTrianglePieces,moves and draws the pieces made of triangles with a texture
+m_brizag2,func_801B200C,DrawIce3AllTexturedQuadPieces,moves and draws the pieces made of quads with a texture
+m_brizag2,func_801B2548,DrawIce3AllShadedTrianglePieces,moves and draws the pieces made of triangles with a colour at each corner
+m_brizag2,func_801B29DC,DrawIce3AllShadedQuadPieces,moves and draws the pieces made of quads with a colour at each corner
+m_brizag2,func_801B2F08,DrawIce3AllPieces,moves and draws a model of ice in its pieces
+m_brizag2,func_801B2FCC,DrawIce3AllLine,draws a straight line between two places; nothing is known to use it
+m_brizag2,func_801B30D0,DrawIce3AllLightLine,draws the ten lights along a line
+m_brizag2,func_801B3294,RunIce3AllLightLine,runs the line of lights between the middle of the ice and the camera
+m_brizag2,func_801B3474,RunIce3AllStuckShard,draws a shard that stays until the end of the volleys
+m_brizag2,func_801B3640,RunIce3AllShard,draws a shard that goes out once it has arrived
+m_brizag2,func_801B3844,RunIce3AllGroundIce,grows the ice over the ground and lets it break
+m_brizag2,func_801B3A1C,RunIce3AllBlock,lets the block of ice fall and break
+m_brizag2,func_801B3BFC,RunIce3AllWave,draws the wave that runs out where the block broke
+m_brizag2,func_801B3D94,DrawIce3AllSinkingClouds,draws a group of eight clouds that sink; nothing is known to use it
+m_brizag2,func_801B3F24,RunIce3AllPuff,draws one puff of smoke and moves it on
+m_brizag2,func_801B4124,DrawIce3AllSpreadingClouds,draws a group of twenty clouds that fly apart; nothing is known to use it
+m_brizag2,func_801B438C,RunIce3AllShards,sends the volleys of shards
+m_brizag2,func_801B46E0,RunIce3AllSmoke,sends out puffs of smoke where the block breaks
+m_brizag2,func_801B498C,RunIce3AllRibbon,draws one ribbon that runs round the targets
+m_brizag2,func_801B5258,RunIce3All,runs the spell on all targets
+m_brizag2,func_801B57EC,SetUpIce3All,finds the middle of the targets and starts the course
+m_brizag2,func_801B58B4,StartIce3AllTasks,starts the spell on all targets
+m_brizag2,D_801B5938,ice3_all_textures,the pictures for the texture memory
+m_brizag2,D_801D5E58,ice3_all_shard_model,the model of a shard
+m_brizag2,D_801D5F9C,ice3_all_block_model,the model of the block of ice
+m_brizag2,D_801D73C0,ice3_all_ground_model,the model of the ice on the ground
+m_brizag2,D_801D879C,ice3_all_wave_model,the model of the wave
+m_brizag2,D_801D8E30,ice3_all_ribbon_colours,the colours of the ribbons; four in a row belong together
+m_brizag2,D_801D8EB0,ice3_all_ribbon_starts,when each of the 18 ribbons starts and its numbers
+m_brizag2,D_801D90F0,ice3_all_light_pictures,how each of the pictures of the lights is drawn
+m_brizag2,D_801D9170,ice3_all_lights,"picture, part of the way and size of each of the ten lights"
+m_brizag2,D_801D91E8,ice3_all_puff_up,the way the picture of a puff points before it is turned
+m_brizag2,D_801D91F8,ice3_all_sinking_cloud_request,how a cloud of the group of eight is drawn
+m_brizag2,D_801D9204,ice3_all_puff_request,how a puff of smoke is drawn
+m_brizag2,D_801D9210,ice3_all_spreading_cloud_request,how a cloud of the group of twenty is drawn
+m_brizag2,D_801D921C,ice3_all_shard_turns_x,the turn about x of each shard of a volley
+m_brizag2,D_801D9228,ice3_all_shard_turns_y,the turn about y of each shard of a volley
+m_brizag2,D_801D9234,ice3_all_volley_frames,the frame each volley starts in
+m_brizag2,D_801D9240,ice3_all_volley_flight_frames,the least number of frames each volley flies
+m_brizag2,D_801D924C,ice3_all_volley_turns_x,the turn about x of each volley
+m_brizag2,D_801D9258,ice3_all_volley_turns_y,the turn about y of each volley
+m_brizag2,D_801D9264,ice3_all_packet_buffer_first,the first buffer for drawing commands
+m_brizag2,D_801E1A64,ice3_all_packet_buffer_second,the second buffer for drawing commands
+m_brizag2,D_801EA264,ice3_all_next_packet,where the next packet goes
+m_brizag2,D_801EA268,ice3_all_packet_task,the task that gives out the packet buffers
+m_brizag2,D_801EA26C,ice3_all_targets,the targets as bits
+m_brizag2,D_801EA270,ice3_all_targets_middle,the middle of all targets
+m_brizag2,D_801EA27C,ice3_all_block_pieces,the pieces the block of ice comes apart into
+m_brizag2,D_801ECA7C,ice3_all_ground_pieces,the pieces the ice on the ground comes apart into
+m_brizag2,D_801EE87C,ice3_all_clouds,the 222 clouds the two groups are taken from; nothing is known to fill it
+m_brizara,func_801B0000,DrawIce2Gathering,draws a crystal that turns and gets smaller until it is gone
+m_brizara,func_801B01C8,DrawIce2Crystal,draws a crystal that grows and stands and fades
+m_brizara,func_801B03A4,RunIce2,runs the spell at one target and tells the battle of the hit
+m_brizara,func_801B0634,StartIce2OnTarget,starts the spell at one target
+m_brizara,func_801B06B4,SwitchIce2PacketBuffer,gives the effect the other packet buffer in every frame
+m_brizara,func_801B0714,StartIce2Effect,starts the spell
+m_brizara,D_801B07A4,ice2_textures,the pictures for the texture memory
+m_brizara,D_801B8F78,ice2_gathering_request,how a crystal that gets smaller is drawn
+m_brizara,D_801B8F88,ice2_crystal_request,how a crystal that stands is drawn
+m_brizara,D_801B8F98,ice2_packet_buffers,the two buffers for drawing commands
+m_brizara,D_801D8F98,ice2_next_packet,where the next packet goes

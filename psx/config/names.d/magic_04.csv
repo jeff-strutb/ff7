@@ -1,0 +1,167 @@
+segment,token,name,meaning
+m_biora,func_801B0020,RunBio2Blob,draws one blob of poison with a surface that ripples
+m_biora,func_801B0588,RunBio2FumeSource,lets fumes rise round the target for 20 frames
+m_biora,func_801B0734,RunBio2Effect,runs the spell at one target and tells the battle of the hit
+m_biora,func_801B0A94,StartBio2OnTarget,starts the spell at one target
+m_biora,func_801B0B90,StartBio2,starts the spell
+m_biora,D_801B0C00,bio2_textures,the pictures for the texture memory
+m_biora,D_801CCC10,bio2_blob_request,how a blob is drawn
+m_biora,D_801CCC20,bio2_blob_models,the four models of a blob; their points are changed in every frame
+m_biora,D_801CCC30,bio2_blob_rest_shapes,the same points as they are at rest
+m_biora,D_801CCC40,bio2_blob_matrix,the size and place of the blob that is drawn
+m_biora,D_801ECC78,bio2_next_packet,where the next packet goes
+m_blaster,func_801B0020,SwitchBlasterPacketBuffer,gives the effect the other packet buffer in every frame
+m_blaster,func_801B0080,DrawBlasterExplosion,draws an explosion at the target
+m_blaster,func_801B01C0,DrawBlasterRing,draws a ring that closes in on the muzzle
+m_blaster,func_801B030C,DrawBlasterCharge,draws the ball of light that gathers at the muzzle
+m_blaster,func_801B0654,DrawBlasterFlash,shows the flash that ends the shot
+m_blaster,func_801B0778,DrawBlasterTrailRing,draws a ring that the shot leaves behind
+m_blaster,func_801B08FC,DrawBlasterBeam,draws the beam from the muzzle to the shot
+m_blaster,func_801B0BC4,DrawBlasterShot,draws the shot on its way to the target
+m_blaster,func_801B0F50,DrawBlasterFireball,draws the ball of fire at the target
+m_blaster,func_801B116C,DrawBlasterMuzzleFlash,draws the flash at the muzzle
+m_blaster,func_801B12C8,RunBlaster,runs the attack at one target
+m_blaster,func_801B18D8,StartBlasterOnTarget,starts the attack at one target and works out the way to it
+m_blaster,func_801B19DC,StartBlaster,starts the attack
+m_blaster,D_801B1A58,blaster_textures,the pictures for the texture memory
+m_blaster,D_801D2070,blaster_charge_model,the still part of the gathering light
+m_blaster,D_801D2814,blaster_charge_turning_model,the part of the gathering light that turns
+m_blaster,D_801D2FB8,blaster_shot_model_first,the first of the shot's three models
+m_blaster,D_801D3F5C,blaster_shot_model_second,the second of the shot's three models
+m_blaster,D_801D4F00,blaster_shot_model_third,the third of the shot's three models
+m_blaster,D_801D52A8,blaster_fireball_model,the part of the ball of fire that stays the same
+m_blaster,D_801D90E0,blaster_flash_model,the model of the last flash
+m_blaster,D_801D98A0,blaster_explosion_request,how an explosion is drawn
+m_blaster,D_801D98AC,blaster_explosion_animations,the two sprites of the explosions
+m_blaster,D_801D98B8,blaster_ring_turn,the turn of a ring at the muzzle
+m_blaster,D_801D98C0,blaster_ring_request,how a ring at the muzzle is drawn
+m_blaster,D_801D98D0,blaster_charge_brightness,how bright the gathering light is
+m_blaster,D_801D98D4,blaster_charge_request,how the gathering light is drawn
+m_blaster,D_801D98E4,blaster_charge_glow_request,how the flicker in the gathering light is drawn
+m_blaster,D_801D98F0,blaster_flash_request,how the last flash is drawn
+m_blaster,D_801D9900,blaster_trail_ring_turn,the turn of a ring behind the shot
+m_blaster,D_801D9908,blaster_trail_ring_request,how a ring behind the shot is drawn
+m_blaster,D_801D9918,blaster_beam_brightness,how bright the beam is
+m_blaster,D_801D991C,blaster_beam_request,how the beam is drawn
+m_blaster,D_801D992C,blaster_beam_turn,the turn of the beam's model
+m_blaster,D_801D9934,blaster_shot_brightness,how bright the shot is
+m_blaster,D_801D9938,blaster_shot_size,the size of the shot
+m_blaster,D_801D9948,blaster_shot_request,how the shot is drawn
+m_blaster,D_801D9958,blaster_shot_glow_request,how the flicker in the shot is drawn
+m_blaster,D_801D9964,blaster_shot_turn,the turn of the shot's models
+m_blaster,D_801D996C,blaster_fireball_request,how the ball of fire is drawn
+m_blaster,D_801D997C,blaster_fireball_shapes,the eight models the ball of fire goes through
+m_blaster,D_801D999C,blaster_fireball_glow_request,how the flicker in the ball of fire is drawn
+m_blaster,D_801D99A8,blaster_muzzle_flash_turn,the turn of the flash at the muzzle
+m_blaster,D_801D99B0,blaster_muzzle_flash_request,how the flash at the muzzle is drawn
+m_blaster,D_801D99C0,blaster_ring_size,the size of the ring that is drawn
+m_blaster,D_801D99D0,blaster_charge_size,the size of the gathering light
+m_blaster,D_801D99E0,blaster_shot_place,where the shot is
+m_blaster,D_801D99E8,blaster_explosion_angle,where round the target the next explosions begin
+m_blaster,D_801D99EC,blaster_way_matrix,the way from the muzzle to the target
+m_blaster,D_801D9A0C,blaster_packet_buffers,the two buffers for drawing commands
+m_blaster,D_801E9A0C,blaster_next_packet,where the next packet goes
+m_blaver,func_801B0028,DrawBraverSwordShine,draws the shine that runs over the sword
+m_blaver,func_801B014C,DrawBraverSwordTrail,draws the trail of the sword
+m_blaver,func_801B03F4,DrawBraverImpact,draws the impact of the sword on the target
+m_blaver,func_801B04C0,RunBraver,runs the limit break at one target
+m_blaver,func_801B067C,StartBraverOnTarget,starts the limit break at one target
+m_blaver,func_801B0730,StartBraver,starts the limit break
+m_blaver,D_801B15A0,braver_trail_index,the pair of places the sword's trail writes next
+m_blaver,D_801B15A8,braver_textures,the pictures for the texture memory
+m_blaver,D_801BE62C,braver_shine_pictures,how many pictures the shine has
+m_blaver,D_801BE8C4,braver_impact_animation,the sprite of the impact
+m_blaver,D_801BE974,braver_shine_request,how the shine is drawn
+m_blaver,D_801BE980,braver_shine_point,where on the weapon the shine stands
+m_blaver,D_801BE988,braver_shine_matrix,the size and place of the shine
+m_blaver,D_801BE9B0,braver_sword_tip,the sword's tip as the weapon sees it
+m_blaver,D_801BE9C8,braver_impact_request,how the impact is drawn
+m_blaver,D_801BE9D4,braver_trail_edges,where hilt and tip of the sword were in the last 16 frames
+m_blaver,D_801DEAD4,braver_next_packet,where the next packet goes
+m_boost,func_801B0028,DrawBoostJumpExplosion,draws the explosion at the target
+m_boost,func_801B00E0,DrawBoostJumpDust,draws one puff of dust and moves it on
+m_boost,func_801B01C8,RunBoostJump,runs the limit break at one target
+m_boost,func_801B03D8,StartBoostJumpOnTarget,starts the limit break at one target
+m_boost,func_801B046C,StartBoostJump,starts the limit break
+m_boost,D_801B04CC,boost_jump_textures,the pictures for the texture memory
+m_boost,D_801B852C,boost_jump_dust_animation,the sprite of the dust
+m_boost,D_801B85F8,boost_jump_explosion_pictures,how many pictures the explosion has
+m_boost,D_801BA264,boost_jump_explosion_request,how the explosion is drawn
+m_boost,D_801BA270,boost_jump_dust_request,how a puff of dust is drawn
+m_brand,func_801B0048,DrawFuryBrandMark,draws one burning mark before the target
+m_brand,func_801B01B0,DrawFuryBrandSpark,draws one spark and moves it upwards
+m_brand,func_801B02A8,DrawFuryBrandRing,draws one ring round the target
+m_brand,func_801B0404,StartFuryBrandRings,starts the rings that rise round the target
+m_brand,func_801B0540,DrawFuryBrandWave,draws the wave that spreads from the target
+m_brand,func_801B06C4,RunFuryBrand,runs the limit break at one target
+m_brand,func_801B0A8C,StartFuryBrandOnTarget,starts the limit break at one target
+m_brand,func_801B0B2C,PlayFuryBrandSounds,plays the two sounds for all targets together
+m_brand,func_801B0C38,StartFuryBrand,starts the limit break
+m_brand,D_801B0CD0,fury_brand_textures,the pictures for the texture memory
+m_brand,D_801B4FB8,fury_brand_spark_animation_first,the first of the two sprites of a spark
+m_brand,D_801B5080,fury_brand_spark_animation_second,the second of the two sprites of a spark
+m_brand,D_801B6D94,fury_brand_mark_request,how a mark is drawn
+m_brand,D_801B6DA0,fury_brand_mark_size,the size of a mark
+m_brand,D_801B6DB0,fury_brand_spark_request,how a spark is drawn
+m_brand,D_801B6DBC,fury_brand_ring_request,how a ring is drawn
+m_brand,D_801B6DCC,fury_brand_wave_request,how the wave is drawn
+m_brand,D_801B6DDC,fury_brand_wave_matrix,the size and place of the wave
+m_brand,D_801D6DFC,fury_brand_next_packet,where the next packet goes
+m_break,func_801B0000,RunBreakWhirl,draws the whirl that rises round the target
+m_break,func_801B024C,RunBreakStone,draws the stone round the target
+m_break,func_801B0440,RunBreakGust,draws the gust that spreads from the stone
+m_break,func_801B05E0,RunBreakEffect,runs the spell at one target
+m_break,func_801B0758,StartBreakOnTarget,starts the spell at one target
+m_break,func_801B0854,StartBreakEffect,starts the spell
+m_break,D_801B08DC,break_textures,the pictures for the texture memory
+m_break,D_801CD2B0,break_whirl_turn,the turn of the whirl
+m_break,D_801CD2B8,break_whirl_request,how the whirl is drawn
+m_break,D_801CD2C8,break_stone_request,how the stone is drawn
+m_break,D_801CD2D8,break_stone_matrix,the place of the stone
+m_break,D_801CD2F8,break_gust_matrix,the size and place of the gust
+m_break,D_801CD318,break_gust_request,how the gust is drawn
+m_break,D_801ED328,break_next_packet,where the next packet goes
+m_brizad,func_801B0000,RunIceSpellCrystal,draws the crystal that grows round the target
+m_brizad,func_801B018C,RunIceSpell,runs the spell at one target
+m_brizad,func_801B028C,StartIceSpellOnTargetUnused,starts the spell at one target; nothing is known to call it
+m_brizad,func_801B02D4,StartIceSpellOnTarget,starts the spell at one target
+m_brizad,func_801B037C,StartIceSpell,starts the spell
+m_brizad,D_801B1004,ice_spell_crystal_request,how the crystal is drawn
+m_brizad,D_801D1014,ice_spell_next_packet,where the next packet goes
+m_brizag,func_801B0074,SetUpIce3MeltPieces,makes a piece of every triangle of the block that melts
+m_brizag,func_801B0368,SetUpIce3Melt,prepares the block of ice that melts
+m_brizag,func_801B03C0,DrawIce3MeltPieces,moves and draws the pieces of the block that melts
+m_brizag,func_801B0A8C,Ice3Sine,the sine of an angle from the effect's own table
+m_brizag,func_801B0B30,Ice3Cosine,the cosine of an angle from the effect's own table
+m_brizag,func_801B0BCC,MakeIce3PieceMatrix,makes the matrix of a turn and a size
+m_brizag,func_801B0DD0,DrawIce3MeltBlock,draws the block in its pieces while it melts
+m_brizag,func_801B0E48,SetUpIce3BurstPieces,gives every triangle of the block that bursts its speed
+m_brizag,func_801B1114,SetUpIce3Burst,prepares the block of ice that bursts
+m_brizag,func_801B116C,DrawIce3BurstPieces,moves and draws the pieces of the block that bursts
+m_brizag,func_801B15A8,DrawIce3BurstBlock,draws the block in its pieces while it bursts
+m_brizag,func_801B16B0,RunIce3Melt,runs the block of ice over a single target
+m_brizag,func_801B19FC,RunIce3Burst,runs the block of ice over several targets
+m_brizag,func_801B1D3C,RunIce3StuckShard,draws a shard that stays until the block comes
+m_brizag,func_801B1F08,RunIce3Shard,draws a shard that goes out once it has arrived
+m_brizag,func_801B210C,RunIce3Shards,sends the volleys of shards and then starts the block
+m_brizag,func_801B254C,RunIce3Ribbon,draws one ribbon that runs round the targets
+m_brizag,func_801B2DF0,RunIce3Ribbons,starts the ribbons and then the shards for several targets
+m_brizag,func_801B303C,SetUpIce3,picks the course by the number of targets and prepares the pieces
+m_brizag,func_801B324C,StartIce3Tasks,starts the spell
+m_brizag,D_801B32C8,ice3_textures,the pictures for the texture memory
+m_brizag,D_801BF388,ice3_shard_model,the model of a shard
+m_brizag,D_801BF4CC,ice3_block_model,the model of the block of ice
+m_brizag,D_801C0AF0,ice3_ribbon_colours,the colours of the ribbons; four in a row belong together
+m_brizag,D_801C0B70,ice3_ribbon_starts,when each of the 18 ribbons starts and its numbers
+m_brizag,D_801C0DB0,ice3_quarter_sine,a quarter of a sine wave
+m_brizag,D_801C15B4,ice3_shard_turns_x,the turn about x of each shard of a volley
+m_brizag,D_801C15C0,ice3_shard_turns_y,the turn about y of each shard of a volley
+m_brizag,D_801C15CC,ice3_volley_frames,the frame each volley starts in
+m_brizag,D_801C15D8,ice3_volley_flight_frames,the least number of frames each volley flies
+m_brizag,D_801C15E4,ice3_volley_turns_x,the turn about x of each volley
+m_brizag,D_801C15F0,ice3_volley_turns_y,the turn about y of each volley
+m_brizag,D_801D95FC,ice3_next_packet,where the next packet goes
+m_brizag,D_801D9600,ice3_packet_task,the task that gives out the packet buffers
+m_brizag,D_801D9604,ice3_targets,the targets as bits
+m_brizag,D_801D9608,ice3_targets_middle,the middle of all targets
+m_brizag,D_801D9610,ice3_pieces,the pieces the block of ice comes apart into

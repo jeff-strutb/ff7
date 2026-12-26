@@ -1,0 +1,198 @@
+segment,token,name,meaning
+jet,func_800A0450,CoasterRun,runs the shooting coaster from start to end
+jet,func_800A0874,CoasterDrawTarget,draws a target and finds out whether the beams are on it
+jet,func_800A0D78,CoasterDrawCar,draws the car and finds the places its beams come from
+jet,func_800A1198,CoasterDrawShotModel,draws the model shown after a target was shot
+jet,func_800A12EC,CoasterDrawLandTriangles,draws the triangles of the track and the land
+jet,func_800A13AC,CoasterDrawTrackPieces,draws the pieces of the track
+jet,func_800A1450,CoasterSetTrackView,sets the view for the track
+jet,func_800A16A4,CoasterFindTrackPlace,works out a place on the track and its turn
+jet,func_800A1A64,CoasterDrawPowerGauge,draws the gauge of the beams' power
+jet,func_800A1B64,CoasterShowShotTarget,shows the target shot last with its points
+jet,func_800A1CD8,CoasterDrawNumber,draws a number of four digits
+jet,func_800A1F18,CoasterDrawPicture,draws a loaded picture over the ride
+jet,func_800A2058,CoasterSetBlendPages,sets the texture page at the back and the front of the world
+jet,func_800A2214,CoasterSetUp,sets everything up for a new ride
+jet,func_800A2420,CoasterLoadFiles,loads the four files of the ride
+jet,func_800A2518,CoasterLoadPictures,puts the nine pictures into the graphics memory
+jet,func_800A2860,CoasterStartMusic,starts the music and the car's noise
+jet,func_800A29AC,CoasterPlaySound,plays a sound on one of two channels
+jet,func_800A2AA0,CoasterSetBeamSound,"starts, sets or stops the noise of the beams"
+jet,func_800A2B78,CoasterSendVolumes,sends the volumes of the car and the beams
+jet,func_800A2BE0,CoasterSetUpCamera,sets the camera and the tables of tracks up
+jet,func_800A2C50,CoasterMoveCar,moves the car and the camera on by one frame
+jet,func_800A2DE4,CoasterChooseTrack,chooses one of the loaded tracks
+jet,func_800A2E30,CoasterDoNothing,is empty
+jet,func_800A2E38,CoasterReadPad,reads the pad
+jet,func_800A334C,CoasterClearTrackLists,empties the lists of what is drawn of the track
+jet,func_800A3414,CoasterUpdateTrackLists,adds and removes for the steps passed; not called
+jet,func_800A35DC,CoasterAddTrackSteps,adds what comes into view
+jet,func_800A372C,CoasterRemoveTrackSteps,removes what goes out of view
+jet,func_800A385C,CoasterAddTriangle,adds a triangle to the list of those drawn
+jet,func_800A38D4,CoasterRemoveTriangle,takes a triangle out of the list of those drawn
+jet,func_800A3980,CoasterAddTrackPiece,adds a track piece to the list of those drawn
+jet,func_800A3A20,CoasterRemoveTrackPiece,takes a track piece out of the list of those drawn
+jet,func_800A3AAC,CoasterClearTargets,empties the table of targets
+jet,func_800A3B58,CoasterChoosePath,chooses the path a target moves on
+jet,func_800A3C04,CoasterFindPathPlace,works out where a target on a path stands
+jet,func_800A3D50,CoasterDrawSight,draws the sight
+jet,func_800A3E58,CoasterDrawBeams,draws the two beams
+jet,func_800A40F4,CoasterAddTarget,puts a new target on the track
+jet,func_800A4390,CoasterRemoveTarget,takes a target away
+jet,func_800A4400,CoasterTakeTargetPlace,takes the next free place for a target
+jet,func_800A442C,CoasterFreeTargetPlace,gives a target's place back
+jet,func_800A4458,CoasterAddStepTargets,adds the targets of the steps passed
+jet,func_800A45C0,CoasterMakeListTarget,makes a target of the loaded list
+jet,func_800A4650,CoasterMakePiece,makes a piece or a spark
+jet,func_800A46E8,CoasterRunTargets,moves and draws everything on the track
+jet,func_800A6B08,CoasterHarmTarget,takes from a target what the beams do to it
+jet,func_800A6BD8,CoasterShootDownTarget,gives a target's points and lets it break
+jet,func_800A70D4,CoasterMakeViewPlanes,works out the two side planes of the view
+jet,func_800A7414,CoasterIsInView,says whether a point lies between the side planes
+jet,func_800A7544,CoasterIsShortPointInView,the same for a point of short values; not called
+jet,func_800A7688,CoasterFirstPlaneSide,says on which side of the first plane a point lies; not called
+jet,func_800A76DC,CoasterSecondPlaneSide,says on which side of the second plane a point lies; not called
+jet,func_800A7730,CoasterIsNearView,says whether a point lies between the planes or near them; not called
+jet,func_800A7928,CoasterIsNearFirstPlane,says whether a point is inside the first plane or near it; not called
+jet,func_800A7A10,CoasterIsNearSecondPlane,says whether a point is inside the second plane or near it; not called
+jet,func_800A7B48,CoasterMakeModel,makes a model from its line in the loaded table
+jet,func_800A7BF4,CoasterTakeModel,gives the next unused model
+jet,func_800A7C20,CoasterTakeTriangles,gives a model its triangles
+jet,func_800A7C54,CoasterTakeQuads,gives a model its polygons with four corners
+jet,func_800A7C88,CoasterSetUpDisplays,sets both displays up
+jet,func_800A7E1C,CoasterClearDisplay,empties the display drawn next; not called
+jet,func_800A7E70,CoasterSetUpPackets,writes the codes into all packets of a display
+jet,func_800A7FAC,CoasterResetPackets,makes all packets of a display free again
+jet,func_800A8010,CoasterClearNodes,empties the tree of nodes
+jet,func_800A80F8,CoasterMakeNode,makes a node for a model
+jet,func_800A8238,CoasterTakeNode,takes the next free node
+jet,func_800A8264,CoasterFreeNode,gives a node back
+jet,func_800A8290,CoasterLinkNode,hangs a node below another one
+jet,func_800A83F0,CoasterProjectCorners,puts the eight corners of a target on the screen
+jet,func_800A84DC,CoasterDrawModelTriangles,draws the triangles of a model
+jet,func_800A8604,CoasterDrawShotTriangles,draws the triangles of the model over the picture
+jet,func_800A8734,CoasterDrawTriangle,draws one triangle of the track or the land
+jet,D_800A0008,coaster_turn_order,the order in which a target's turns are put together
+jet,D_800A8310,coaster_files,where the four files lie on the disc
+jet,D_800A8338,coaster_car_volume,the volume of the car's noise
+jet,D_800A833C,coaster_beam_volume,the volume of the beams' noise
+jet,D_800A8380,coaster_lean_matrix,the matrix of the car's lean to the side
+jet,D_800A83A0,coaster_lean,the car's lean to the side
+jet,D_800A83A8,coaster_camera,the camera's place
+jet,D_800A83B8,coaster_car_place,the car's place
+jet,D_800A83D8,coaster_test_point,the point the pad moves in the mode that is never set
+jet,D_800A8928,coaster_sound_channel,which of the two channels played last
+jet,D_800A892C,coaster_first_normal,the normal of the first side plane
+jet,D_800A893C,coaster_second_normal,the normal of the second side plane
+jet,D_800A894C,coaster_frame_steps,the steps passed in this frame
+jet,D_800A8950,coaster_first_inside,the first plane's value for a point inside
+jet,D_800A8954,coaster_path,the path chosen last
+jet,D_800A8958,coaster_last_beam_volume,the volume of the beams in the last frame
+jet,D_800A895C,coaster_left_gun_x,where the first beam comes from
+jet,D_800A8960,coaster_left_gun_end_x,the other end of the first gun
+jet,D_800A8964,coaster_left_gun_y,where the first beam comes from
+jet,D_800A8968,coaster_second_inside,the second plane's value for a point inside
+jet,D_800A896C,coaster_left_gun_end_y,the other end of the first gun
+jet,D_800A8970,coaster_right_gun_x,where the second beam comes from
+jet,D_800A8974,coaster_right_gun_end_x,the other end of the second gun
+jet,D_800A8978,coaster_right_gun_y,where the second beam comes from
+jet,D_800A897C,coaster_speed,the car's speed
+jet,D_800A8980,coaster_right_gun_end_y,the other end of the second gun
+jet,D_800A8984,coaster_path_length,the length of the path chosen last
+jet,D_800A8988,coaster_chosen_track,the first place of the chosen track
+jet,D_800A898C,coaster_target_step,the step up to which the targets were added
+jet,D_800A8990,coaster_picture_pages,the texture pages of the pictures
+jet,D_800A89CC,coaster_shot_frames,how long the shot target is still shown
+jet,D_800A89D0,coaster_fog_near,where the fog begins
+jet,D_800A89D4,coaster_fog_far,where the fog is full
+jet,D_800A89D8,coaster_model_table,the loaded table of models
+jet,D_800A89DC,coaster_first_piece,the first track piece of the list
+jet,D_800A89E0,coaster_next_entry,the next entry of the list of targets
+jet,D_800A89E4,coaster_picture_files,the nine picture files
+jet,D_800A8A5C,coaster_first_offset,the first plane's own value
+jet,D_800A8A60,coaster_first_triangle,the first triangle of the list
+jet,D_800A8A64,coaster_second_offset,the second plane's own value
+jet,D_800A8A68,coaster_fade_colours,the place of the colours for the fading
+jet,D_800A8A6C,coaster_pad_direction,"the direction held on the pad, as on a number pad"
+jet,D_800A8A70,coaster_triangle_count,the triangles given to models so far
+jet,D_800A8A74,coaster_shot_node,the node of the shot target that is shown
+jet,D_800A8A80,coaster_start_frames,how long Start is held
+jet,D_800A8A88,coaster_shot_model,the model of the shot target that is shown
+jet,D_800A8A8C,coaster_model_count,the models made so far
+jet,D_800A8A90,coaster_list_tails,the ends of the lists of nodes
+jet,D_800A8CC0,coaster_track_offsets,where each track begins
+jet,D_800A8CC4,coaster_shot_points,the points of the shot target that is shown
+jet,D_800A8CC8,coaster_old_position,the place on the track in the last frame
+jet,D_800A8CCC,coaster_model_triangles,the triangles of all models
+jet,D_800A8CD0,coaster_nodes,the nodes
+jet,D_800AB890,coaster_first_normal_length,the length of the first plane's normal
+jet,D_800AB894,coaster_fade_page,the texture page for the fading
+jet,D_800AB898,coaster_displays,the two displays
+jet,D_800D0550,coaster_second_normal_length,the length of the second plane's normal
+jet,D_800D0554,coaster_models,the models
+jet,D_800D16D4,coaster_fast_ram,the beginning of the fast RAM
+jet,D_800D16D8,coaster_score,the score
+jet,D_800D16DC,coaster_is_paused,1 while the ride is paused
+jet,D_800D16E0,coaster_step,the step the ride has reached
+jet,D_800D16E4,coaster_root_node,the root of the tree of nodes
+jet,D_800D171C,coaster_quad_count,the polygons with four corners given to models so far
+jet,D_800D1720,coaster_beam_phase,how far the beams' texture has moved
+jet,D_800D1724,coaster_track_length,the length of the track
+jet,D_800D1728,coaster_plain_matrix,"a matrix that turns nothing, in the fast RAM"
+jet,D_800D172C,coaster_position,the place on the track for the lists of what is drawn
+jet,D_800D1730,coaster_model_by_number,the models by their number
+jet,D_800D1960,coaster_is_playing,"1 when the pad plays, 0 when it moves test values"
+jet,D_800D1964,coaster_display,the display drawn next
+jet,D_800D1968,coaster_model_quads,the polygons with four corners of all models
+jet,D_800D196C,coaster_pieces_in,the next run of track pieces to add
+jet,D_800D1970,coaster_free_targets,the chain of free places for targets
+jet,D_800D1A40,coaster_free_nodes,the chain of free nodes
+jet,D_800D1BD0,coaster_work_matrix,"the matrix worked with, in the fast RAM"
+jet,D_800D1BD4,coaster_song,the song in the loaded file
+jet,D_800D1BDC,coaster_piece_in_runs,"the track pieces that come into view, by step"
+jet,D_800D1BE0,coaster_piece_out_runs,"the track pieces that go out of view, by step"
+jet,D_800D1BE4,coaster_tracks,the places of the tracks
+jet,D_800D1BE8,coaster_loaded_track_offsets,"where each track begins, in the loaded file"
+jet,D_800D1BEC,coaster_loaded_track_lengths,"the lengths of the tracks, in the loaded file"
+jet,D_800D1BF0,coaster_loaded_turns,"the turns of the track, in the loaded file"
+jet,D_800D1BF4,coaster_triangle_in_runs,"the triangles that come into view, by step"
+jet,D_800D1BF8,coaster_triangle_out_runs,"the triangles that go out of view, by step"
+jet,D_800D1BFC,coaster_land_triangles,the triangles of the track and the land
+jet,D_800D1C00,coaster_paths,the places of the targets' paths
+jet,D_800D1C04,coaster_path_offsets,where each path begins
+jet,D_800D1C08,coaster_path_lengths,the lengths of the paths
+jet,D_800D1C0C,coaster_target_list,the loaded list of targets
+jet,D_800D1C10,coaster_target_counts,how many targets each step adds
+jet,D_800D1C4C,coaster_is_firing,1 when the beams are fired in this frame
+jet,D_800D1C50,coaster_piece_count,the track pieces in the list
+jet,D_800D1C54,coaster_car_position,the car's place on the track
+jet,D_800D1C58,coaster_left_rail,the places of the left rail
+jet,D_800D1C5C,coaster_power,the beams' power
+jet,D_800D1C60,coaster_triangles_in,the next run of triangles to add
+jet,D_800D1C78,coaster_listed_triangles,the triangles in the list
+jet,D_800D1C7C,coaster_fire_delay,1 when the beams wait for a frame
+jet,D_800D1C80,coaster_last_piece,the last track piece of the list
+jet,D_800D1C84,coaster_new_target,the record new targets are copied from
+jet,D_800D1DC0,coaster_targets,the targets
+jet,D_800D9930,coaster_last_triangle,the last triangle of the list
+jet,D_800D9934,coaster_draw_mode,the packet that sets the way of drawing
+jet,D_800D9940,coaster_first_free_target,the first free place for a target
+jet,D_800D9944,coaster_first_free_node,the first free node
+jet,D_800D9948,coaster_piece_links,the links of the track pieces
+jet,D_800E25E8,coaster_shot_is_shown,"1 while the shot target is shown, for its flashing"
+jet,D_800E25EC,coaster_sight_x,the sight's place
+jet,D_800E25F0,coaster_sight_y,the sight's place
+jet,D_800E25F4,coaster_picture_is_on,1 once the picture is shown
+jet,D_800E25F8,coaster_is_first_frame,1 until the lists were filled once
+jet,D_800E2600,coaster_is_over,1 when the ride ends
+jet,D_800E2604,coaster_track_lengths,the lengths of the tracks
+jet,D_800E2608,coaster_triangle_links,the links of the triangles
+jet,D_800EE188,coaster_pieces_out,the next run of track pieces to remove
+jet,D_800EE18C,coaster_shot_turn,the turn of the shot target that is shown
+jet,D_800EE194,coaster_right_rail,the places of the right rail
+jet,D_800EE198,coaster_picture_colours,the places of the pictures' colours
+jet,D_800EE1D4,coaster_list_heads,the beginnings of the lists of nodes
+jet,D_800EE404,coaster_view,the matrix of the view
+jet,D_800EE424,coaster_turns,the turns of the track
+jet,D_800EE428,coaster_triangles_out,the next run of triangles to remove
+jet,D_800EE42C,coaster_target_count,how many targets there are

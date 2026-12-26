@@ -1,0 +1,166 @@
+segment,token,name,meaning
+m_lgirl,func_801B0078,PushLuckyGirlTrail,puts a place at the head of the token's trail
+m_lgirl,func_801B00F8,DrawLuckyGirlFigure,draws the figure over the attacker
+m_lgirl,func_801B0270,DrawLuckyGirlToken,draws the thrown token with its trail and moves it
+m_lgirl,func_801B07D4,DrawLuckyGirlBurst,draws the flash on one target
+m_lgirl,func_801B093C,RunLuckyGirl,the timetable of Lucky Girl
+m_lgirl,func_801B0BFC,PrepareLuckyGirl,finds the place for the figure and starts the timetable
+m_lgirl,D_801D0D72,lucky_girl_picture,the sprite pieces the figure and the token are made of
+m_lgirl,D_801D0E98,lucky_girl_figure_request,the request the figure is drawn with
+m_lgirl,D_801D0EA4,lucky_girl_token_request,the request the token and its trail are drawn with
+m_lgirl,D_801D0EB0,lucky_girl_burst_request,the request the flash on a target is drawn with
+m_lgirl,D_801E8EBC,lucky_girl_packet_pointer,where the effect's next drawing command goes
+m_lgirl,D_801E8EC4,lucky_girl_targets,the targets as bits
+m_lgirl,D_801E8EC8,lucky_girl_attacker,the actor the figure appears over
+m_lgirl,D_801E8ECC,lucky_girl_figure_place,where the figure appears
+m_lgirl,D_801E8ED4,lucky_girl_trails,the trails of the token as rings of pointers
+m_lgirl,D_801E8F44,lucky_girl_trail_places,the places the trails point to
+m_lunatic,func_801B007C,UpdateLunaticHighDust,draws and moves the dust around one target
+m_lunatic,func_801B0484,UpdateLunaticHighLoneDust,draws and moves a single piece of dust with a task of its own
+m_lunatic,func_801B05F0,DrawLunaticHighOuterRing,draws the outer ring of light around a target
+m_lunatic,func_801B0798,DrawLunaticHighInnerRing,draws the inner ring of light around a target
+m_lunatic,func_801B0944,RunLunaticHighAura,starts what is seen around one target
+m_lunatic,func_801B0B28,RunLunaticHigh,the timetable of Lunatic High
+m_lunatic,D_801C8FF8,lunatic_high_outer_ring_model,the model of the outer ring of light
+m_lunatic,D_801C936C,lunatic_high_inner_ring_model,the model of the inner ring of light
+m_lunatic,D_801CA3C0,lunatic_high_dust_request,the request the dust is drawn with
+m_lunatic,D_801CA3CC,lunatic_high_lone_dust_request,the request for a single piece of dust
+m_lunatic,D_801E23D8,lunatic_high_packet_pointer,where the effect's next drawing command goes
+m_lunatic,D_801E23E0,lunatic_high_targets,the targets as bits
+m_lunatic,D_801E23EC,lunatic_high_dust,"the pieces of dust, 100 for each target"
+m_lv4jibak,func_801B04A8,DrawLevel4SuicideBlast,draws one blast at the end of the fuse
+m_lv4jibak,func_801B0574,RunLevel4SuicideFuse,"runs one fuse, from its appearing to the blast"
+m_lv4jibak,func_801B096C,DrawLevel4SuicideSparks,draws the sparks where the fuse burns
+m_lv4jibak,func_801B0CF4,DrawLevel4SuicideFuse,draws what is left of a fuse
+m_lv4jibak,func_801B0DF0,DrawLevel4SuicideFusePiece,draws the four sides of the fuse between two sections
+m_lv4jibak,func_801B0FE4,PlaceLevel4SuicideFuseSection,finds where the corners of a section lie on the screen
+m_lv4jibak,func_801B128C,LayLevel4SuicideFuse,lays the fuse to one target and starts its task
+m_lv4jibak,func_801B1858,BeginLevel4Suicide,begins the enemy skill Level 4 Suicide
+m_lv4jibak,D_801B1904,level4_suicide_textures,the textures of the effect
+m_lv4jibak,D_801B7D00,level4_suicide_section_way,the way a section of the fuse faces before it is turned
+m_lv4jibak,D_801B7D20,level4_suicide_blast_request,the request the blasts are drawn with
+m_lv4jibak,D_801CFD2C,level4_suicide_packet_pointer,where the effect's next drawing command goes
+m_lv4jibak,D_801CFD30,level4_suicide_packet_task,the task that changes the buffer for drawing commands
+m_lv4jibak,D_801CFD34,level4_suicide_origin,where the fuses begin; pad is 1 once it is known
+m_lv4jibak,D_801CFD3C,level4_suicide_fuse_count,how many fuses are laid
+m_lv4jibak,D_801CFD40,level4_suicide_fuses,"the fuses, one for each target"
+m_lv5deth,func_801B0074,DrawLevel5DeathLight,draws the light behind the picture
+m_lv5deth,func_801B01BC,DrawLevel5DeathPicture,draws the picture on one target and hits the target
+m_lv5deth,func_801B0310,FadeStageForLevel5Death,makes the stage dark and bright again
+m_lv5deth,func_801B0414,StartLevel5DeathOnTarget,starts the effect on one target
+m_lv5deth,func_801B0508,BeginLevel5Death,begins the enemy skill Level 5 Death
+m_lv5deth,D_801B05E0,level5_death_textures,the textures of the effect
+m_lv5deth,D_801C0868,level5_death_light_model,the model of the light behind the picture
+m_lv5deth,D_801C0E44,level5_death_picture_request,the request the picture is drawn with
+m_lv5deth,D_801D8E50,level5_death_packet_pointer,where the effect's next drawing command goes
+m_lv5deth,D_801D8E54,level5_death_packet_task,the task that changes the buffer for drawing commands
+m_lv5deth,D_801D8E58,level5_death_targets_left,how many targets have not been hit yet
+m_mabaria,func_801B0020,DrawMBarrierShield,draws one shield
+m_mabaria,func_801B01C0,RunMBarrier,starts the shields of one target and hands the spell to the target
+m_mabaria,func_801B0378,StartMBarrierOnTarget,starts MBarrier on one target
+m_mabaria,func_801B053C,StartMBarrierOnTargets,begins MBarrier
+m_mabaria,D_801B0C90,mbarrier_shield_request,the request the shields are drawn with
+m_mabaria,D_801B0CA0,mbarrier_shield_scale,"the size of the shields, 0x1000 is 1"
+m_mabaria,D_801B0CA4,mbarrier_shield_least_fade,"how faded a shield is from the start, 0x1000 is all"
+m_mabaria,D_801D0CA8,mbarrier_packet_pointer,where the effect's next drawing command goes
+m_magend,func_801B0080,DrawMagendPiece,draws one piece and moves it
+m_magend,func_801B0174,RunMagend,starts the pieces and hits the target
+m_magend,D_801B1730,magend_piece_landed,1 once a piece has reached the ground
+m_magend,D_801B1734,magend_piece_request,the request the pieces are drawn with
+m_magend,D_801B1740,magend_piece_step,the step of a piece before it is turned
+m_magend,D_801C1748,magend_packet_pointer,where the effect's next drawing command goes
+m_magikal,func_801B0214,RunMagicBreath,"starts the balls, changes the stage's light and hits the targets"
+m_magikal,func_801B068C,BeginMagicBreath,begins the enemy skill Magic Breath
+m_magikal,D_801B0734,magic_breath_textures,the textures of the effect
+m_magikal,D_801D89B0,magic_breath_packet_task,the task that changes the buffer for drawing commands
+m_magikal,D_801D89B4,magic_breath_targets,the targets as bits
+m_magikal,D_801D89B8,magic_breath_attacker,the actor that breathes
+m_magikal,D_801D89BC,magic_breath_mouth,where the balls start
+m_magma,func_801B0118,RunMagmaFountain,draws and moves the drops of the fountain and starts new ones
+m_magma,func_801B05C0,RunMagma,runs the attack against one target
+m_magma,func_801B07E0,StartMagmaTargets,starts Magma
+m_magma,D_801B08A0,magma_textures,the textures of the effect
+m_magma,D_801B0D80,magma_drop_request,the request the drops are drawn with
+m_magma,D_801B0D8C,magma_screen_red,how much red is added to the picture
+m_magma,D_801B0D90,magma_fountain_place,where the fountain rises
+m_magma,D_801C8D98,magma_packet_pointer,where the effect's next drawing command goes
+m_magma,D_801C8D9C,magma_drops,the drops of the fountain
+m_magma2,func_801B0118,RunMagma2Fountain,draws and moves the drops of the fountain and starts new ones
+m_magma2,func_801B0578,RunMagma2,runs the attack against all targets
+m_magma2,func_801B0718,StartMagma2Task,starts the second kind of Magma
+m_magma2,D_801B080C,magma2_textures,the textures of the effect
+m_magma2,D_801B0CEC,magma2_drop_request,the request the drops are drawn with
+m_magma2,D_801B0CF8,magma2_screen_red,how much red is added to the picture
+m_magma2,D_801B0CFC,magma2_targets,the targets as bits
+m_magma2,D_801B0D00,magma2_fountain_place,where the fountain rises
+m_magma2,D_801C8D08,magma2_packet_pointer,where the effect's next drawing command goes
+m_magma2,D_801C8D0C,magma2_drops,the drops of the fountain
+m_matra,func_801B0574,FlyMatraMagicMissile,flies one missile and draws it with its trail
+m_matra,func_801B0EE0,DrawMatraMagicTrailPiece,draws the four sides of the trail between two sections
+m_matra,func_801B107C,PlaceMatraMagicTrailSection,finds where the corners of a section lie on the screen
+m_matra,func_801B12B8,DrawMatraMagicMissile,draws the missile itself at the end of its trail
+m_matra,func_801B1558,LaunchMatraMagicMissiles,launches the missiles and waits for the end
+m_matra,func_801B1D54,SetUpMatraMagic,"finds the targets, the places and the speed"
+m_matra,func_801B1F38,BeginMatraMagic,begins the enemy skill Matra Magic
+m_matra,D_801B20D4,matra_magic_textures,the textures of the effect
+m_matra,D_801B84D0,matra_magic_missile_model,the model of a missile
+m_matra,D_801B8854,matra_magic_missile_way,the way the model of a missile faces before it is turned
+m_matra,D_801DC8B0,matra_magic_missile_scale,the size a missile is drawn with
+m_matra,D_801DC890,matra_magic_packet_pointer,where the effect's next drawing command goes
+m_matra,D_801DC894,matra_magic_packet_task,the task that changes the buffer for drawing commands
+m_matra,D_801DC898,matra_magic_target_count,how many targets there are
+m_matra,D_801DC89C,matra_magic_attacker,the actor the missiles come from
+m_matra,D_801DC8A0,matra_magic_end_frame,counts the frames after the last missile is launched
+m_matra,D_801DC8A4,matra_magic_origin,where the missiles start; pad is the attacker's size
+m_matra,D_801DC8AC,matra_magic_reach,the size the missiles' speed and swing are worked out from
+m_matra,D_801DC8BC,matra_magic_missiles,the missiles
+m_matra,D_801DE05C,matra_magic_targets,the targets with their places and the missiles sent at each
+m_matra,D_801DE0D4,matra_magic_target_order,the order in which the targets get their missiles in a round
+m_matra,D_801DE0EC,matra_magic_order_at,the next entry of the order
+m_matra,D_801DE0F0,matra_magic_round,"whether a round begins, runs or all are over"
+m_mdance,func_801B04B4,StartMogDanceHealing,starts the healing on every target
+m_mdance,func_801B0524,RunMogDance,the timetable of the dance
+m_mdance,func_801B0678,PlaceMogDance,finds where the moogle dances and starts the dance
+m_mdance,func_801B0754,BeginMogDance,begins Mog Dance
+m_mdance,D_801CE294,mog_dance_packet_task,the task that changes the buffer for drawing commands
+m_mdance,D_801CE298,mog_dance_targets,the targets as bits
+m_mdance,D_801CE29C,mog_dance_attacker,the actor who calls the dance
+m_meikyo,func_801B0094,UpdateClearTranquilDrop,draws one drop and moves it
+m_meikyo,func_801B0180,UpdateClearTranquilStreak,draws one streak of light that runs to its place
+m_meikyo,func_801B0378,DrawClearTranquilParticles,draws and moves all particles
+m_meikyo,func_801B0418,TakeClearTranquilParticle,finds a free particle and gives it a kind
+m_meikyo,func_801B04A0,UpdateClearTranquilBall,draws the disc of light under one target and starts the particles
+m_meikyo,func_801B089C,RunClearTranquil,the timetable of Clear Tranquil
+m_meikyo,func_801B0A80,StartClearTranquilTask,begins Clear Tranquil
+m_meikyo,D_801B0B28,clear_tranquil_textures,the textures of the effect
+m_meikyo,D_801C0B88,clear_tranquil_disc_model_1,the first of the two models of the disc
+m_meikyo,D_801C196C,clear_tranquil_disc_model_2,the second of the two models of the disc
+m_meikyo,D_801C39B4,clear_tranquil_drop_request,the request the drops are drawn with
+m_meikyo,D_801C39C0,clear_tranquil_disc_request,the request the disc is drawn with
+m_meikyo,D_801C39D0,clear_tranquil_disc_turn,how the disc is turned
+m_meikyo,D_801DB9D8,clear_tranquil_packet_pointer,where the effect's next drawing command goes
+m_meikyo,D_801DB9DC,clear_tranquil_particles,the streaks and drops
+m_meikyo,D_801DD14C,clear_tranquil_targets,the targets as bits
+m_mgbeam,func_801B01D8,DrawMgbeamSpark,draws one spark where the rays hit
+m_mgbeam,func_801B0294,DrawMgbeamRay,moves and draws one ray on its way to the target
+m_mgbeam,func_801B03DC,RunMgbeam,runs the attack on one target
+m_mgbeam,func_801B099C,StartMgbeamTargets,begins the attack
+m_mgbeam,D_801B0B14,mgbeam_textures_2,the second set of textures that is loaded
+m_mgbeam,D_801B1B58,mgbeam_spark_frames,how many frames the spark's sprite has
+m_mgbeam,D_801B1C1C,mgbeam_textures_1,the first set of textures that is loaded
+m_mgbeam,D_801B3CE8,mgbeam_spark_request,the request the sparks are drawn with
+m_mgbeam,D_801B3CF4,mgbeam_ray_scale,the size of the rays
+m_mgbeam,D_801B3D04,mgbeam_ray_request,the request the rays are drawn with
+m_mgbeam,D_801B3D14,mgbeam_ray_turn,the turn that lays the ray's model along the line of fire
+m_mgbeam,D_801CBD20,mgbeam_packet_pointer,where the effect's next drawing command goes
+m_mgbeam,D_801CBD24,mgbeam_aim,the matrix of the line of fire
+m_minimam,func_801B0074,DrawMiniStars,draws three stars
+m_minimam,func_801B0190,RunMini,runs the spell on one target
+m_minimam,func_801B0414,StartMiniOnTarget,starts the spell on one target
+m_minimam,func_801B0514,StartMiniOnTargets,begins Mini
+m_minimam,D_801B05B8,mini_textures,the textures of the effect
+m_minimam,D_801B48A0,mini_star_request,the request the stars are drawn with
+m_minimam,D_801CC8AC,mini_packet_pointer,where the effect's next drawing command goes
+m_minimam,D_801CC8B0,mini_packet_task,the task that changes the buffer for drawing commands
+m_minimam,D_801CC8B4,mini_next_star,the next place in the ring of stars
+m_minimam,D_801CC8B8,mini_stars,the ring of stars; pad is the size

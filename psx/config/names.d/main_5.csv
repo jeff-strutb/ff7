@@ -1,0 +1,200 @@
+segment,token,name,meaning
+main,func_8002F24C,VoiceWorkOutEffect,works out the volume and the pitch of a voice of an effect
+main,func_8002F738,VoiceWriteOverlaid,shares a track's volume with the second voice that sounds with it and writes both
+main,func_8002F848,VoicesUpdate,brings the sound chip up to date with all tracks
+main,func_8002FDA0,VoicesAddSecond,adds the second voices of some tracks to a set of voices
+main,func_8002FE48,VoicesKeyUp,lets go all keys that are to go up
+main,func_8002FF4C,VoicesNoiseWrite,tells the sound chip which voices give noise
+main,func_80030038,VoicesReverbWrite,tells the sound chip which voices have reverb
+main,func_80030148,VoicesModulationWrite,tells the sound chip which voices have a pitch that follows the voice before
+main,func_80030234,SoundDriverTimer,is called by a counter and runs the driver's ticks
+main,func_80030380,SoundDriverSlide,moves on what commands of the game let slide
+main,func_800308D4,SoundDriverTick,runs the sound driver for one tick
+main,func_80030E7C,TrackReadNote,reads a track's script up to the next note and starts it
+main,func_80031820,TrackSetInstrument,gives a track an instrument
+main,func_800318BC,TrackPeekNote,finds the next note of a track without playing up to it
+main,func_80031A70,TrackIsEndless,tells whether a track goes round for ever
+main,func_80031AB0,OrderTempo,order E8: sets the tempo
+main,func_80031AFC,OrderTempoSlide,order E9: lets the tempo slide
+main,func_80031BA0,OrderReverbDepth,order EA: sets the depth of the reverb
+main,func_80031BE4,OrderReverbDepthSlide,order EB: lets the depth of the reverb slide
+main,func_80031C88,OrderInstrumentVolume,order A3: sets how loud a track is beside its volume
+main,func_80031CB0,OrderVolume,order A8: sets the volume
+main,func_80031CE0,OrderVolumeSlide,order A9: lets the volume slide
+main,func_80031D6C,OrderOverlayOn,order F4: gives the track a second voice that sounds with the first
+main,func_80031E98,OrderOverlayOff,order F5: takes the second voice away
+main,func_80031EEC,OrderBalance,order F6: sets how the volume is shared with the second voice
+main,func_80031F30,OrderBalanceSlide,order F7: lets the share of the second voice slide
+main,func_80031FC0,OrderPan,order AA: sets the pan
+main,func_80031FF0,OrderPanSlide,order AB: lets the pan slide
+main,func_80032078,OrderOctave,order A5: sets the octave
+main,func_80032094,OrderOctaveUp,order A6: one octave up
+main,func_800320AC,OrderOctaveDown,order A7: one octave down
+main,func_800320C4,OrderInstrument,order A1: gives the track an instrument
+main,func_80032274,OrderInstrumentStreamed,order F2: gives the track an instrument whose sound starts at 76FE0
+main,func_800323CC,OrderEnvelopeReset,order B3: gives the voice back the envelope of its instrument
+main,func_800324D8,OrderTranspose,order C0: moves the notes by half tones
+main,func_80032500,OrderTransposeAdd,order C1: adds to the half tones the notes are moved by
+main,func_8003252C,OrderPitchSlide,order A4: lets the pitch slide by some half tones
+main,func_8003257C,OrderPortamentoOn,order DA: each note slides to the next
+main,func_800325B8,OrderPortamentoOff,order DB: ends the sliding from note to note
+main,func_800325C0,OrderFineTune,order D8: sets the fine tuning
+main,func_800325E8,OrderFineTuneAdd,order D9: adds to the fine tuning
+main,func_80032614,OrderVibratoOn,order B4: starts vibrato
+main,func_80032718,OrderVibratoDepth,order B5: sets the depth of the vibrato
+main,func_80032770,OrderVibratoDepthSlide,order DD: lets the depth of the vibrato slide
+main,func_800327E0,OrderVibratoOff,order B6: ends the vibrato
+main,func_80032804,OrderTremoloOn,order B8: starts tremolo
+main,func_800328D4,OrderTremoloDepth,order B9: sets the depth of the tremolo
+main,func_800328F8,OrderTremoloDepthSlide,order DE: lets the depth of the tremolo slide
+main,func_80032968,OrderTremoloOff,order BA: ends the tremolo
+main,func_8003298C,OrderPanSwingOn,order BC: lets the sound swing from side to side
+main,func_80032A04,OrderPanSwingDepth,order BD: sets how far the sound swings
+main,func_80032A28,OrderPanSwingDepthSlide,order DF: lets the width of the swing slide
+main,func_80032A98,OrderPanSwingOff,order BE: ends the swing
+main,func_80032ABC,OrderNoiseOn,order C4: the voice gives noise
+main,func_80032B30,OrderNoiseOff,order C5: the voice gives its sound again
+main,func_80032BB4,OrderModulationOn,order C6: the pitch follows the voice before
+main,func_80032C20,OrderModulationOff,order C7: the pitch is the voice's own again
+main,func_80032C8C,OrderReverbOn,order C2: the voice has reverb
+main,func_80032CE8,OrderReverbOff,order C3: the voice has no reverb
+main,func_80032D44,OrderSlurOn,order CC: the notes are joined
+main,func_80032D50,OrderSlurOff,order CD: does nothing itself; the joining has been ended before
+main,func_80032D58,OrderFullLengthOn,order D0: each note sounds for its whole length
+main,func_80032D64,OrderFullLengthOff,order D1: does nothing itself; the full length has been ended before
+main,func_80032D6C,OrderNoiseClock,order AC: sets the speed of the noise
+main,func_80032E08,OrderAttackRate,order AD: sets how fast the sound swells
+main,func_80032E6C,OrderDecayRate,order AE: sets how fast the sound falls to its lasting level
+main,func_80032ED0,OrderSustainLevel,order AF: sets the lasting level
+main,func_80032F34,OrderSustainRate,order B1: sets how the lasting level changes
+main,func_80032F98,OrderReleaseRate,order B2: sets how fast the sound fades when the key is up
+main,func_80032FFC,OrderAttackMode,order B7: sets the way the sound swells
+main,func_80033060,OrderSustainMode,order BB: sets the way the lasting level changes
+main,func_800330C4,OrderReleaseMode,order BF: sets the way the sound fades
+main,func_80033128,OrderAlternateOn,order F8: gives the track a second voice that takes turns with the first
+main,func_800331CC,OrderAlternateOff,order F9: ends the taking of turns
+main,func_80033224,OrderLoopStart,order C8: a loop begins here
+main,func_80033264,OrderLoopEnd,order C9: goes back to the start of the loop until it has run often enough
+main,func_800332EC,OrderLoopJump,order F0: goes elsewhere in one round of a loop
+main,func_8003337C,OrderLoopLeave,order F1: leaves a loop in one of its rounds
+main,func_80033420,OrderLoopForever,order CA: goes back to the start of the loop for ever
+main,func_8003345C,OrderNextLength,order A2: gives the next note its length
+main,func_80033488,OrderFixedLength,order DC: gives all notes one length
+main,func_800334EC,OrderDrumsOn,order EC: the notes are drums from now on
+main,func_80033534,OrderDrumsOff,order ED: the notes are notes again
+main,func_80033548,OrderBeat,order FD: sets the ticks in a beat and the beats in a measure
+main,func_80033588,OrderMeasure,order FE: sets the number of the measure
+main,func_800335CC,OrderCheckCommand,order F3: has the driver run the first command of the queue's record at the end of the tick
+main,func_800335D8,OrderDecayAndSustain,order B0: sets how the sound falls and its lasting level
+main,func_80033628,OrderNoiseOnTimed,order CE: the voice gives noise for some ticks
+main,func_8003366C,OrderNoiseSwitchTimed,order CF: turns the noise over after some ticks
+main,func_80033698,OrderModulationOnTimed,order D2: the pitch follows the voice before for some ticks
+main,func_800336DC,OrderModulationSwitchTimed,order D3: turns the following of the pitch over after some ticks
+main,func_80033708,OrderEffectsOff,order CB: takes everything off a voice
+main,func_80033788,OrderPitchFromLastOn,order D4: the voice before moves this one's pitch
+main,func_8003379C,OrderPitchFromLastOff,order D5: the voice before moves this one's pitch no more
+main,func_800337B0,OrderVolumeFromLastOn,order D6: the voice before moves this one's volume
+main,func_800337C4,OrderVolumeFromLastOff,order D7: the voice before moves this one's volume no more
+main,func_800337D8,OrderJump,order EE: goes to another place in the script
+main,func_80033818,OrderJumpOnCondition,order EF: goes to another place in the script if the game has asked for it
+main,func_80033894,OrderEnd,order A0: ends a track
+main,func_80033A90,ResetSavedVars,clears everything that a saved game keeps
+main,func_80033B70,DiscStart,starts the disc drive and finds out which disc is in it
+main,func_80033BE0,DiscReset,stops whatever the disc drive does and resets it
+main,func_80033C20,DiscSetVolume,sets how loud the disc's own sound is on each side
+main,func_80033CB8,DiscBegin,gives the reader something new to do
+main,func_80033DAC,DiscSeek,has the head move to a sector
+main,func_80033DE4,DiscSetPlace,tells the drive a sector and does not wait
+main,func_80033E34,DiscRead,starts to read a file
+main,func_80033E74,DiscReadPacked,starts to read a packed file
+main,func_80033EDC,DiscSeekWait,has the head move to a sector and waits for it
+main,func_80033F40,DiscReadWait,reads a file and waits for it
+main,func_80033FC4,DiscReadPackedWait,reads a packed file and waits for it
+main,func_80034048,DiscBreakOff,breaks off what is read
+main,func_8003408C,DiscStop,"stops the reader, whatever it does"
+main,func_80034104,DiscStopForChange,stops the disc so that the player can change it
+main,func_80034150,DiscCheckNew,looks whether the player has put in a disc of the game
+main,func_80034350,DiscReadNumber,reads the number of the disc
+main,func_80034410,DiscGetState,tells what the reader is doing
+main,func_80034420,DiscStepNothing,a step of the reader that does nothing
+main,func_80034428,DiscStepChange,the step while the player changes the disc: nothing
+main,func_80034430,DiscStepDone,the step when a file is complete
+main,func_80034444,DiscStepEnd,the step that frees the reader and calls the routine given with the file
+main,func_8003447C,DiscStepSeek,the step that begins to move the head
+main,func_800344C0,DiscStepSeekWait,the step that waits for the head
+main,func_800345BC,DiscStepReadSeek,the step that begins to move the head to a file
+main,func_80034600,DiscStepReadSeekWait,the step that waits until the head has reached a file
+main,func_800346F8,DiscStepRead,the step that begins to read a file
+main,func_80034754,DiscStepReadWait,the step that waits until a file is there
+main,func_800347B4,DiscStepPackedSeek,the step that begins to move the head to a part of a packed file
+main,func_800347F8,DiscStepPackedSeekWait,the step that waits until the head has reached the part
+main,func_800348F4,DiscStepPackedRead,the step that begins to read a part of a packed file
+main,func_80034974,DiscStepPackedReadWait,the step that waits for a part of a packed file and unpacks it
+main,func_80034A58,DiscStepStop,the step that has the drive pause
+main,func_80034A90,DiscStepStopWait,the step that waits until the drive pauses
+main,func_80034B44,DiscStep,has the reader take one step
+main,func_80034BB0,FileUnpack,unpacks a file that is in memory as a whole
+main,func_80034CAC,DiscErrorSound,plays a sound for an error of the disc and waits a second
+main,func_80034D18,FileFindEntry,finds an entry in a file of files
+main,func_80034D2C,UnpackBegin,sets up the unpacking of a file that comes in parts
+main,func_80034D5C,UnpackPart,unpacks one part of a file
+main,func_80034DB0,UnpackBreak,breaks off the unpacking at the end of a part
+main,func_80034E00,UnpackRun,unpacks up to the end of the part that is there
+main,func_80034F5C,MovieTableRead,reads the table of the movies of the disc
+main,func_80034FC8,MovieStart,starts a movie
+main,func_80035430,MovieStepWait,the step of the reader that waits until enough of a movie is there
+main,func_800354CC,MoviePlay,lets a movie that is ready begin to play
+main,func_80035658,MovieStop,stops a movie
+main,func_80035744,MovieStepPlay,the step of the reader that shows one picture of a movie
+main,func_80035CF0,MovieReadOn,reads a movie on from a place on the disc
+main,func_80035D64,MovieArrived,goes on with a movie when its start is reached or it is read
+main,func_80035DC8,MovieNextFrame,takes the next picture from the ring of sectors
+main,func_80035F14,MovieUnpackNext,unpacks the next picture of a movie from the disc
+main,func_80036038,MovieStripDone,puts a strip of a picture into the video memory and has the next one made
+main,func_80036100,MovieWaitStrips,waits until all strips of a picture are done
+main,func_80036190,MovieStripDoneMemory,the same as MovieStripDone for a movie that plays from memory
+main,func_80036244,CelFind,finds a cel of a figure and its first part
+main,func_80062518,EmptyRoutine,does nothing
+main,D_80034CF0,unpack_state,the state of the file that is unpacked in parts
+main,D_8003623C,found_cel,the cel that was found last
+main,D_80036240,found_cel_parts,its first part
+main,D_80049538,driver_time_first,"how long the driver took, four calls ago"
+main,D_8004953C,driver_time_second,three calls ago
+main,D_80049540,driver_time_third,two calls ago
+main,D_80049544,driver_time_last,in the last call
+main,D_80049828,track_order_table,"the routine of every order of a sound script, from A0 on"
+main,D_800498A8,order_sizes_to_note,the sizes of the orders that are skipped in the search for the next note; 0 for the others
+main,D_800499A8,order_sizes_to_end,the sizes of notes and orders in the search for the end of a track
+main,D_80049C28,note_lengths,"the eleven lengths of notes in ticks, in both halves"
+main,D_8004A5CC,swing_waves,"the waves for vibrato, tremolo and the swing from side to side"
+main,D_8004A634,disc_step_table,the routine of every state of the reader
+main,D_80062E04,driver_time_sum,how long the driver took in the last four calls together
+main,D_80062E0A,driver_tick_count,counts the ticks; what slides moves on every fourth
+main,D_80062F04,second_music_runs,1 while the tracks of the second music are played
+main,D_800698E4,disc_volume_sides,"how loud the disc's own sound is, four values"
+main,D_800698E8,packed_sector,the sector where the next part of a packed file begins
+main,D_800698EC,seek_errors,how often the seek has failed
+main,D_800698F0,packed_part,the parts of a packed file as they come from the disc
+main,D_8006E0F0,disc_last_look,the picture in which the reader last looked
+main,D_8006E0F4,disc_wait_count,how many pictures the reader has waited
+main,D_8006E0F8,packed_part_sectors,the sectors of the part that is read
+main,D_8006E0FC,movie_file,a movie that is in memory as a whole
+main,D_8006E100,movie_colours_now,the kind of colours of the movie's picture
+main,D_8006E104,movie_colours_next,the kind of colours that is taken over next
+main,D_8006E108,movie_colours_change,1 when the kind of colours is still to be taken over
+main,D_8006E10C,movie_sound_fades,1 when the sound has been faded out at the movie's end
+main,D_8006E110,movie_file_frame,the next picture of a movie in memory
+main,D_8006E114,movie_last_frame,the number of the last picture from the disc
+main,D_8006E118,movie_strips_done,1 when all strips of a picture are done
+main,D_80071A60,disc_reader,what the reader is doing and what it reads
+main,D_80075CFC,movie_sector_waits,a sector came while the library was busy
+main,D_80075D00,movie_frame_head,the head of the picture that plays
+main,D_80075DF0,movie_first_head,an empty head for the time before the first picture
+main,D_80077F3C,movie_kept_head,the head of the last picture that was unpacked
+main,D_80077F62,movie_kept_colours,in that: whether the picture has 24 bits a point
+main,D_80083270,movie_kept_head_pointer,where that head is
+main,D_80095D88,movie_player,the movie that plays
+main,D_800965E4,movie_from_memory,1 when the movie that plays is in memory as a whole
+main,D_8009A060,movie_from_memory_too,"the same, set at the same places"
+main,D_8009A1F4,movie_table,the movies of the disc
+main,D_8009D787,saved_bytes_end,the last byte of what a saved game keeps

@@ -1,0 +1,154 @@
+segment,token,name,meaning
+m_ifleet,func_801B00A4,EaseIfritCamera,bends an even move of the camera so that it starts or ends softly
+m_ifleet,func_801B0194,RunIfritCameraScript,moves the camera as a script of numbers says
+m_ifleet,func_801B133C,RunIfritSpark,draws one spark of the rush and moves it on
+m_ifleet,func_801B14E8,RunIfritOpeningFlame,draws the flame that opens the summon and changes its shape
+m_ifleet,func_801B1798,RunIfritFireColumn,draws the column of fire he appears in
+m_ifleet,func_801B1958,RunIfritTurningFlames,draws the flames that turn round him
+m_ifleet,func_801B1C88,RunIfritFirePuff,draws one puff of fire left behind by the rush
+m_ifleet,func_801B1E58,RunIfritFireRush,draws the fire of the rush and starts its puffs and sparks
+m_ifleet,func_801B21F4,RunIfritFirePillar,draws one pillar of fire
+m_ifleet,func_801B233C,RunIfritFirePillars,starts the pillars of fire
+m_ifleet,func_801B24C4,RunIfritScreenWave,makes the finished picture wave and go to red
+m_ifleet,func_801B2E1C,MoveIfrit,moves him through the summon
+m_ifleet,func_801B301C,RunIfritGatheringFire,draws the fire that gathers before the rush
+m_ifleet,func_801B32A0,RunIfritFlameRing,draws one ring of flames
+m_ifleet,func_801B34AC,RunIfritBreathSpark,draws one flame of his breath and moves it on
+m_ifleet,func_801B35FC,RunIfritSummon,the timetable of the summon
+m_ifleet,func_801B3BB0,SetUpIfritScene,places the summon and starts its timetable and its camera
+m_ifleet,D_801B3CF0,ifrit_textures,the pictures for the texture memory; the memory is used again afterwards
+m_ifleet,D_801D428C,ifrit_opening_flame_model,the opening flame; its points begin one word into it
+m_ifleet,D_801D985C,ifrit_rush_model,the fire of the rush; its points begin one word into it
+m_ifleet,D_801EFEC4,ifrit_flame_steps,how far each point of the opening flame moves in a frame
+m_ifleet,D_801EFEC8,ifrit_summon_turn,which way the summon looks
+m_ifleet,D_801EFED0,ifrit_camera_script_one,one of the two scripts of the camera
+m_ifleet,D_801EFFB8,ifrit_camera_script_other,the other one
+m_ifleet,D_801F00C8,ifrit_opening_flame_request,how the opening flame is drawn
+m_ifleet,D_801F00D8,ifrit_backdrop_request,how the model behind everything is drawn
+m_ifleet,D_801F00E8,ifrit_opening_flame_size,matrix with the size of the opening flame
+m_ifleet,D_801F0108,ifrit_flame_shapes,the nine shapes the points of the opening flame go through
+m_ifleet,D_801F012C,ifrit_column_request,how the column of fire is drawn
+m_ifleet,D_801F013C,ifrit_column_matrix,size of the column of fire
+m_ifleet,D_801F015C,ifrit_turning_flames_request,how the turning flames are drawn
+m_ifleet,D_801F016C,ifrit_turning_flames_turn,their turn
+m_ifleet,D_801F0174,ifrit_puff_request,how a puff of fire is drawn
+m_ifleet,D_801F0184,ifrit_puff_matrix,size and place of a puff
+m_ifleet,D_801F01A4,ifrit_rush_request,how the fire of the rush is drawn
+m_ifleet,D_801F01B4,ifrit_rush_matrix,size and place of the fire of the rush
+m_ifleet,D_801F01D4,ifrit_pillar_request,how a pillar of fire is drawn
+m_ifleet,D_801F01E0,ifrit_pillar_pictures,"the nine pictures of a pillar, each an animation of its own"
+m_ifleet,D_801F0204,ifrit_pillar_matrix,size and place of a pillar
+m_ifleet,D_801F0224,ifrit_wave_strips,"memory for the strips of the waving picture, 42 for each side"
+m_ifleet,D_801F0228,ifrit_cover_dots_area,where in the picture memory the two dots for the face over the whole picture go
+m_ifleet,D_801F0230,ifrit_cover_dots,the two dots: black with the mask bit
+m_ifleet,D_801F0234,ifrit_place,where he is in the summon's own space
+m_ifleet,D_801F023C,ifrit_place_work,fast RAM his place is moved through the matrix in
+m_ifleet,D_801F0240,ifrit_gathering_fire_request,how the gathering fire is drawn
+m_ifleet,D_801F0250,ifrit_gathering_fire_turn,its turn
+m_ifleet,D_801F0258,ifrit_gathering_fire_scale,its size
+m_ifleet,D_801F0268,ifrit_gathering_fire_matrix,"its matrix, with its place"
+m_ifleet,D_801F0288,ifrit_gathering_fire_work,fast RAM its matrix is worked out in
+m_ifleet,D_801F028C,ifrit_ring_request,how a ring of flames is drawn
+m_ifleet,D_801F02BC,ifrit_ring_work,fast RAM a ring's matrix and size are worked out in
+m_ifleet,D_801F02C0,ifrit_breath_request,how a flame of the breath is drawn
+m_ifleet,D_801F02CC,ifrit_breath_work,fast RAM a flame's step is worked out in
+m_ifleet,D_801F02D0,ifrit_breath_ways,the ways of the two flames started in a frame
+m_ifleet,D_801F02E0,ifrit_mouth_offset,"where the breath starts, from the body part it belongs to"
+m_ifleet,D_801F02E8,ifrit_mouth_work,fast RAM that place is worked out in
+m_ifleet,D_801F02EC,ifrit_camera_eye,the eye of the camera
+m_ifleet,D_801F0318,ifrit_camera_target,the point it looks at
+m_ifleet,D_801F0344,ifrit_camera_point,the one of the two that is worked on
+m_ifleet,D_801F0348,ifrit_camera_other_point,the other one
+m_ifleet,D_801F034C,ifrit_screen_copies,"the commands that copy the finished picture, for both sides"
+m_ifleet,D_801F03DC,ifrit_next_strip,the strip worked on
+m_ifleet,D_801F03E0,ifrit_screen_covers,"the face over the whole picture, for both sides"
+m_ifleet,D_801F0430,ifrit_summon_matrix,from the summon's own space to the battle
+m_ifleet,D_801F0450,ifrit_summon_view_matrix,from the summon's own space to the camera
+m_ifleet,D_801F0480,ifrit_targets,"the targets, one bit for each actor"
+m_ito,func_801B008C,DrawItoFlash,draws the flash where the threads leave the caster
+m_ito,func_801B0178,DrawItoTuft,draws one tuft of thread
+m_ito,func_801B0268,TakeItoPiece,takes a free piece of thread
+m_ito,func_801B02F4,DrawItoThreads,draws all pieces of thread
+m_ito,func_801B0440,RunItoThreads,draws the threads and lets their pieces get old
+m_ito,func_801B0574,PlaceItoThreadEnd,gives the place of a thread's tip
+m_ito,func_801B0604,MoveItoThread,moves one thread and leaves a piece behind
+m_ito,func_801B076C,RunIto,the timetable for one target
+m_ito,func_801B0CA8,StartItoOnTarget,starts the effect on one target
+m_ito,func_801B0D98,StartItoTargets,starts the effect on all targets
+m_ito,D_801B0E70,ito_textures_second,the pictures loaded second
+m_ito,D_801B50D8,ito_textures_first,the pictures loaded first
+m_ito,D_801B5518,ito_flash_animation,the pictures of the flash
+m_ito,D_801B5550,ito_winding_side,1 or -1: which way the threads go round
+m_ito,D_801B5554,ito_flash_request,how the flash is drawn
+m_ito,D_801B5560,ito_tuft_request,how a tuft is drawn
+m_ito,D_801B556C,ito_tuft_animations,the animations of the tufts
+m_ito,D_801CD578,ito_next_packet,where the next packet goes
+m_ito,D_801CD57C,ito_thread_pieces,the 200 pieces of thread
+m_iyashi,func_801B0028,DrawHealingWindLight,draws the light the caster holds
+m_iyashi,func_801B028C,DrawHealingWindTwinkle,draws one twinkle
+m_iyashi,func_801B035C,RunHealingWindSpiral,starts the twinkles round one target and heals it
+m_iyashi,func_801B055C,DrawHealingWindFleck,draws a small sprite of four pictures; nothing is known to reach it
+m_iyashi,func_801B0624,DrawHealingWindRibbon,draws one ribbon
+m_iyashi,func_801B082C,MoveHealingWindRibbon,moves one ribbon and draws it
+m_iyashi,func_801B0978,RunHealingWindRibbons,moves and draws all ribbons
+m_iyashi,func_801B0A28,TakeHealingWindRibbon,takes a free ribbon
+m_iyashi,func_801B0A74,RunHealingWind,the timetable
+m_iyashi,func_801B0D04,SwapHealingWindPackets,gives the effect the other half of its packet memory in every frame
+m_iyashi,func_801B0D64,StartHealingWind,starts the limit break
+m_iyashi,D_801B1D1C,healing_wind_textures,the pictures for the texture memory
+m_iyashi,D_801B81A8,healing_wind_twinkle_odd,the twinkle of odd frames
+m_iyashi,D_801B8258,healing_wind_twinkle_even,the twinkle of even frames
+m_iyashi,D_801B8334,healing_wind_hand_offset,the light's place from the body parts
+m_iyashi,D_801B833C,healing_wind_light_request,how the light is drawn
+m_iyashi,D_801B834C,healing_wind_twinkle_request,how a twinkle is drawn
+m_iyashi,D_801B8358,healing_wind_spiral_turn,the turn of a spiral
+m_iyashi,D_801B8360,healing_wind_fleck_request,how the small sprite nothing reaches is drawn
+m_iyashi,D_801B8370,healing_wind_ribbon_turn,the turn of a ribbon
+m_iyashi,D_801B8378,healing_wind_caster,the caster
+m_iyashi,D_801B837C,healing_wind_caster_state,the caster's record; set and not read here
+m_iyashi,D_801B8380,healing_wind_caster_place,the caster's place
+m_iyashi,D_801B8384,healing_wind_targets,"the targets, one bit for each actor"
+m_iyashi,D_801B8388,healing_wind_ribbons,the 100 ribbons
+m_iyashi,D_801BA778,healing_wind_packets,"packet memory, two halves"
+m_iyashi,D_801DA778,healing_wind_next_packet,where the next packet goes
+m_jaki,func_801B0028,ClearSealEvilParticles,makes all particles free
+m_jaki,func_801B004C,TakeSealEvilParticle,takes a free particle
+m_jaki,func_801B00C4,RunSealEvilParticles,draws and moves all particles
+m_jaki,func_801B01BC,DrawSealEvilSpark,draws one spark and moves it on
+m_jaki,func_801B02C4,DrawSealEvilStreak,draws one streak of light and moves it on
+m_jaki,func_801B0454,StartSealEvilParticles,starts the particles of one target
+m_jaki,func_801B08A8,RunSealEvilOnTarget,the timetable for one target
+m_jaki,func_801B09F0,RunSealEvilLights,makes the sounds and lets the screen flash white twice
+m_jaki,func_801B0B40,StartSealEvil,starts the limit break
+m_jaki,D_801B0C2C,seal_evil_next_matrix,which matrix the next streak gets
+m_jaki,D_801B0C30,seal_evil_textures,the pictures for the texture memory
+m_jaki,D_801B2424,seal_evil_spark_request,how a spark is drawn
+m_jaki,D_801B2430,seal_evil_streak_request,how a streak is drawn
+m_jaki,D_801B243C,seal_evil_streak_turn,matrix that lays the sprite of a streak along its way
+m_jaki,D_801B2480,seal_evil_streak_matrices,"how each streak lies, 150 in a ring"
+m_jaki,D_801D3740,seal_evil_next_packet,where the next packet goes
+m_jaki,D_801D3744,seal_evil_sparks_per_frame,how many sparks a target gets in a frame
+m_jaki,D_801D3748,seal_evil_streaks_per_frame,how many streaks
+m_jaki,D_801D374C,seal_evil_targets,"the targets, one bit for each actor"
+m_jaki,D_801D3750,seal_evil_particles,the 150 particles
+m_jaki,D_801D47B8,seal_evil_particle_routines,"the routine of each particle, 0 when it is free"
+m_jammer,func_801B050C,RunJammer,the timetable for one target
+m_jammer,func_801B0A68,StartJammerOnTarget,starts the effect on one target
+m_jammer2,func_801B008C,DrawJammer2Spark,draws one burst at a target
+m_jammer2,func_801B0324,DrawJammer2Pattern,draws the pattern over the whole picture
+m_jammer2,func_801B06E4,RunJammer2,the timetable
+m_jammer2,func_801B0D8C,StartJammer2Task,starts the effect
+m_jammer2,D_801B0E84,jammer2_textures,the pictures for the texture memory
+m_jammer2,D_801D507C,jammer2_spark_request,how a burst is drawn
+m_jammer2,D_801D5088,jammer2_spark_animations,the ten animations of the bursts
+m_jammer2,D_801D50C8,jammer2_pattern_brightness,0 dark to 8 bright
+m_jammer2,D_801D50CC,jammer2_pattern_scale,the size of the pattern
+m_jammer2,D_801D50DC,jammer2_pattern_request,how the pattern is drawn
+m_jammer2,D_801D5128,jammer2_saved_center_x,"the middle of the picture, kept while the pattern is drawn"
+m_jammer2,D_801D512C,jammer2_saved_center_y,"the same, down"
+m_jammer2,D_801ED130,jammer2_next_packet,where the next packet goes
+m_jammer2,D_801ED134,jammer2_targets,"the targets, one bit for each actor"
+m_jibaku1,func_801B0128,RunJibaku1,the timetable of the blast for one target
+m_jibaku1,func_801B02B0,StartJibaku1OnTarget,starts the blast for one target
+m_jibaku1,func_801B0338,StartJibaku1Effect,starts the skill
+m_jibaku1,D_801B03B4,jibaku1_textures,the pictures for the texture memory

@@ -1,0 +1,57 @@
+segment,token,name,meaning
+submar,func_800A7060,SubPictureShake,works out how far the picture is moved by the shaking
+submar,func_800A71B4,TorpedoNoisePlay,sets the noise of the torpedoes near the player and two of the warnings
+submar,func_800A7468,EnemySubNoisePlay,sets the noise of the enemies near the player and two of the warnings
+submar,func_800A76C8,PlayerSubSteer,reads the buttons for speed; height; direction; torpedoes and views
+submar,func_800A7D60,SubViewSelect,starts the change to another view
+submar,func_800A7FC4,SubViewMove,moves the view on while it changes
+submar,func_800A8124,PlayerSubAxes,works out the three axes of the player's submarine from its angles
+submar,func_800A832C,PlayerSubMove,moves the player's submarine on by a frame; it can hit mines and its tubes load
+submar,func_800A8944,PlayerSubTouch,finds what the player's submarine touches and what lies ahead of it
+submar,func_800A9130,PlayerDepthLineDraw,draws a line from the ground up to the player's submarine
+submar,func_800A93B4,PlayerSubPlace,puts the player's submarine to its first place in a stage
+submar,func_800A96C8,TorpedoesAim,works out the angles from each torpedo to its target and how far that is
+submar,func_800A9914,TorpedoSlopeAngle,gives the angle of a slope from its height and length
+submar,func_800A99D4,TorpedoUnitVector,makes a direction 4096 long and returns its length before
+submar,func_800A9AD4,TorpedoAxes,works out the three axes of a torpedo from its angles
+submar,func_800A9CB0,TorpedoSteer,turns a torpedo toward its target and brings it to speed
+submar,func_800A9FD0,TorpedoMeasurePlayer,works out how far a torpedo is from the player and in which direction
+submar,func_800AA180,TorpedoTrailAdd,adds the place of a torpedo to its trail
+submar,func_800AA1D0,TorpedoesMove,moves the torpedoes on by a frame and settles what they hit
+submar,func_800AA714,TorpedoesDraw,draws the torpedoes with their trails
+submar,func_800AAFF0,TorpedoesReset,empties all places for torpedoes
+submar,func_800AB118,TorpedoFire,fires a torpedo at the enemy the player has locked on to
+submar,func_800AB484,SeaMinesList,makes a list of the places of the mines
+submar,func_800AB518,SeaMinesDraw,lets the ring of the sonar grow and draws the mines it passes over
+submar,func_800ABA8C,SubModelMatrix,works out the matrix of a model from its angles; seen from the camera
+submar,func_800ABD4C,SubModelDraw,draws a part of a submarine
+submar,func_800AC2FC,SeaBedDraw,draws the bed of the sea
+submar,func_800ACA40,SeaBedTriangleDraw,draws a triangle of the bed of the sea and cuts it where it comes too near to the eye
+submar,func_800ACCA8,SeaBedCutToOne,draws what is left of a triangle of which one corner is far enough from the eye
+submar,func_800ACF6C,SeaBedCutToTwo,draws what is left of a triangle of which one corner is too near to the eye
+submar,D_800AD95C,sub_picture_shake,how the picture shakes: its strength; angles and what they gain in a frame
+submar,D_800AE684,player_sub_speeds,speeds of the player's submarine by the throttle
+submar,D_800AE6F0,player_sub_pitch_rates,how fast the bow goes up or down by how long it has been steered
+submar,D_800AE734,player_sub_turn_rates,how fast the submarine turns by how long it has been steered
+submar,D_800AE778,player_sub_roll_rates,how fast the submarine leans over by how long it has been steered
+submar,D_800AE7BC,player_sub_roll_angles,how far the submarine leans over by how long it has been steered
+submar,D_800AE7E0,sub_views,the views the player can choose
+submar,D_800AE994,torpedo_trail_colours,colours of a torpedo's trail by its state
+submar,D_800AE9E4,torpedo_trail_shades,colours along a torpedo's trail
+submar,D_800AEA00,torpedo_start_side,how far to the side of the submarine a torpedo starts
+submar,D_800AEA04,torpedo_start_up,how far above the submarine a torpedo starts
+submar,D_800AEA18,sonar_ring_step,what the ring of the sonar grows by in a frame
+submar,D_800AEA20,mine_points,the six points of the picture of a mine
+submar,D_800AEA50,mine_faces,the eight faces of the picture of a mine; three numbers of points each
+submar,D_800AEA70,mine_colours,the colours of the faces of a mine
+submar,D_800AEAE0,sea_bed_line_colour,colour of the grid on the bed of the sea
+submar,D_800AEAE4,sea_bed_colours,colours of the bed of the sea by its height
+submar,D_800AEB28,sea_bed_triangles_used,how many triangles the bed of the sea took
+submar,D_800AEB2C,sea_bed_lines_used,how many bytes the lines of the bed of the sea took
+submar,D_800C5F4C,sea_bed_line_packets,packets of the lines on the bed of the sea for each picture buffer
+submar,D_800F786C,mine_packets,packets of the mines for each picture buffer
+submar,D_8011E96C,sea_bed_triangle_packets,packets of the triangles on the bed of the sea for each picture buffer
+submar,D_801BCF78,mine_places,places of the mines
+submar,D_801BFA18,torpedo_trail_packets,packets of the trails for each picture buffer
+submar,D_801C5100,player_depth_line_packets,packets of the player's depth line for each picture buffer
+submar,PlayerSubStart.unk20,view,number of the view the stage begins with

@@ -1,0 +1,143 @@
+segment,token,name,meaning
+condor,D_8012AF44,hire_text_area,where the picture that tells what a kind for hire can do lies in the video memory
+condor,D_8012AF4C,fort_title_area,where the picture of a unit's name lies in the video memory
+condor,D_8012C3D8,fort_start_zero_first,"set to 0 at the start only; nothing reads it, its purpose is not known"
+condor,D_8012C3DC,fort_start_zero_second,"set to 0 at the start only; nothing reads it, its purpose is not known"
+condor,D_8012C3E4,fort_start_zero_third,"set to 0 at the start only; nothing reads it, its purpose is not known"
+condor,D_8012C3F8,fort_start_zero_fourth,"set to 0 at the start only; nothing reads it, its purpose is not known"
+condor,D_8012C410,fort_battle_before_look,the number of the battle that ran when the player began to look round
+condor,D_8012C4B4,fort_start_minus_one,"set to -1 at the start only; nothing reads it, its purpose is not known"
+condor,D_8012C4BC,fort_skips_orders,0: after a fight that was shown its unit is chosen for a new order; 1: the battle just goes on
+condor,D_8012C4F0,fort_order_hand_x,where the hand of the menu of orders stands beside a line
+condor,D_8012C4F8,fort_order_hand_x_copy,gets the same value as fort_order_hand_x; nothing reads it
+condor,D_8012C4FC,fort_order_top_y,height of the first line in the menu of orders
+condor,D_8012C524,fort_no_choice_first,set to 256 at the start and when no unit is chosen any more; nothing reads it
+condor,D_8012C528,fort_no_choice_second,set to 0 at the start and when no unit is chosen any more; nothing reads it
+condor,D_8012C6E4,fort_second_turn,a turn that is set to 0 together with the camera's; nothing reads it
+condor,D_8012C6FC,fort_unread_vector,"0, 0 and 256, set with the camera; nothing reads it"
+condor,D_8012C70C,fort_unread_size,"256, set with the camera; nothing reads it"
+condor,D_8012C710,fort_unread_angle,"0, set with the camera; nothing reads it"
+condor,D_8012C714,fort_unread_scale,a scale worked out from the camera's distance; nothing reads it
+condor,D_8012C724,hire_unread_turn,a turn of 0 set up for the model on the wheel of kinds; nothing reads it
+condor,D_8012C734,hire_unread_place,a place at twice the camera's distance set up for the wheel of kinds; nothing reads it
+condor,FortUnit.unk02,task,"what it does now: 0 stands, 1 walks, 2 shoots, 3 follows, 4 heals, 5 goes to heal, 10 drops its rock"
+condor,FortUnit.unk03,lastOrder,the last order it was given; nothing reads it
+condor,FortUnit.unk08,slot,the slot of its model
+condor,FortUnit.unk0A,ground,the piece of ground it stands on
+condor,FortUnit.unk0C,arrivalTime,the second at which an enemy came; nothing reads it
+condor,FortUnit.unk0E,fallSpeed,"how fast a shot that flies in an arc goes down, in 256ths; a new unit gets its price here"
+condor,FortUnit.unk14,reach,how far it can hit
+condor,FortUnit.unk16,sight,"how far it looks for a target, in steps of 16"
+condor,FortUnit.unk17,unreadValue,copied from the data of its kind; nothing reads it
+condor,FortUnit.unk1C,stunTime,frames until it can be hit and move again
+condor,FortUnit.unk1E,searchDelay,moves until an enemy looks for a target again
+condor,FortUnit.unk20,attackWay,"how an enemy chooses its target: 1 the first in sight, 2 the weakest, 3 the weakest of its prey, 4 keeps to its route"
+condor,FortUnit.unk24,routePoint,an enemy's route in the high byte and its point on it in the low one; bit 7 of a worker: its rock is out
+condor,FortUnit.unk2F,clearedWithHit,set to 0 with the values of a hit; nothing reads it
+condor,FortUnit.unk30,poseScript,which script of poses its animation runs
+condor,FortUnit.unk32,poseOffset,where the script of its poses begins
+condor,FortUnit.unk34,heading,"the way it looks, which its model turns to"
+condor,FortUnit.unk38,swing,"a value that goes up to 511 and down again, bit 9 while it goes down; the drawing does not use it"
+condor,FortUnit.unk3A,restX,"what was left over of its last step to the side, in 256ths"
+condor,FortUnit.unk3B,restY,"what was left over of its last step up or down, in 256ths"
+condor,FortUnit.unk3C,restTime,"frames it rests after a shot; a healer's wait, in moves"
+condor,FortUnit.unk3D,aimTime,frames before it shoots or tries again
+condor,FortUnit.unk3E,pauseLeft,how much is left of its rest
+condor,FortUnit.unk40,targetSlot,"slot of the unit it is after, 255 is none"
+condor,FortUnit.unk42,slideWay,which side it slides to along what stops it
+condor,FortUnit.unk4C,z,"its third coordinate: the camera's distance for what stands on the ground, less for what is above it"
+condor,FortUnit.unk5C,stepZ,what z changes by with a step; always 0
+condor,NewFortUnit.unk06,attackWay,how it will choose its targets
+condor,FortKindData.unk0A,sight,"how far a unit of this kind looks for a target, in steps of 16"
+condor,FortKindData.unk0B,unreadValue,"copied to each new unit, where nothing reads it"
+condor,FortKindData.unk0F,restTime,frames a unit of this kind rests after a shot
+condor,FortKindData.unk10,aimTime,frames before it shoots
+condor,FortStep.unk04,z,the step's third coordinate
+condor,FortListEntry.unk04,z,the third coordinate of the place it is shown at
+condor,FortListEntry.unk22,homeHeading,the way the unit looked before the list was opened
+condor,FortGroundPiece.unk00,normal,the upright of the piece
+highway,func_800A7A48,DoNothingForRiders,empty; nothing calls it
+highway,D_800B6D4C,rider_setup_zero_first,"set to 0 when the riders' models are set up; nothing reads it, its purpose is not known"
+highway,D_800BE53C,rider_setup_zero_second,"set to 0 when the riders' models are set up; nothing reads it, its purpose is not known"
+highway,D_80110A94,rider_setup_zero_third,"set to 0 when the riders' models are set up; nothing reads it, its purpose is not known"
+highway,D_800BC4E4,player_smoke_first_model,the first of the three models that the smoke behind the player shows in turn
+highway,D_800BC4E8,enemy_burst_model,the model of an enemy's burst; the frames shown are taken away from it
+highway,D_800BC4EC,boss_fire_model,the model of the boss's fire; the frames shown are taken away from it
+highway,D_800C4A98,chase_unread_palette,a palette's number; nothing reads it
+highway,D_80116674,chase_unread_second_palette,another palette's number; nothing reads it
+highway,D_8010FD7C,chase_unread_page,a texture page's number; nothing reads it
+highway,D_800BD590,chase_unread_second_page,another texture page's number; nothing reads it
+highway,D_800BD638,chase_unread_128,"set to 128 beside the speed of the chase; nothing reads it, its purpose is not known"
+highway,D_800BD640,chase_unread_near,"16800, set beside the distance at which the mist begins; nothing reads it"
+highway,D_80116428,chase_unread_far,"20300, set beside the distance up to which things are drawn; nothing reads it"
+highway,D_800BE2F0,chase_begun,set to 1 when the program starts; nothing reads it
+highway,D_8010EA30,chase_fast_ram_copy,a second pointer to the values in the fast RAM; nothing reads it
+highway,D_80116678,chase_unread_matrix,a pointer to a matrix in the fast RAM; nothing reads it
+highway,D_8010EBBC,chase_root_level,the level of the object that all others hang on
+highway,D_8010EBCC,chase_start_zero_byte,"a byte set to 0 for a new chase; nothing reads it, its purpose is not known"
+highway,D_801163A4,chase_start_zero_word,"a word set to 0 for a new chase; nothing reads it, its purpose is not known"
+highway,D_80110ABC,chase_pad_unread,set to 0 when the buttons are cleared; nothing reads it
+highway,D_80110BC0,step_road_pattern_copy,a second copy of the pattern of the step of road; nothing reads it
+highway,D_80110CC8,pattern_place_copy,a second copy of the place in the pattern of road; nothing reads it
+highway,D_80110CCC,pattern_length_copy,a second copy of the length of the pattern of road; nothing reads it
+highway,D_80110BC8,chase_unread_volume,set to 0 among the volumes of the sounds; nothing reads it
+highway,D_80110BD8,motorcycle_volume_copy,a second copy of the volume of the motorcycle; nothing reads it
+highway,ThingStep.unk01,extra,read and handed on; the routine that gets it does not use it
+highway,ModelEntry.unk04,x1,one side of the model's box
+highway,ModelEntry.unk08,z1,its other end in depth
+highway,ModelEntry.unk0C,x2,the other side of the box
+highway,ModelEntry.unk10,z2,the far end of the box
+highway,Model.unk02,clearedFirst,set to 0 when the model is made; nothing reads it
+highway,Model.unk08,clearedSecond,set to 0 when the model is made; nothing reads it
+highway,Model.unk14,x2,a side of the model's box; nothing reads it
+highway,Model.unk16,x1,the other side of the box; nothing reads it
+highway,Model.unk18,z2,an end of the box in depth; nothing reads it
+highway,Model.unk1A,z1,the other end in depth; nothing reads it
+highway,Strength.unk04,damageTaken,the damage that was taken so far
+highway,Strength.unk06,clearedAtStart,set to 0 for a new chase; nothing reads it
+highway,RiderState.unk48,clearedWhenMade,set to 0 when the rider is made; nothing reads it
+highway,RiderState.unk90,sort,the number of an enemy's sort
+highway,RiderState.unkA0,setWhenMade,set to 1 when the rider is made; nothing reads it
+highway,RiderState.unk100,hurtFrames,frames that are left of the jolt after a hit
+highway,RiderState.unk108,fallFrames,frames that are left of the fall
+highway,Camera.unk20,offsetMatrix,"no turn, and the way from the eye to the target"
+highway,Camera.unk40,turnMatrix,the camera's turn
+highway,Camera.unk60,rollMatrix,the camera's roll
+highway,Camera.unkA0,rollAngles,the angles the roll is made from
+highway,Pose.unk98,firstCleared,set to 0 when the rider is made; nothing reads it
+highway,Pose.unk9C,secondCleared,set to 0 when the rider is made; nothing reads it
+highway,Pose.unkA8,thirdCleared,set to 0 when the rider is made; nothing reads it
+highway,Effect.unkA8,clearedAtStart,set to 0 when the effect starts; nothing reads it
+jet,func_800A882C,CoasterDrawTrackPiece,draws one piece of the track between two places of the left and the right rail
+jet,D_800A8330,coaster_unread_volume,set to 127 beside the volumes; nothing reads it
+jet,D_800A8334,coaster_second_unread_volume,set to 127 beside the volumes; nothing reads it
+jet,D_800A83C8,coaster_start_place,a place set with the camera; nothing reads it
+jet,D_800A891C,coaster_work_point,a pointer to values in the fast RAM; nothing reads it
+jet,D_800A8920,coaster_second_work_point,a pointer to more values in the fast RAM; nothing reads it
+jet,D_800D1A38,coaster_work_vector,a pointer to a vector in the fast RAM; nothing reads it
+jet,D_800D1A3C,coaster_second_work_vector,a pointer to a second vector in the fast RAM; nothing reads it
+jet,D_800A8A7C,coaster_pad_unread,set to 0 each time the buttons are read; nothing reads it
+jet,D_800A8A84,coaster_load_stage,"0 at first, 153 when the files are loaded; nothing reads it"
+jet,D_800E25FC,coaster_zero_each_frame,set to 0 in every frame; nothing reads it
+jet,D_80110BB8,coaster_fast_ram_copy,a second pointer to the start of the fast RAM; nothing reads it
+jet,Model.unk02,clearedFirst,set to 0 when the model is made; nothing reads it
+jet,Model.unk08,clearedSecond,set to 0 when the model is made; nothing reads it
+chocobo,D_800B74F8,course_record,the size and the steps of the course as one record; its first word is only set to 0
+chocobo,D_800B7530,race_cleared_start,the first word that is cleared before a race
+chocobo,D_800F5030,race_cleared_end,the end of what is cleared before a race
+chocobo,D_800F5038,race_unread_vector,a vector set to 0 before a race; nothing reads it
+chocobo,D_800F504C,race_unread_flag,"set to -1 before a race; nothing reads it, its purpose is not known"
+chocobo,D_800F508C,course_camera_racer,the racer a camera of the course was last started for; nothing reads it
+chocobo,CourseCamera.unk02,height,"how high above the camera's racer the eye is, for a camera that rides along"
+chocobo,RaceEntry.unk1C,prize,number of the prize the player won with a card
+chocobo,Racer.unk5C,unreadIntelligence,its intelligence divided by 8 or 10; nothing reads it
+chocobo,Racer.unk74,framesRun,the steps of its animation added up; nothing reads it
+chocobo,Racer.unk9C,hasTraitSeven,-1 when it was given trait 7; nothing reads it
+chocobo,Racer.unk9E,clearedAtStart,set to 0 when the racers are set up; nothing reads it
+snobo,D_800FF77C,snowboard_frame_unread,set to 0 at the end of each frame; nothing reads it
+snobo,D_801028F0,are_points_counted_copy,set and cleared together with are_points_counted; nothing reads it
+snobo,SlopeWork.unk03,clearedEachPart,set to 0 before the pieces of a way are drawn; nothing reads it
+snobo,Rider.unk1C,landingSwitch,the first word: he reaches the ground only while it is not below 0; nothing here sets it
+snobo,Rider.unk8C,animationUnread,set to 0 when the step that only runs the animation begins; nothing reads it
+snobo,SlopeThing.unk24,drawMode,the way its model is drawn
+snobo,SlopeThing.unk28,drawValue,a value for that way: how far it is tinted or which blend it has

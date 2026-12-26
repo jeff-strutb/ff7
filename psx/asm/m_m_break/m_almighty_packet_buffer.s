@@ -1,0 +1,38 @@
+# Written by psx/tools/asmgen.py from the original program: do not edit.
+.set noreorder
+.set noat
+.set nomacro
+
+# @routine m_m_break 801B09F4 MindblowPacketBufferTask
+# WHAT IT DOES: Gives the effect the buffer it may fill with drawing commands in this frame.
+# HOW: A task that changes between two buffers, as the other one is still being drawn. It ends itself when
+#      fewer than two effects' tasks are left.
+# Entry: nothing. Exit: the buffer's address in the effect's global.
+.section .text.MindblowPacketBufferTask, "ax", @progbits
+.globl MindblowPacketBufferTask
+MindblowPacketBufferTask:
+    lui $v0, %hi(current_effect_task)
+    lh $v0, %lo(current_effect_task)($v0)
+    lui $v1, %hi(effect_tasks)
+    addiu $v1, $v1, %lo(effect_tasks)
+    sll $v0, $v0, 5
+    addu $a0, $v0, $v1
+    lh $v0, 0x2($a0)
+    lui $v1, %hi(mindblow_packet_buffers)
+    addiu $v1, $v1, %lo(mindblow_packet_buffers)
+    sll $v0, $v0, 16
+    addu $v0, $v0, $v1
+    lui $at, %hi(mindblow_packet_pointer)
+    sw $v0, %lo(mindblow_packet_pointer)($at)
+    lhu $v0, 0x2($a0)
+    lui $v1, %hi(effect_task_count)
+    lh $v1, %lo(effect_task_count)($v1)
+    xori $v0, $v0, 0x1
+    slti $v1, $v1, 0x2
+    beq $v1, $zero, .L801B0A4C
+     sh $v0, 0x2($a0)
+    addiu $v0, $zero, -0x1
+    sh $v0, 0x0($a0)
+.L801B0A4C:
+    jr $ra
+     nop

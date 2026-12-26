@@ -1,0 +1,130 @@
+segment,token,name,meaning
+battle,func_800D61AC,StartWeaponTrail,starts the trail behind a weapon that is swung
+battle,func_800D6394,DrawBarrierModel,draws the model of a barrier at the place that the request names
+battle,func_800D650C,RunBarrier,the task that shows a barrier before a unit and lets it fade
+battle,func_800D6734,StartBarrierTask,starts the task of one of the three barriers on a unit
+battle,func_800D67BC,StartBarrierFlash,shows the barrier that weakens a blow
+battle,func_800D67E8,StartMagicBarrierFlash,shows the barrier that weakens magic
+battle,func_800D6814,StartBarrierEffect,shows the barrier of an attack that is stopped altogether
+battle,func_800D6840,DrawLimitAuraModel,draws a model of the light around a unit that uses a limit break
+battle,func_800D6998,DrawSpreadingLimitAura,the task of the light that spreads on the ground
+battle,func_800D6ACC,DrawRisingLimitAura,the task of the pillar of light that rises from a unit
+battle,func_800D6C20,DrawClosingLimitAura,the task of the light that draws together
+battle,func_800D6D8C,LimitSparkTask,the task of one spark of a limit break
+battle,func_800D6F78,StartLimitSparksTask,the task that starts the sparks of a limit break
+battle,func_800D70C0,RepeatLimitAuraTask,the task that starts the lights of a limit break again and again
+battle,func_800D7178,StartLimitAura,starts the lights and sparks around a unit that uses a limit break
+battle,func_800D72B4,ShortScreenFadeTask,the task that makes the screen white for a short time
+battle,func_800D7368,DrawCartridgeCase,the task of a cartridge case that flies out of a gun and falls
+battle,func_800D751C,DrawGunLight,the task of the light that a gun throws on the ground
+battle,func_800D76B8,StartDimGunLight,starts the dim light of a gun at a place
+battle,func_800D7724,DrawGunFire,the task of the fire at the mouth of a gun
+battle,func_800D7888,RunMachineGun,"the task of a machine gun: fire, light and cartridge cases for each shot"
+battle,func_800D7A88,StartMachineGun,starts the task of a machine gun on a unit
+battle,func_800D7B1C,StartFirstMachineGun,lets the first gun of a unit fire
+battle,func_800D7BA4,StartSecondMachineGun,lets the second gun of a unit fire
+battle,func_800D7C2C,StartBothMachineGuns,lets both guns of a unit fire
+battle,func_800D7D3C,DrawScatteredModel,draws a model of which each face is moved by a way of its own
+battle,func_800D8468,CopyPsxMatrix,copies a matrix
+battle,func_800D84F8,BuildTurnedCameraMatrix,builds the view from a place with a given turn
+battle,func_800D87EC,BuildLookAtMatrix,builds the matrix that turns a thing from one place towards another
+battle,func_800D8A0C,GetAbsoluteValue,gives the size of a number without its sign
+battle,func_800D8A2C,ClearBattleMenuList,empties a list of numbers that nobody is known to fill
+battle,func_800D8A3C,AddToBattleMenuList,puts a number at the end of that list
+battle,func_800D8A78,SetBattleMenuRate,sets how many screen refreshes one picture of the battle lasts
+battle,func_800D8A88,SwapBattleDrawBuffers,"waits for the drawing and the screen, then makes the other picture the one that is worked on"
+battle,func_800D8AF0,PlayBattlePauseSound,plays a sound of the pause
+battle,func_800D8B2C,CancelBattlePause,"ends the pause of the battle, with its sound"
+battle,func_800D8B60,JoinBattleDrawingLists,joins the drawing lists of the complete picture into one
+battle,func_800D8D78,RunBattleMenu,"draws the battle menu, reads the buttons and works the menu for one step"
+battle,func_800D91DC,SetBattleMenuScreen,sets up the two pictures and the view for a battle
+battle,func_800D93E4,DrawBattleMenuHandLow,draws the hand at the line of the menu that is chosen
+battle,func_800D9BF4,LimitDrawingToBattleWindow,limits the drawing to the inside of a window
+battle,func_800D9DEC,GetBattleWindowState,"gives the state of a window: closed, opening, open or closing"
+battle,func_800D9E0C,OpenBattleWindow,"starts to open a window, at a new place or where it was"
+battle,func_800D9F5C,CloseBattleWindow,starts to close a window
+battle,func_800D9F80,HideBattlePointer,forgets where the hand at the target was drawn
+battle,func_800D9FA4,DrawTargetHandSprite,draws the hand at a target into the picture that is shown
+battle,func_800DA380,KeepPictureUnderTargetHand,keeps the part of the shown picture that the hand is about to cover
+battle,func_800DB818,RestorePictureUnderTargetHand,puts back the part of the picture that the hand has covered
+battle,func_800DBC18,PointAtActorLow,"points at a unit with the hand: puts the old place back, keeps the new one and draws"
+battle,func_800DBEA4,DrawTargetHandLow,hands on to the routine that points at a unit
+battle,func_800DBEC8,DrawBattleTargetPointerLow,"draws the hand while a target is chosen, or takes it away"
+battle,func_800DBF7C,ClearBattlePointerValue,clears a value of the pointer
+battle,func_800DBF8C,WriteThrownGilText,writes a sum of gil as a text
+battle,func_800DC0CC,DrawBattleTextWindow,"draws a window with one line of text: an action, a help text or a message"
+battle,func_800DCF58,AnnounceLimitReady,does nothing when a limit is ready
+battle,func_800DCF60,ShowBattleActionName,asks for the name of an action in the window at the top
+battle,func_800DCF94,ShowBattleMessage,"shows a message in the window at the top, or takes it away"
+battle,func_800DCFD4,DrawBattleTopWindow,"draws the window at the top: a message, an action's name and the help text"
+battle,func_800DD690,DrawBattleWindowContentsLow,draws what is in a window
+battle,func_800DD85C,SetBattleWindowViewLow,limits the drawing to the part of a window that is seen
+battle,func_800DDAD8,DrawBattleWindowFramesLow,draws the frames of a window
+battle,func_800DDC34,DrawBattleWindowLow,"draws a window: its area, its frames and what is in it"
+battle,func_800DDCE8,DrawBattlePauseLow,writes the word for the pause into the middle of the stage
+main,D_800492FC,gil_word,the word for gil as five letters
+main,D_80062FDC,battle_picture_changed,set when a step of the menu has shown a new picture of the battle
+battle,D_800F10EC,barrier_model,the model of the barrier against blows
+battle,D_800F11E8,magic_barrier_model,the model of the barrier against magic
+battle,D_800F1304,stopping_barrier_model,the model of the barrier that stops an attack altogether
+battle,D_800F14D0,barrier_request,what the drawing routine shall do with the model of a barrier
+battle,D_800F14E0,limit_aura_pillar_model,the model of the pillar of light of a limit break
+battle,D_800F15AC,limit_aura_ground_model,the model of the light on the ground of a limit break
+battle,D_800F1698,limit_aura_request,what the drawing routine shall do with a light of a limit break
+battle,D_800F16A8,limit_ground_matrix,the matrix of the light that spreads on the ground
+battle,D_800F16C8,limit_ground_view,the place for that matrix as the camera sees it
+battle,D_800F16CC,limit_pillar_matrix,the matrix of the pillar of light
+battle,D_800F16EC,limit_pillar_view,the place for that matrix as the camera sees it
+battle,D_800F16F0,limit_closing_matrix,the matrix of the light that draws together
+battle,D_800F1710,limit_closing_view,the place for that matrix as the camera sees it
+battle,D_800F1714,limit_spark_sprite,what is drawn for a spark of a limit break
+battle,D_800F1720,limit_spark_palettes,the palettes of the sparks
+battle,D_800F1904,cartridge_request,what is drawn for a cartridge case
+battle,D_800F1914,gun_light_corner_0,the first corner of the light on the ground
+battle,D_800F191C,gun_light_corner_1,the second corner
+battle,D_800F1924,gun_light_corner_2,the third corner
+battle,D_800F192C,gun_light_corner_3,the fourth corner
+battle,D_800F1934,gun_light_matrix,the matrix of the light on the ground
+battle,D_800F1954,gun_light_turn,its turn
+battle,D_800F195C,gun_fire_matrix,the matrix of the fire at the mouth of a gun
+battle,D_800F197C,gun_fire_request,what is drawn for the fire
+battle,D_800F1990,shown_frame_side,the value of the picture's side when the menu last showed a new picture
+battle,D_800F1994,menu_buffer_side,which of the menu's two sets of packets is being filled
+battle,D_800F199C,battle_menu_list_count,how many numbers are in the list at 800F9780
+battle,D_800F9780,battle_menu_list,a list of numbers that nobody is known to read
+battle,D_800F19A4,battle_picture_refreshes,how many screen refreshes one picture of the battle lasts
+battle,D_800F1E4F,battle_message_shown,set while a message is shown at the top
+battle,D_800F1E50,battle_message_number,the number of that message
+battle,D_800F2F8C,battle_window_openers,the routine that prepares each window when it opens
+battle,D_800F311C,target_hand_drawn,set when the hand at the target has been drawn into the shown picture
+battle,D_800F3124,gil_divisors,"10000, 1000, 100, 10 and 1, to write a sum"
+battle,D_800F3138,action_name_wanted,set when the name of an action shall be shown
+battle,D_800F313C,action_name_command,the command of that action
+battle,D_800F3140,action_name_number,the number of the spell or item
+battle,D_800F3144,no_help_text,an empty text
+battle,D_800F3148,battle_pause_text,the word that is shown while the battle is paused
+battle,D_800F3898,menu_hand_x,where the hand of the menu stands
+battle,D_800F389A,menu_hand_y,and its height
+battle,D_800F4E8C,battle_menu_lists,the menu's drawing list for each of its two sets of packets
+battle,D_800F508C,target_hand_lists,the short lists for the hand at the target
+battle,D_800F50AC,menu_area_packet,the packet that limits the drawing to the menu
+battle,D_800F512C,menu_ground_tiles,the black ground of the menu
+battle,D_800F516C,target_hand_sprites,the hand at the target
+battle,D_800F5194,kept_picture_sprites,the pieces that are copied from the shown picture
+battle,D_800F5234,restored_picture_sprites,the piece that is put back
+battle,D_800F525C,kept_picture_grounds,the black grounds below those pieces
+battle,D_800F531C,target_hand_areas,the packets that limit the drawing of the hand to the stage
+battle,D_800F539C,kept_picture_areas,the packets that send the first copied piece to its place
+battle,D_800F541C,kept_picture_second_areas,the packets that send the second copied piece to its place
+battle,D_800F549C,restored_picture_areas,the packets that send the kept piece back
+battle,D_800F551C,target_hand_environments,the records from which those packets are made
+battle,D_800F55D4,window_text,the text that the text window shows
+battle,D_800F55D8,thrown_gil_text,a sum of gil as a text
+battle,D_800F57D8,menu_drawing_environment,the record from which the menu's area packets are made
+battle,D_800FA674,window_ground_part,the part of the texture page that covers the ground of a text window
+battle,D_800FA67C,window_frames_part,the part of the page with the window frames
+battle,D_800FA684,window_letters_part,the part of the page with the letters
+battle,D_800FAFE4,target_hand_picture,"which hand is drawn: 0 from the left, 1 from the right, 2 the one that waits"
+battle,D_800FAFEC,target_hand_x,where the hand at the target was drawn last
+battle,D_800FAFF0,target_hand_y,and its height
+battle,D_80167A80,window_picture_reader,the place in the list of pictures of a text window

@@ -1,0 +1,67 @@
+segment,token,name,meaning
+condor,func_800AF98C,UpdateFortExplosion,draws an explosion on the map and moves it on by one frame
+condor,func_800AFD74,StartFortExplosion,starts an explosion where a shot is
+condor,func_800AFED4,MoveFortShot,moves a shot on by one step
+condor,func_800B00F4,UpdateFortShots,moves all shots and pictures of blows on
+condor,func_800B02E0,SetFortWayFromAngle,turns an angle and a length into a way on the map
+condor,func_800B0404,SetFortShotForm,gives a new shot the form that belongs to the one who fires it
+condor,func_800B0604,CreateFortShot,makes a shot at the place of the unit that fires it
+condor,func_800B0D50,PlaceFortMarkers,puts the markers of direction and range at the chosen unit
+condor,func_800B1620,CreateFortMarkers,makes the three markers of direction and range
+condor,func_800B17A0,CreateFortEffect,puts the picture of a blow at the place of a unit
+condor,func_800B18E0,SetupFortPackets,sets up the packets of one of the two buffers
+condor,func_800B1FD0,SetFortGroundLimits,works out the frame round a piece of ground
+condor,func_800B21A8,ReadFortGround,reads the pieces of the ground from the file
+condor,func_800B2520,LoadFortCamera,loads the camera and the pictures of the battle
+condor,func_800B2804,LoadFortUnitData,"loads the values of the units, the ground and the models"
+condor,func_800B2940,LoadFortPicture,puts a picture of the file into the picture memory
+condor,func_800B2A70,LoadFortMapPicture,loads the picture of the map
+condor,func_800B2C30,ReadFortFile,reads a file as it is on the disc and waits for it
+condor,func_800B2C84,ReadPackedFortFile,reads a packed file and waits for it
+condor,func_800B2CD8,CanFortUnitFight,tells whether a unit is one that fights man against man
+condor,func_800B2D18,ColourFadingFortUnit,darkens the model of the unit that fades
+condor,func_800B2E78,AnimateFortUnits,moves the animation of all units on
+condor,func_800B2ED0,UpdateFortUnits,"moves all units on, lets the fallen fade and works out how far the enemy has come"
+condor,func_800B32C0,CountFortUnitStun,counts down the time a unit cannot move after it was hit
+condor,func_800B332C,HealFortUnit,gives a unit health back
+condor,func_800B3494,MoveFortUnitOn,lets a unit make its next move
+condor,func_800B34F8,FightFortOpponent,lets a unit fight with its opponent
+condor,func_800B3644,AnimateFortUnit,moves the animation of a unit on by one frame
+condor,func_800B37B8,TurnFortUnitToGoal,turns a unit to where it goes
+condor,func_800B3A48,RunFortUnitRole,lets a unit do what its role asks for
+condor,func_800B3B84,FindOtherFortWay,finds another way for a unit that has no ground in front of it
+condor,func_800B4060,PassFortGroundEdge,takes a unit over a gap in the ground or along its edge
+condor,func_800B42AC,CheckFortUnitGround,"sees to the ground under a unit that has just moved, and to its arrival"
+condor,func_800B46D4,StepWalkingFortUnit,lets a unit that walks take one step
+condor,func_800B4720,StepFortUnit,moves a unit or a shot by its step
+condor,func_800B47C8,MeetFortOpponent,lets a unit meet one of the other side
+condor,func_800B4EFC,FindFortEnemyTarget,chooses the own unit an enemy goes for
+condor,func_800B5678,RunFortEnemy,lets an enemy act
+condor,func_800B5A50,RunFortShooter,lets a unit act that shoots from its place
+condor,func_800B5BDC,FollowFortTarget,"starts the animation that belongs to what a unit is doing, and keeps it after its target"
+condor,func_800B5E38,RunFortFighter,lets a unit act that walks and fights
+condor,func_800B5EF4,ShootFortArrow,shoots at another unit
+condor,func_800B61F4,ShootAtFortTarget,"shoots at the unit that was ordered as the target, if it is in reach"
+condor,func_800B636C,ShootAtFortUnitInReach,shoots at the first unit of the other side that is in reach
+condor,func_800B64EC,TryFortArrow,lets a unit shoot that can also walk
+condor,func_800B6688,RunFortArcher,lets a unit act that shoots and walks
+condor,func_800B6758,HealFortTarget,heals the unit that was ordered as the target
+condor,func_800B6900,RunFortHealer,lets a healer act
+condor,func_800B69C4,RunFortWorker,lets a worker act
+condor,func_800B6B58,SetupFortBattle,"runs the whole game, from loading it to its outcome in the saved game"
+condor,func_800B6CF8,RunFortRequest,does what the frame loop asks for
+condor,func_800B70C8,StartFortBattle,sets the battle up from its beginning
+condor,D_800BE7D8,fort_files,place and size of each file on the disc
+condor,D_8012AF3C,fort_picture_area,part of the picture memory that a picture is loaded to
+condor,D_8012B860,fort_hurt_units,units in sight that have lost health
+condor,D_8012B960,fort_hurt_unit_count,number of units in that list
+condor,D_8012B964,fort_prey,units in sight of the kind an enemy goes for first
+condor,D_8012BA64,fort_prey_count,number of units in that list
+condor,D_8012C490,fort_unit_fading,set while a fallen unit fades
+condor,D_8012C58C,fort_kept_step_rest_x,rest of a unit's step across that was kept
+condor,D_8012C590,fort_kept_step_rest_y,rest of a unit's step down that was kept
+condor,D_8012C594,fort_kept_unit_place,place of a unit that was kept while another way is tried
+condor,D_8012C59C,fort_kept_model_place,place of its model that was kept
+condor,D_8012C67C,fort_camera,how the camera stands
+condor,D_8012C69C,fort_view,the turn and place of the view
+condor,D_8012C760,fort_marker_heights,height of the markers above each kind of unit

@@ -1,0 +1,91 @@
+segment,token,name,meaning
+limtmenu,func_801D006C,OpenLimitMenu,opens the limit menu
+limtmenu,func_801D013C,DrawLimitMenuHeaderLow,"draws the member, his gauge and level, and the two choices"
+limtmenu,func_801D042C,RunLimitMenu,one picture of the limit menu and what the buttons ask
+limtmenu,func_801D11A0,LimitMenuClose,does nothing; the end of the limit menu
+limtmenu,func_801D11A8,LoadPartyLimits,gives all members the limits of the level that is set for them
+limtmenu,D_8009D8F8,member_limits,the numbers and the data of each member's limits
+limtmenu,D_801D1324,limit_attacks,the data of all limits
+limtmenu,D_801D2128,limit_menu_texts,texts of the limit menu
+limtmenu,D_801D2320,limit_menu_step,which part has the cursor
+limtmenu,D_801D2324,limit_menu_windows,its windows
+limtmenu,D_801D2344,limit_menu_gauge_colours,colours of the limit gauge
+limtmenu,D_801D235C,limit_menu_cursors,its cursors
+limtmenu,D_801D2410,limit_menu_member,the member whose limits are shown
+mgicmenu,func_801D0164,OpenMagicMenu,opens the magic menu
+mgicmenu,func_801D03F0,MagicMenuDrawMember,draws the member whose spells are shown
+mgicmenu,func_801D0490,RunMagicMenu,one picture of the magic menu and what the buttons ask
+mgicmenu,func_801D2928,MagicMenuClose,does nothing; the end of the magic menu
+mgicmenu,D_801D2930,magic_menu_step,which part has the cursor
+mgicmenu,D_801D2934,magic_menu_texts,"texts of the magic menu: kinds, abilities, messages"
+mgicmenu,D_801D2A4C,magic_menu_windows,its windows
+mgicmenu,D_801D2A7C,magic_menu_cursors,its cursors
+mgicmenu,D_801D2AE8,magic_menu_member,the member whose spells are shown
+mgicmenu,D_801D2AEC,magic_menu_to_all,the spell goes to the whole party
+mgicmenu,D_801D2AF0,magic_menu_scroll_bar,the scroll bar of the lists
+namemenu,func_801D01CC,CheatFillStock,fills the stock with everything and makes all characters available
+namemenu,func_801D02C8,NameMenuLoadRecord,gives a character the record he begins with
+namemenu,func_801D0328,NameSetDefault,puts in the name a character has at first
+namemenu,func_801D0400,NameMenuOpen,makes the screen for a name ready
+namemenu,func_801D05BC,NameGetLetter,tells which letter stands at a place of the table
+namemenu,func_801D066C,NameAddLetter,adds a letter to the name
+namemenu,func_801D0724,NameDeleteLetter,takes the last letter away
+namemenu,func_801D07D8,CheatByName,gives things to a player who typed one of five names
+namemenu,func_801D099C,NameMenuUpdate,one picture of the screen and what the buttons ask
+namemenu,func_801D1254,NameMenuClose,ends the screen: the character joins
+namemenu,func_801D131C,RunNameMenu,runs the screen where a name is chosen
+namemenu,func_801D14E8,LevelUpToParty,brings a character who joins to the average level of the party
+namemenu,D_801D8DE4,name_portraits,the portraits
+namemenu,D_801D8E0C,cheat_names,names that give things
+namemenu,D_801D8E6C,default_names,the names the characters have at first
+namemenu,D_801D8EFC,name_menu_words,"the words beside the letters: Space, Delete, Select, Default"
+namemenu,D_801D8F24,katakana_letters,the table of katakana
+namemenu,D_801D8F80,hiragana_letters,the table of hiragana
+namemenu,D_801D8FDC,latin_letters,the table of latin letters
+namemenu,D_801D9024,name_menu_part,the cursor is on the letters or on the words
+namemenu,D_801D9028,name_menu_signs,which of the three tables is shown
+namemenu,D_801D9048,name_menu_character,who gets a name; 9 the chocobo
+namemenu,D_801D904C,starting_records,records of all characters as they begin
+namemenu,D_801D9680,cheat_magic_materia,magic materia that a name gives
+namemenu,D_801D96D4,cheat_summon_materia,summon materia that a name gives
+namemenu,D_801D9714,cheat_command_materia,command materia that a name gives
+namemenu,D_801D9730,cheat_bahamut_materia,the two Bahamuts that a name gives
+namemenu,D_801D9738,name_menu_list,the drawing list of this picture
+namemenu,D_801D973C,name_menu_lists,one for each of the two pictures
+namemenu,D_801D9744,name_menu_cursors,cursors of the letters and of the words
+namemenu,D_801D977C,typed_name,the name as it is now
+namemenu,D_801D978C,typed_name_length,how many letters it has
+namemenu,D_801D9790,name_menu_draw_envs,drawing settings of the two pictures
+namemenu,D_801D9848,name_menu_display_envs,display settings of the two pictures
+namemenu,D_801D9870,name_menu_kept_palettes,the palettes that the portrait takes the place of
+namemenu,D_801DC070,name_menu_picture,which of the two pictures is drawn
+namemenu,D_801DC074,name_menu_state,"the screen fades in, is open, fades out or is done"
+patymenu,func_801D0198,PartyEditOpen,opens the plain screen that puts any character into the party
+patymenu,func_801D01F0,PartyEditRestoreVideo,puts video memory back as the other menus need it
+patymenu,func_801D0250,PartyEditUpdate,one picture of the screen and what the buttons ask
+patymenu,D_801D0694,party_edit_row,the line of the cursor
+patymenu,D_801D19CC,party_edit_kept_palettes,what lay in video memory where the palettes go
+patymenu,D_801D41CC,party_edit_kept_pictures,what lay where the portraits go
+statmenu,func_801D0040,StatusMenuOpen,opens the status menu
+statmenu,func_801D0114,DrawStatusMemberLow,draws the member who is shown
+statmenu,func_801D01B4,DrawStatusLetters,draws the statuses as single signs
+statmenu,func_801D037C,DrawElementLetters,draws the elements as single signs
+statmenu,func_801D053C,DrawStatusPropertiesLow,draws the page of the elements or that of the statuses
+statmenu,func_801D0B74,DrawStatusEquipmentLow,draws what the member wears
+statmenu,func_801D0D28,DrawStatusValuesLow,draws the member's stats and figures
+statmenu,func_801D116C,DrawStatusGaugesLow,draws the experience and the limit gauge
+statmenu,func_801D14E0,DrawStatusCommandsLow,draws the window with the member's commands
+statmenu,func_801D167C,UpdateStatusScreen,one picture of the status menu and what the buttons ask
+statmenu,func_801D1960,StatusMenuClose,does nothing; the end of the status menu
+statmenu,D_8009D888,member_properties,the elements and statuses of each member
+statmenu,D_801D1968,status_page,"the page that is shown: values, elements or statuses"
+statmenu,D_801D196C,status_element_names,names of the elements
+statmenu,D_801D19C8,status_names,names of the statuses
+statmenu,D_801D1BE4,status_menu_texts,texts of the status menu
+statmenu,D_801D1D7C,status_menu_window,the window around the menu
+statmenu,D_801D1D84,status_command_widths,widths of the command window for one to four columns
+statmenu,D_801D1D8C,status_command_window,only its height is used
+statmenu,D_801D1DCC,status_menu_gauge_colours,colours of the limit gauge
+statmenu,D_801D1DE4,status_menu_cursors,two cursors that the menu does not use
+statmenu,D_801D1E1C,status_menu_member,the member who is shown
+statmenu,D_801D1E20,status_menu_packets,"more room for packets, one for each picture"

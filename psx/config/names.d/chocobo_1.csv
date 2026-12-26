@@ -1,0 +1,72 @@
+segment,token,name,meaning
+chocobo,func_800A02D0,RunRaceStage,"runs a chocobo race: loading, betting, the race itself and the result"
+chocobo,func_800A1260,DrawCourseModelsInView,draws the models that stand along the part of the course in view
+chocobo,func_800A1354,DrawCourseModels,puts the standing models of some steps of the course on the list of models to draw and moves them on
+chocobo,func_800A157C,ResetRacerModelAngles,turns the models of the racers and their riders the way they stand at the start
+chocobo,func_800A1630,ReadRaceSettings,sets the race's globals from the entry record
+chocobo,func_800A17F0,StopRaceSounds,silences the sounds a race can leave behind
+chocobo,func_800A18BC,LoadRace,loads a race and gets the screen ready for it
+chocobo,func_800A1F40,ColourRaceModels,builds the polygons of all models of a race and gives the chocobos their colours
+chocobo,func_800A272C,LoadRaceCourse,loads the files of a course from the disc
+chocobo,func_800A28D8,LoadRaceMusic,loads the four pieces of music of a race from the disc
+chocobo,func_800A2984,DrawBackdrop,draws the backdrop of the course
+chocobo,func_800A2AFC,DrawCourseInView,draws the part of the course that is in view
+chocobo,func_800A2BD4,DrawCourseSegments,"draws some steps of the course: triangles, quads and pictures"
+chocobo,func_800A3308,ApplyRacerTrait,gives a racer one of thirteen traits
+chocobo,func_800A34A8,SetUpRacers,sets up the six racers at the start of a race
+chocobo,func_800A44E4,MoveRacers,moves all racers on by one frame and ranks them
+chocobo,func_800A4888,MoveRacer,"moves one racer on by one frame, lets it bump into others and places its models"
+chocobo,func_800A500C,RunRacer,"runs one racer for one frame: speed, lane, stamina and place"
+chocobo,func_800A68D4,FollowRacerWithCamera,sets the camera's racer beside another racer in the middle of the course
+chocobo,func_800A6B9C,PlaceCameraRacer,sets the camera's racer on a given step of the course
+chocobo,D_8009D488,race_entry,"who runs and with what: name, course, class, speeds, stamina, colour and the place at the end"
+chocobo,D_800B1250,model_tint,points to the six bytes of a tint and its strength
+chocobo,D_800B1254,race_models,the list of the models of the race
+chocobo,D_800B1258,racer_colours,the colours of the six racers
+chocobo,D_800B1270,player_colours,the player's colours by the colour of the chocobo
+chocobo,D_800B1284,player_colours_second,the player's colours in the second of the two pictures
+chocobo,D_800B1298,race_panel_packet,the panel at the edge of the screen as a polygon
+chocobo,D_800B12C0,race_sign_packet,a second picture that stays on the screen as a polygon
+chocobo,D_800B12E8,race_classes,speeds the computer's racers roll by the class of the race
+chocobo,D_800B22C8,rival_name,the rival's name
+chocobo,D_800B256C,racer_names,names of the other racers
+chocobo,D_800B66CC,picture_number,which of the two pictures is drawn
+chocobo,D_800B66D0,model_frame,the picture the models are drawn into
+chocobo,D_800B733C,last_racer,the racer in the last place
+chocobo,D_800B7478,second_place_taken,set when the second place is taken; the race can be left from then on
+chocobo,D_800B747C,has_enough_gp,set when the player has 1000 GP or more
+chocobo,D_800B74FC,course_length,how many steps the course has
+chocobo,D_800B7500,course_segments,the steps of the course
+chocobo,D_800B7514,screen_darkness,how dark the screen is; 255 is black
+chocobo,D_800B7518,race_colours,the colours the racers have in this race
+chocobo,D_800B7534,race_buttons,the buttons that are down
+chocobo,D_800B7538,race_frames,frames of the race so far
+chocobo,D_800B753C,followed_racer,the racer the camera follows
+chocobo,D_800B7544,race_view,the matrix of the view
+chocobo,D_800B7564,racers_seen,which racers are on the screen
+chocobo,D_800B7594,winning_racer,the racer that came in first
+chocobo,D_800B7598,view_first_segment,first step of the course in view
+chocobo,D_800B75B4,racer_depths,how far away each racer is
+chocobo,D_800B75CC,racers,the six racers and the camera's
+chocobo,D_800B7A48,player_takes_part,set when the player rides in the race
+chocobo,D_800B7A64,race_has_started,set 60 frames after the first
+chocobo,D_800B7A68,race_frame_buffers,the two pictures with their tables and polygons
+chocobo,D_800F5034,course_packet_count,polygons of the course in this picture
+chocobo,D_800F5040,frames_since_start,frames since the first; the race starts at 60
+chocobo,D_800F5044,spurt_has_begun,set when a racer sprints in the last part of the course
+chocobo,D_800F5048,standing_racer_frames,counts up for every racer that stands still
+chocobo,D_800F5050,animation_divisor,a racer's speed is divided by it for the steps of its animation
+chocobo,D_800F5054,race_camera,the camera of the course that is in use
+chocobo,D_800F5068,frame_start_lines,screen lines at the start of a frame
+chocobo,D_800F5070,screen_darkness_step,what the darkness changes by each frame
+chocobo,D_800F5074,race_frame,the picture that is built
+chocobo,D_800F5078,drawn_model_count,how many models are on the list to draw
+chocobo,D_800F507C,view_last_segment,last step of the course in view
+chocobo,D_800F5080,race_buttons_before,the buttons that were down in the frame before
+chocobo,D_800F5084,race_course,the course
+chocobo,D_800F5088,copied_racer,the racer the camera's was copied from
+chocobo,D_800F5090,frame_work_lines,screen lines after the work of a frame
+chocobo,D_800F5094,frame_drawing_lines,screen lines after the drawing of a frame
+chocobo,D_800F5098,race_class,class of the race
+chocobo,D_800F50A0,drawn_models,the models to draw in this frame
+chocobo,D_800F5120,model_packets,where the polygons of the next model go

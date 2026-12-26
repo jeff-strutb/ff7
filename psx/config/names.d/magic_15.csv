@@ -1,0 +1,151 @@
+segment,token,name,meaning
+m_garyu,func_801B0000,FinishingTouchPacketsUnused,"chooses the effect's packet buffer, nothing known starts it"
+m_garyu,func_801B00B0,UpdateFinishingTouchRock,draws and moves one rock the wind throws up
+m_garyu,func_801B02B0,PrepareFinishingTouchWind,makes the wind's quads ready
+m_garyu,func_801B0480,DrawFinishingTouchWind,draws the wind
+m_garyu,func_801B0808,ShapeFinishingTouchWind,gives the wind its shape for this frame
+m_garyu,func_801B0C9C,UpdateFinishingTouchWind,runs the wind
+m_garyu,func_801B12FC,FinishingTouchPointOnWeapon,gives the place of a point on a weapon
+m_garyu,func_801B1400,UpdateFinishingTouchDust,runs the dust round the foot of the wind
+m_garyu,func_801B18DC,UpdateFinishingTouchLanding,runs the dust where a target lands
+m_garyu,func_801B1C9C,LiftFinishingTouchTarget,lifts one target and lets it fall
+m_garyu,func_801B2654,FinishingTouchPuffUnused,draws one puff of a dust that is never used
+m_garyu,func_801B27B0,UpdateFinishingTouchFlash,draws the flash at the sword's tip
+m_garyu,func_801B2918,UpdateFinishingTouchGlint,draws the glint that follows the sword's tip
+m_garyu,func_801B2AF4,FinishingTouchPuffsUnused,"sends out puffs of dust, nothing known starts it"
+m_garyu,func_801B2D34,RunFinishingTouch,runs the limit break
+m_garyu,func_801B3434,SetUpFinishingTouch,sets the limit break up
+m_garyu,func_801B35F0,WaitForFinishingTouch,keeps the battle waiting for one part
+m_garyu,func_801B3654,ChooseFinishingTouchPackets,chooses the effect's packet buffer
+m_garyu,func_801B36B0,StartFinishingTouchTasks,starts the first part
+m_garyu,func_801B3780,ResumeFinishingTouch,lets the second part run
+m_garyu,D_801B381C,finishing_touch_textures,"the textures, later the packet buffers"
+m_garyu,D_801D3A04,finishing_touch_flash_model,the flash at the sword's tip
+m_garyu,D_801D3DE0,finishing_touch_glint_model,the glint at the sword's tip
+m_garyu,D_801D6268,finishing_touch_rock_models,the three rocks
+m_garyu,D_801D6274,finishing_touch_wind_side,which of the two sets of quads is next
+m_garyu,D_801D6278,finishing_touch_draw_work,fast RAM the wind is drawn with
+m_garyu,D_801D627C,finishing_touch_sway,the lowest ring's sway
+m_garyu,D_801D6284,finishing_touch_sway_angles,angles its change comes from
+m_garyu,D_801D628C,finishing_touch_shape_work,fast RAM the rings are shaped with
+m_garyu,D_801D6294,finishing_touch_wind_matrix,the wind's place in the battle
+m_garyu,D_801D62B4,finishing_touch_dust_sprite,dust at the foot of the wind
+m_garyu,D_801D62C0,finishing_touch_landing_sprite,dust of a landing
+m_garyu,D_801D62CC,finishing_touch_puff_sprite,the dust that is never used
+m_garyu,D_801D62D8,finishing_touch_flash_sizes,the flash's size in each frame
+m_garyu,D_801D62E8,finishing_touch_packet_buffers,the two packet buffers
+m_garyu,D_801D62EC,finishing_touch_packets,where the next drawing command goes
+m_garyu,D_801D62F0,finishing_touch_packet_task,the task that chooses the packet buffer
+m_garyu,D_801D62F4,finishing_touch_targets,the targets as bits
+m_garyu,D_801D62F8,finishing_touch_attacker,who uses the limit break
+m_garyu,D_801D62FC,finishing_touch_sword_place,the place at the attacker where the wind starts
+m_garyu,D_801D6304,finishing_touch_home_places,where each actor stood
+m_garyu,D_801D6354,finishing_touch_home_turns,how each actor was turned
+m_garyu,D_801D63A4,finishing_touch_home_flags,each actor's display flags
+m_garyu,D_801D63B0,finishing_touch_landing_puffs,dust of the landings of each target
+m_garyu,D_801D90B0,finishing_touch_dust_puffs,dust round the wind
+m_garyu,D_801D9DD0,finishing_touch_wind_place,the wind's place and radius
+m_garyu,D_801D9DD8,finishing_touch_lifted,which targets are lifted and who follows them
+m_garyu,D_801D9F90,finishing_touch_state,bits of the limit break's course
+m_garyu,D_801D9F94,finishing_touch_wind_rings,the wind's 16 rings
+m_garyu,D_801DA0D4,finishing_touch_wind_quads,the wind's quads for both pictures
+m_gas,func_801B04D8,DrawGasShellCloud,draws one cloud of gas
+m_gas,func_801B05DC,DrawGasShellFragment,draws and moves one glowing piece
+m_gas,func_801B080C,DrawGasShell,draws and moves the shell
+m_gas,func_801B0AEC,RunGasShell,runs the attack at one target
+m_gas,func_801B0EAC,StartGasShellOnTarget,starts the attack at one target
+m_gas,D_801D3F90,gas_shell_cloud_sprite,a cloud of gas
+m_gas,D_801D3F9C,gas_shell_cloud_animations,the clouds' three animations
+m_gas,D_801D3FA8,gas_shell_fragment_sprite,a glowing piece
+m_gas,D_801D3FB4,gas_shell_model_turn,turns the shell's model the right way
+m_gas,D_801D3FBC,gas_shell_model_request,the shell's model
+m_gas,D_801D3FCC,gas_shell_glow_sprite,lies over the shell
+m_gas,D_801D3FD8,gas_shell_models,eight models that follow each other
+m_gas,D_801EBFF8,gas_shell_packets,where the next drawing command goes
+m_gattai,func_801B0000,TransformWaitFrames,holds the battle for some frames
+m_gattai,func_801B007C,StartTransformLimitEffect,starts what is seen as a hero turns into a monster
+m_geki1,func_801B008C,DrawGroundShockExplosion,draws one explosion
+m_geki1,func_801B0238,DrawGroundShockFragment,draws and moves one glowing piece
+m_geki1,func_801B0468,DrawGroundShockFlare,draws one flare of the wave
+m_geki1,func_801B05EC,RunGroundShockWave,moves the wave to the target
+m_geki1,func_801B0854,RunGroundShock,runs the attack at one target
+m_geki1,func_801B0D98,StartGroundShockOnTarget,starts the attack at one target
+m_geki1,func_801B0E5C,StartGroundShock,starts the attack
+m_geki1,D_801B0EF4,ground_shock_textures,the textures
+m_geki1,D_801BD488,ground_shock_explosion_sprite,an explosion
+m_geki1,D_801BD494,ground_shock_explosion_animations,the explosions' two animations
+m_geki1,D_801BD4A8,ground_shock_fragment_sprite,a glowing piece
+m_geki1,D_801BD4B4,ground_shock_flare_turn,turns the flare's model the right way
+m_geki1,D_801BD4BC,ground_shock_flare_model,a flare of the wave
+m_geki1,D_801D54CC,ground_shock_packets,where the next drawing command goes
+m_geki1,D_801D54D0,ground_shock_start_place,the attacker's middle
+m_geki2,func_801B04C8,DrawGreatGroundShockDome,draws the dome of the shock
+m_geki2,func_801B06F8,GreatGroundShockDustRise,draws and moves dust that rises
+m_geki2,func_801B07DC,GreatGroundShockDustArc,draws and moves dust that is thrown over in an arc
+m_geki2,func_801B0930,GreatGroundShockExplosion,draws one explosion
+m_geki2,func_801B09E8,GreatGroundShockWall,draws the wall of light that runs outwards
+m_geki2,func_801B0B6C,GreatGroundShockRing,draws one ring that grows
+m_geki2,func_801B0CDC,GreatGroundShockDisc,draws the disc on the ground
+m_geki2,func_801B0E48,GreatGroundShockRubble,draws and moves one piece of rubble
+m_geki2,func_801B0F38,GreatGroundShockPillar,draws the pillar of light under a target
+m_geki2,func_801B10BC,RunGreatGroundShock,runs the attack
+m_geki2,func_801B18DC,StartGreatGroundShock,starts the attack
+m_geki2,D_801B19F8,great_ground_shock_textures,the textures
+m_geki2,D_801D3840,great_ground_shock_dust_frames,how many pictures the dust has
+m_geki2,D_801D3908,great_ground_shock_explosion_frames,how many pictures the explosion has
+m_geki2,D_801D39CC,great_ground_shock_dome_model,the dome
+m_geki2,D_801D39DC,great_ground_shock_dome_models,the dome's four models
+m_geki2,D_801D39EC,great_ground_shock_dust_sprite,dust that rises
+m_geki2,D_801D39F8,great_ground_shock_arc_sprite,dust thrown over in an arc
+m_geki2,D_801D3A04,great_ground_shock_arc_arm,the arm the dust turns on
+m_geki2,D_801D3A0C,great_ground_shock_explosion_sprite,an explosion
+m_geki2,D_801D3A18,great_ground_shock_wall_turn,turns the wall's model the right way
+m_geki2,D_801D3A20,great_ground_shock_wall_model,the wall of light
+m_geki2,D_801D3A30,great_ground_shock_ring_size,a ring's size
+m_geki2,D_801D3A40,great_ground_shock_ring_turn,turns the ring's model the right way
+m_geki2,D_801D3A48,great_ground_shock_ring_model,a ring
+m_geki2,D_801D3A58,great_ground_shock_disc_size,the disc's size
+m_geki2,D_801D3A68,great_ground_shock_disc_model,the disc
+m_geki2,D_801D3A78,great_ground_shock_disc_models,the disc's four models
+m_geki2,D_801D3A88,great_ground_shock_disc_turn,turns the disc's model the right way
+m_geki2,D_801D3A90,great_ground_shock_rubble_sprite,a piece of rubble
+m_geki2,D_801D3A9C,great_ground_shock_pillar_size,the pillar's size
+m_geki2,D_801D3AAC,great_ground_shock_pillar_model,the pillar of light
+m_geki2,D_801D3ABC,great_ground_shock_pillar_turn,turns the pillar's model the right way
+m_geki2,D_801D3AC4,great_ground_shock_ring_sizes,the width each ring starts with
+m_geki2,D_801D3AD4,great_ground_shock_ring_heights,the height of each ring
+m_geki2,D_801D3AE4,great_ground_shock_dome_size,the dome's size
+m_geki2,D_801D3AF4,great_ground_shock_arc_place,where the dust in an arc is now
+m_geki2,D_801D3AFC,great_ground_shock_wall_size,the wall's size
+m_geki2,D_801EBB0C,great_ground_shock_packets,where the next drawing command goes
+m_geki2,D_801EBB10,great_ground_shock_targets,the targets as bits
+m_gesui,func_801B00AC,DrawSewageWaveSplash,draws one splash
+m_gesui,func_801B01AC,SewageWaveMirrorTexture,mirrors the two ends of a cell's side in the texture
+m_gesui,func_801B01FC,SewageWaveHeight,gives the height of the water at one corner
+m_gesui,func_801B0290,DrawSewageWater,draws the water and moves the wave on
+m_gesui,func_801B07EC,RunSewageWave,runs the wave
+m_gesui,func_801B0BE8,StartSewageWave,starts the attack
+m_gesui,func_801B0D44,StartSewageWaveOther,starts the attack with the wave the other way round
+m_gesui,D_801B0E9C,sewage_wave_textures,the textures
+m_gesui,D_801C10EC,sewage_wave_direction,1 or -1
+m_gesui,D_801C10F0,sewage_wave_splash_sprite,a splash
+m_gesui,D_801C10FC,sewage_wave_splash_animations,the splashes' two animations
+m_gesui,D_801C1104,sewage_wave_light,the water's light
+m_gesui,D_801C1106,sewage_wave_speed,how fast the wave runs
+m_gesui,D_801D9108,sewage_wave_packets,where the next drawing command goes
+m_gesui,D_801D910C,sewage_wave_sines,the sine of each angle
+m_gesui,D_801DB10C,sewage_wave_targets,the targets as bits
+m_goblinp,func_801B0074,DrawGoblinPunchSpark,draws one spark
+m_goblinp,func_801B0188,DrawGoblinPunchShards,draws and moves the lines of one frame's burst
+m_goblinp,func_801B0518,DrawGoblinPunchFlash,draws the flash of the last blow
+m_goblinp,func_801B05E4,RunGoblinPunch,runs the punch
+m_goblinp,func_801B0D14,SetUpGoblinPunch,sets the punch up
+m_goblinp,func_801B0E64,BeginGoblinPunch,starts the enemy skill
+m_goblinp,D_801B0F38,goblin_punch_textures,the textures
+m_goblinp,D_801BA3B0,goblin_punch_spark_sprite,a spark
+m_goblinp,D_801BA3BC,goblin_punch_flash_sprite,the flash
+m_goblinp,D_801D23C8,goblin_punch_packets,where the next drawing command goes
+m_goblinp,D_801D23CC,goblin_punch_packet_task,the task that chooses the packet buffer
+m_goblinp,D_801D23D0,goblin_punch_target,the target's number
+m_goblinp,D_801D23D4,goblin_punch_next_shard,the first free line in the list
+m_goblinp,D_801D23D8,goblin_punch_shards,the lines of the burst

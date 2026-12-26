@@ -1,0 +1,146 @@
+segment,token,name,meaning
+condor,func_800A037C,DrawFortListShade,draws the shade behind the list of units
+condor,func_800A0548,DrawFortUnits,"draws the units, their shots and the markers"
+condor,func_800A115C,DrawHireWheel,draws the ring of units that can be hired
+condor,func_800A1A80,DrawFortLimitLine,draws the red line behind which units can be placed
+condor,func_800A1B94,DrawFortGroundMarks,"draws the outlines of the ground, the chosen piece and the ones beside it"
+condor,func_800A1EEC,FindFortUnitsAt,lists the units at a place and gives the nearest
+condor,func_800A2068,FindFortUnitsTouching,lists the units that overlap a unit and gives the nearest
+condor,func_800A224C,FindFortUnitsInReach,lists the units within the reach of a unit and gives the nearest
+condor,func_800A2414,CountFortUnitsInTheWay,counts the units that stand in the way of a new one
+condor,func_800A254C,CheckFortUnitTouches,gives a slot when its unit touches the unit given and -1 otherwise
+condor,func_800A2640,DrawDamageNumbers,moves and draws the numbers of damage and healing
+condor,func_800A2798,SetDamageNumber,writes a number of damage as its two last digits
+condor,func_800A28E4,SetupFortPicture,sets a picture up that is made of tiles
+condor,func_800A2B40,DrawFortPicture,draws a picture that is made of tiles
+condor,func_800A2CB4,SetFortPicturePalette,gives a picture another palette
+condor,func_800A2D68,UpdateFortUnitCounts,writes the numbers of units left on both sides
+condor,func_800A2FD4,SetFortUnitTitle,writes the name and the number of a unit
+condor,func_800A3260,TakeFortDigit,takes the next digit off a number and gives 255 for a blank
+condor,func_800A3304,UpdateFortMoney,writes the money that is left and the price of a kind
+condor,func_800A3A98,UpdateHireWindow,"writes the picture, health, attack and reach of a kind of unit"
+condor,func_800A427C,UpdateFortUnitHealth,writes the health of the chosen unit
+condor,func_800A46E4,DrawFortMap,draws the part of the map that is in view
+condor,func_800A4B2C,DimFort,starts the fade to half brightness
+condor,func_800A4BB0,StepFortDimming,does one step of the fade to half brightness
+condor,func_800A4DFC,UpdateFortBrightness,gives models their new colours and does one step of the fade
+condor,func_800A5210,PlayFortSound,plays a sound of the battle from the middle
+condor,func_800A5258,RunFortList,runs the list in which one of several units is chosen
+condor,func_800A5B64,RunFortHelp,shows the picture of help until a button closes it
+condor,func_800A5E04,RunFortLookRound,lets the player look round the map while the battle stands still
+condor,func_800A6048,RunFortQuestion,asks whether the battle shall be left
+condor,func_800A6298,RunFortNoticeWalk,lets the cursor walk to the unit of a notice
+condor,func_800A6430,RunFortUnitWalk,lets the cursor walk to a place chosen from the menu
+condor,func_800A65BC,RunFortOpening,"opens the battle with the fade, the message and the way down the map"
+condor,func_800A6808,PlayFortHitSound,plays the sound of a unit's blow
+condor,func_800A698C,RunFortHit,does one step of a blow and gives 1 when it is done or 2 when the target falls
+condor,func_800A709C,EndFortFight,ends a fight that was shown to the player
+condor,func_800A71D8,StepFortCursor,lets the cursor walk one step on its way
+condor,func_800A73AC,SetFortStep,works out the step per frame from one place to another
+condor,func_800A7584,GetFortStepAngle,gives the angle of a step
+condor,func_800A76BC,SetFortStepFromAngle,works out the step per frame that goes in an angle
+condor,func_800A77EC,RunFortState,runs the state the battle is in
+condor,func_800A7BF4,GetFortAngleBetween,gives the angle from one place on the map to another
+condor,D_800BE8C0,fort_units,the units and shots and markers of the battle
+condor,D_800C0990,fort_models,the model of each unit
+condor,D_80107C28,fort_fading_model,the shaded model of the unit that fades
+condor,D_8010914C,fort_second_marker_model,the shaded model of the unit in slot 68
+condor,D_8010A670,fort_first_marker_model,the shaded model of the unit in slot 67
+condor,D_8010BB94,fort_pictures,the pictures made of tiles
+condor,D_8010C33C,fort_ground,the pieces of sloping ground
+condor,D_80115B3C,fort_ground_outlines,the outlines of the pieces of ground for both draw buffers
+condor,D_8011CBBC,fort_buffers,the two draw buffers
+condor,D_80129F34,fort_current_buffer,the draw buffer that is filled now
+condor,D_80129F38,fort_next_sprite,the next free sprite of the draw buffers
+condor,D_80129F3C,fort_text_pixels,room for the pictures of numbers and names before they are loaded
+condor,D_8012A73C,fort_money_pixels,room for the picture of the money and the price
+condor,D_8012AF54,damage_number_added,counted up when a number of damage is written
+condor,D_8012AF58,next_fort_message,the message that is shown next
+condor,D_8012AF5C,damage_number_pixels,the sheet with the digits of the damage numbers
+condor,D_8012B75C,found_fort_units,the units the last search found
+condor,D_8012B85C,found_fort_unit_count,how many units the last search found
+condor,D_8012BA68,next_fort_unit_numbers,the number the next unit of each kind gets
+condor,D_8012BA88,fort_list,the units laid out in the list
+condor,D_8012C008,fort_list_count,how many units are in the list
+condor,D_8012C00C,fort_list_choice,the chosen entry of the list
+condor,D_8012C010,fort_list_answer,1 when a unit was taken from the list and 2 when not
+condor,D_8012C014,fort_list_closed,counted up when the list closes
+condor,D_8012C018,fort_unit_before_list,the unit that was chosen before the list opened
+condor,D_8012C01C,fort_colour_changes,the models that wait for new colours
+condor,D_8012C364,fort_colour_change_count,how many models wait for new colours
+condor,D_8012C388,fort_camera_distance,the distance of the camera
+condor,D_8012C390,fort_buttons_held,the buttons that are held
+condor,D_8012C398,fort_buttons_repeated,the buttons as they repeat while held
+condor,D_8012C39C,fort_buttons_pressed,the buttons pressed in this frame
+condor,D_8012C3A0,fort_buttons_made_up,the buttons made up to move the cursor
+condor,D_8012C3A4,fort_cursor,the place of the cursor on the map
+condor,D_8012C3E8,fort_cursor_mode,what the cursor is used for
+condor,D_8012C3EC,fort_state,the state the battle is in
+condor,D_8012C3F0,fort_draw_buffer,the number of the draw buffer that is filled now
+condor,D_8012C3FC,fort_chosen_ground,the chosen piece of ground or -1
+condor,D_8012C404,fort_phase,the part of the battle
+condor,D_8012C408,fort_way_out,not 0 when the battle is over and how
+condor,D_8012C40C,fort_battle_number,the number of the battle
+condor,D_8012C41C,chosen_fort_unit,the slot of the chosen unit or -1
+condor,D_8012C420,fort_target_unit,the slot of the unit an order aims at
+condor,D_8012C424,fort_fight_unit,the slot of the unit whose fight is shown
+condor,D_8012C42C,fort_paused,not 0 while the units wait
+condor,D_8012C430,fort_digit_count,the digits taken off the number so far
+condor,D_8012C434,fort_view_x,the left edge of the view on the map
+condor,D_8012C438,fort_view_y,the top edge of the view on the map
+condor,D_8012C43C,fort_brightness,the brightness of the map while the battle opens
+condor,D_8012C440,fort_drawn_view_x,the left edge of the view held for the drawing
+condor,D_8012C444,fort_drawn_view_y,the top edge of the view held for the drawing
+condor,D_8012C44C,fort_cursor_view_x,the place of the cursor in the view
+condor,D_8012C450,fort_cursor_view_y,the place of the cursor in the view from the top
+condor,D_8012C458,fort_kept_view_x,the view kept while the help is shown
+condor,D_8012C45C,fort_kept_view_y,the top edge of the view kept while the help is shown
+condor,D_8012C478,hire_group,which pictures stand beside the ring or 0
+condor,D_8012C47C,fort_fade,the fade that runs: 1 to bright and 2 to half and 3 to dark
+condor,D_8012C480,fort_fade_first_buffer,1 while the first draw buffer still fades
+condor,D_8012C484,fort_fade_second_buffer,1 while the second draw buffer still fades
+condor,D_8012C488,last_fort_fade,the last fade that ended
+condor,D_8012C48C,fort_fade_before_look,the fade to go back to after looking round
+condor,D_8012C494,fading_fort_unit,the slot of the unit that is drawn with the shaded model
+condor,D_8012C498,fort_limit_glow,the brightness of the red line
+condor,D_8012C4AC,hire_health_shift,the shift that brings the health to the middle of its window
+condor,D_8012C4B0,hire_attack_shift,the shift that brings the attack to the middle of its window
+condor,D_8012C4B8,fort_message_y,the height of the message
+condor,D_8012C4C0,fort_cursor_steps,the steps the cursor walks in a frame
+condor,D_8012C4C4,fort_cursor_steps_limit,the most steps the cursor walks in a frame
+condor,D_8012C4CC,fort_list_x,the place of the list
+condor,D_8012C4D0,fort_list_y,the place of the list from the top
+condor,D_8012C4D4,fort_list_width,the width of the list
+condor,D_8012C4D8,fort_list_height,the height of the list
+condor,D_8012C4DC,fort_message_rest_y,the height at which a message stops
+condor,D_8012C4E0,fort_notice_unit,the slot of the unit a notice is about
+condor,D_8012C4F4,fort_answer_y,the chosen line of a question: 0 or 16
+condor,D_8012C508,fort_ally_count,the own units that are left
+condor,D_8012C50C,fort_enemy_count,the enemies that are left
+condor,D_8012C518,fort_ground_count,the number of pieces of ground
+condor,D_8012C530,fort_place_limit,the line behind which units can be placed
+condor,D_8012C534,fort_price,the price of the kind shown
+condor,D_8012C538,fort_money,the money that is left
+condor,D_8012C53C,fort_split_number,the number whose digits are taken off
+condor,D_8012C540,fort_draw_depth,the deepest place the ring of units was drawn at
+condor,D_8012C544,fort_step_x,the step worked out last in 256ths of a pixel
+condor,D_8012C548,fort_step_y,the step worked out last down the map
+condor,D_8012C54C,fort_walk_step_x,the step the cursor walks with
+condor,D_8012C550,fort_walk_step_y,the step the cursor walks with down the map
+condor,D_8012C554,fort_walk_left_x,the distance that is left
+condor,D_8012C558,fort_walk_left_y,the distance that is left down the map
+condor,D_8012C55C,fort_walk_rest_x,the part of a pixel carried to the next step
+condor,D_8012C560,fort_walk_rest_y,the part of a pixel carried to the next step down the map
+condor,D_8012C564,fort_walk_goes_left,1 when the way goes to the left
+condor,D_8012C568,fort_walk_goes_up,1 when the way goes up
+condor,D_8012C57C,fort_order,the order chosen from the menu
+condor,D_8012C5CC,fort_notice,the notice that is shown plus 1
+condor,D_8012C5D0,fort_state_time,counts the frames or the steps of a state
+condor,D_8012C5FC,damage_numbers,the numbers that rise from the units
+condor,D_8012C6DC,fort_camera_turn,the angles of the camera
+condor,D_8012C6EC,fort_camera_place,the place of the camera
+condor,D_8012C72C,hire_ring_turn,the angles of the ring of units
+condor,D_8012C744,hire_ring_scale,the scale of the ring of units
+condor,D_8012C758,hire_ring_height,how deep the ring of units lies
+condor,D_8012C75C,hire_ring_matrix,the matrix of the ring of units
+condor,D_80180018,fort_damage_table_place,the place of the table of damage rates in the data file

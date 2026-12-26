@@ -1,0 +1,201 @@
+segment,token,name,meaning
+m_h_blow,func_801B0028,DrawHammerblowSwirl,draws the swirl in front of the attacker
+m_h_blow,func_801B01E0,DrawHammerblowRing,draws one ring of the blow
+m_h_blow,func_801B03C0,StartHammerblowRings,starts the three rings
+m_h_blow,func_801B04DC,DrawHammerblowSpark,draws one spark of the blow
+m_h_blow,func_801B0640,StartHammerblowSparks,starts the sparks of the blow
+m_h_blow,func_801B078C,ThrowHammerblowTarget,throws the target away and puts it back at the end
+m_h_blow,func_801B0BAC,RunHammerblow,runs Hammerblow on one target frame by frame
+m_h_blow,func_801B111C,StartHammerblowOnTarget,starts Hammerblow on one target
+m_h_blow,D_801C288C,hammerblow_spark_animation,the sprite of a spark
+m_h_blow,D_801C3448,hammerblow_swirl_request,how the swirl is drawn
+m_h_blow,D_801C3458,hammerblow_swirl_work,points at the working memory of the swirl
+m_h_blow,D_801C345C,hammerblow_ring_request,how a ring is drawn
+m_h_blow,D_801C346C,hammerblow_ring_work,points at the working memory of a ring
+m_h_blow,D_801C3470,hammerblow_spark_request,how a spark is drawn
+m_h_blow,D_801C347C,hammerblow_spark_work,points at the working memory of a spark
+m_h_blow,D_801C3480,hammerblow_shadow_request,how the thrown target's shadow is drawn
+m_h_blow,D_801C3490,hammerblow_shadow_matrix,the size and place of that shadow
+m_h_blow,D_801C34B0,hammerblow_throw_work,points at the working memory of the thrown target
+m_h_blow,D_801C34B4,hammerblow_attacker_middle,points at the middle of the attacker
+m_h_blow,D_801E34B8,hammerblow_packet_pointer,where the next drawing command of Hammerblow goes
+m_h_blow,D_801E34BC,hammerblow_target,the actor who is hit
+m_h_blow,D_801E34C0,hammerblow_attacker,the actor who strikes
+m_h_blow,D_801E34C4,hammerblow_target_place,the target's place before it is thrown
+m_h_blow,D_801E34CC,hammerblow_matrix,the attacker's turn and place on the ground
+m_h_blow,D_801E34EC,hammerblow_seen_matrix,the same as the camera sees it
+m_h_blow,D_801E350C,hammerblow_target_flags,the target's display flags before it is thrown
+m_heatbu,func_801B0074,DrawHeatbuPuff,moves and draws one puff of the stream
+m_heatbu,func_801B0214,RunHeatbu,runs the attack frame by frame
+m_heatbu,func_801B05CC,PlaceHeatbuStream,finds where the stream comes from and goes to
+m_heatbu,func_801B06CC,StartHeatbuTasks,loads the texture and starts the attack
+m_heatbu,D_801B0774,heatbu_textures,the textures of the attack
+m_heatbu,D_801C09E0,heatbu_puff_request,how a puff is drawn
+m_heatbu,D_801D89EC,heatbu_packet_pointer,where the next drawing command of the attack goes
+m_heatbu,D_801D89F0,heatbu_packet_task,the task that changes the packet buffer
+m_heatbu,D_801D89F4,heatbu_targets,the mask of the targets
+m_heatbu,D_801D89F8,heatbu_attacker,the attacker's number
+m_heatbu,D_801D89FC,heatbu_mouth,the place the puffs come from
+m_heist,func_801B048C,DrawHasteClock,moves and draws one of the clocks
+m_heist,func_801B0C5C,SetHasteClockShape,gives the mesh of the clocks a shape
+m_heist,func_801B0CA8,MakeHasteShapeSteps,works out how far each point goes from one shape to another
+m_heist,func_801B0D00,RunHasteShapes,changes the shape of the clocks' mesh and shows the hits
+m_heist,func_801B0E88,SetUpHaste,starts the four clocks and the change of their shape
+m_heist,func_801B1170,StartHasteTasks,loads the texture and starts Haste
+m_heist,D_801B1208,haste_textures,the textures of Haste
+m_heist,D_801B9288,haste_second_model,the second model drawn with a clock
+m_heist,D_801B92D4,haste_clock_mesh,the mesh of the clocks
+m_heist,D_801BA378,haste_shape_1,the points of the mesh in its first shape
+m_heist,D_801BA788,haste_shape_2,the points in its second shape
+m_heist,D_801BAB98,haste_shape_3,the points in its third shape
+m_heist,D_801D2FA8,haste_packet_pointer,where the next drawing command of Haste goes
+m_heist,D_801D2FAC,haste_packet_task,the task that changes the packet buffer
+m_heist,D_801D2FB0,haste_targets,the mask of the targets
+m_heist,D_801D2FB4,haste_shape_steps,how far each point goes to the next shape
+m_hikari,func_801B006C,DrawHikariFlash,draws the flash at the attacker
+m_hikari,func_801B01E0,RunHikari,runs the attack on one target frame by frame
+m_hikari,func_801B0610,StartHikariOnTarget,starts the attack on one target
+m_hikari,func_801B0698,StartHikariTasks,loads the textures and starts the attack on every target
+m_hikari,D_801B072C,hikari_textures_1,the first textures of the attack
+m_hikari,D_801B4770,hikari_flash_frames,how many pictures the flash has
+m_hikari,D_801B4804,hikari_textures_2,the second textures of the attack
+m_hikari,D_801B890C,hikari_flash_request,how the flash is drawn
+m_hikari,D_801D0924,hikari_packet_pointer,where the next drawing command of the attack goes
+m_hikari,D_801D0928,hikari_display_flags,the display flags of every actor before the flash
+m_hikari2,func_801B008C,DrawBlueGlow,lays the blue glow over the screen
+m_hikari2,func_801B0120,StartBlueGlow,lets the glow come up and the stage go dark
+m_hikari2,func_801B01B4,EndBlueGlow,lets the glow go away and the stage get light again
+m_hikari2,func_801B02E0,DrawBlueGlowExplosion,draws one explosion
+m_hikari2,D_801B8A04,blue_glow_explosion_frames,how many pictures an explosion has
+m_hikari2,D_801B8AC8,blue_glow_level,how bright the glow is
+m_hikari2,D_801B8ACA,blue_glow_step,how much the glow changes each frame
+m_hikari2,D_801B8AD8,blue_glow_explosion_request,how an explosion is drawn
+m_hikari2,D_801D0AE4,blue_glow_packet_pointer,where the next drawing command of the attack goes
+m_hikari3,func_801B008C,DrawRedGlow,lays the red glow over the screen
+m_hikari3,func_801B0120,StartRedGlow,lets the glow come up
+m_hikari3,func_801B0190,EndRedGlow,lets the glow go away
+m_hikari3,D_801B8A88,red_glow_level,how bright the glow is
+m_hikari3,D_801B8A8A,red_glow_step,how much the glow changes each frame
+m_hiwind,func_801B0094,DrawHighwindLimitBlastTask,draws the explosion of one missile
+m_hiwind,func_801B0150,FlashHighwindLimitScreenTask,lets the screen flash white
+m_hiwind,func_801B01EC,DrawHighwindLimitFlameTask,draws one flame of the ring
+m_hiwind,func_801B0300,StartHighwindLimitFlamesTask,starts the flames round the pillar
+m_hiwind,func_801B04B4,DrawHighwindLimitTrailTask,draws one puff of a missile's trail
+m_hiwind,func_801B05B4,DrawHighwindLimitMissileTask,moves and draws one missile
+m_hiwind,func_801B0798,DrawHighwindLimitPillarTask,draws the pillar of light
+m_hiwind,func_801B08DC,DirectHighwindLimitTask,runs the limit break frame by frame
+m_hiwind,func_801B0E48,StartHighwindLimit,loads the textures and starts Highwind
+m_hiwind,D_801B0F2C,highwind_limit_textures,the textures of the limit break
+m_hiwind,D_801D21C8,highwind_limit_trail_frames,how many pictures the trail has
+m_hiwind,D_801D2470,highwind_limit_flame_frames,how many pictures a flame has
+m_hiwind,D_801D26DC,highwind_limit_blast_frames,how many pictures an explosion has
+m_hiwind,D_801D3F84,highwind_limit_blast_request,how an explosion is drawn
+m_hiwind,D_801D3F90,highwind_limit_flash_level,how bright the flash of the screen is
+m_hiwind,D_801D3F94,highwind_limit_flame_request,how a flame is drawn
+m_hiwind,D_801D3FA0,highwind_limit_flame_scale,the size of a flame
+m_hiwind,D_801D3FB0,highwind_limit_trail_request,how a puff of the trail is drawn
+m_hiwind,D_801D3FBC,highwind_limit_missile_scale,the size of a missile
+m_hiwind,D_801D3FCC,highwind_limit_missile_request,how a missile is drawn
+m_hiwind,D_801D3FDC,highwind_limit_missile_turn,the turn of a missile's model
+m_hiwind,D_801D3FE4,highwind_limit_pillar_request,how the pillar is drawn
+m_hiwind,D_801D3FF4,highwind_limit_pillar_turn,the turn of the pillar
+m_hiwind,D_801D3FFC,highwind_limit_pillar_scale,the size of the pillar
+m_hiwind,D_801D400C,highwind_limit_message_count,how many messages the battle got so far
+m_hiwind,D_801EC010,highwind_limit_packet_pointer,where the next drawing command of the limit break goes
+m_hiwind,D_801EC014,highwind_limit_targets,the mask of the targets
+m_hiwind,D_801EC018,highwind_limit_centre,the middle of the targets
+m_hmoon,func_801B0494,DrawHowlingMoonDustTask,moves and draws one puff of the dust
+m_hmoon,func_801B05E8,DrawHowlingMoonStrips,draws the moon as 255 strips
+m_hmoon,func_801B08B4,DrawHowlingMoonTask,draws the moon
+m_hmoon,func_801B0B00,DirectHowlingMoonTask,runs the limit break frame by frame
+m_hmoon,func_801B1014,SetUpHowlingMoonTask,finds the attacker's middle and starts the limit break
+m_hmoon,D_801CB714,howling_moon_dust_request,how a puff of the dust is drawn
+m_hmoon,D_801CB72C,howling_moon_front,the way the moon looks before it is turned
+m_hmoon,D_801E373C,howling_moon_packet_pointer,where the next drawing command of the limit break goes
+m_hmoon,D_801E3744,howling_moon_targets,the mask of the targets
+m_hmoon,D_801E3748,howling_moon_attacker,the attacker's number
+m_hmoon,D_801E374C,howling_moon_level_way,the level way from the moon to the camera
+m_hmoon,D_801E375C,howling_moon_matrix,the turn of the moon to the camera
+m_ho_den,func_801B0148,DrawHoDenGlow,draws the light at the attacker's weapon
+m_ho_den,func_801B027C,DrawHoDenShell,draws a shell of light that closes in on the weapon
+m_ho_den,func_801B04E4,DrawHoDenBeam,draws the beam
+m_ho_den,func_801B06C4,DrawHoDenTip,draws the tip of the beam
+m_ho_den,func_801B09CC,DrawHoDenBolt,draws one bolt at the weapon
+m_ho_den,func_801B0B10,RunHoDen,runs the attack on one target frame by frame
+m_ho_den,func_801B0F70,StartHoDenOnTarget,starts the attack on one target
+m_ho_den,D_801D4A10,ho_den_tip_model_1,the first of the three models of the tip
+m_ho_den,D_801D59B4,ho_den_tip_model_2,the second model of the tip
+m_ho_den,D_801D6958,ho_den_tip_model_3,the third model of the tip
+m_ho_den,D_801D6C68,ho_den_glow_request,how the light at the weapon is drawn
+m_ho_den,D_801D6C74,ho_den_shell_request,how a shell is drawn
+m_ho_den,D_801D6C84,ho_den_beam_brightness,how bright the beam is
+m_ho_den,D_801D6C88,ho_den_beam_scale,the size of the beam
+m_ho_den,D_801D6C98,ho_den_beam_request,how the beam is drawn
+m_ho_den,D_801D6CA8,ho_den_beam_turn,the turn of the beam's model
+m_ho_den,D_801D6CB8,ho_den_beam_models,the seven models of the beam
+m_ho_den,D_801D6CE0,ho_den_tip_brightness,how bright the tip is
+m_ho_den,D_801D6CE4,ho_den_tip_scale,the size of the tip
+m_ho_den,D_801D6CF4,ho_den_tip_request,how the models of the tip are drawn
+m_ho_den,D_801D6D04,ho_den_tip_light_request,how the light at the tip is drawn
+m_ho_den,D_801D6D10,ho_den_tip_turn,the turn of the tip's models
+m_ho_den,D_801D6D18,ho_den_bolt_scale,the size of a bolt
+m_ho_den,D_801D6D28,ho_den_bolt_request,how a bolt is drawn
+m_ho_den,D_801D6D38,ho_den_bolt_models,the four models of a bolt
+m_ho_den,D_801D6D48,ho_den_shell_scale,the size of a shell
+m_ho_den,D_801D6D58,ho_den_tip_place,the place of the tip
+m_ho_den,D_801D6D64,ho_den_aim_matrix,the turn from the weapon to the target
+m_ho_den,D_801EED84,ho_den_packet_pointer,where the next drawing command of the attack goes
+m_hvshot,func_801B0028,DrawBigShotBall,draws the ball that grows at the muzzle
+m_hvshot,func_801B0258,DrawBigShotChargeSpark,moves and draws one spark that flies to the muzzle
+m_hvshot,func_801B03C0,DrawBigShotFragment,moves and draws one fragment of the hit
+m_hvshot,func_801B0680,DrawBigShotSpark,moves and draws one spark of the hit
+m_hvshot,func_801B07F8,RunBigShot,runs Big Shot on one target frame by frame
+m_hvshot,D_801B52B4,big_shot_ball_matrix,the matrix of the ball
+m_hvshot,D_801B52D4,big_shot_ball_request,how the ball is drawn
+m_hvshot,D_801B52E4,big_shot_ball_turn,the turn of the solid ball
+m_hvshot,D_801B52EC,big_shot_ball_light_turn,the turn of the half clear ball
+m_hvshot,D_801B52F8,big_shot_ball_light_scale,how much larger the half clear ball is
+m_hvshot,D_801B5308,big_shot_charge_spark_requests,how the sparks at the muzzle are drawn
+m_hvshot,D_801B5338,big_shot_fragment_requests,how the fragments are drawn
+m_hvshot,D_801B5368,big_shot_spark_requests,how the sparks of the hit are drawn
+m_hvshot,D_801B53B8,big_shot_fragment_spins,how each fragment turns
+m_hvshot,D_801D59F8,big_shot_packet_pointer,where the next drawing command of Big Shot goes
+m_hyper,func_801B1160,PrepareHyperJumpShards,puts the shards of the dome at rest and gives each a random step
+m_hyper,func_801B12E8,MoveHyperJumpShards,moves the shards of the dome by one frame
+m_hyper,func_801B1630,DrawHyperJumpRingTask,draws one ring that spreads from the hit
+m_hyper,func_801B179C,DrawHyperJumpRayTask,draws one ray of the hit
+m_hyper,func_801B1958,DrawHyperJumpBreakTask,draws the dome as it breaks into shards
+m_hyper,func_801B1AC0,DrawHyperJumpDomeTask,draws the dome of light over the hit
+m_hyper,func_801B1EA4,DrawHyperJumpForceTask,draws the force round the weapon
+m_hyper,func_801B2014,DirectHyperJumpTask,runs Hyper Jump frame by frame
+m_hyper,func_801B254C,StartHyperJump,starts Hyper Jump
+m_hyper,D_801B25E8,hyper_jump_textures,the textures of Hyper Jump
+m_hyper,D_801CE0C0,hyper_jump_dome_model,the model of the dome that keeps its shape
+m_hyper,D_801CE7FC,hyper_jump_dome_mesh_1,the first mesh that changes its shape
+m_hyper,D_801CF720,hyper_jump_dome_mesh_2,the second mesh that changes its shape
+m_hyper,D_801D1468,hyper_jump_dome_1_from,the first mesh's points at the start
+m_hyper,D_801D17F8,hyper_jump_dome_1_to,the first mesh's points at the end
+m_hyper,D_801D1B88,hyper_jump_dome_2_from,the second mesh's points at the start
+m_hyper,D_801D1F18,hyper_jump_dome_2_to,the second mesh's points at the end
+m_hyper,D_801D46B4,hyper_jump_ring_turn,the turn of a ring
+m_hyper,D_801D46BC,hyper_jump_ring_request,how a ring is drawn
+m_hyper,D_801D46CC,hyper_jump_ring_models,the two models of a ring
+m_hyper,D_801D46D4,hyper_jump_ray_request,how a ray is drawn
+m_hyper,D_801D46E4,hyper_jump_ray_scale,the size of a ray
+m_hyper,D_801D46F4,hyper_jump_shards_request,how the shards are drawn
+m_hyper,D_801D4704,hyper_jump_shards_scale,the size of the broken dome
+m_hyper,D_801D4714,hyper_jump_shards_turn,the turn of the broken dome
+m_hyper,D_801D471C,hyper_jump_dome_scale,the size of the dome
+m_hyper,D_801D472C,hyper_jump_dome_turn,the turn of the dome
+m_hyper,D_801D4734,hyper_jump_dome_request,how the dome is drawn
+m_hyper,D_801D4750,hyper_jump_force_scale,the size of the force round the weapon
+m_hyper,D_801D4760,hyper_jump_force_turn,the turn of its model against the way the attacker moves
+m_hyper,D_801D4768,hyper_jump_force_request,how the force is drawn
+m_hyper,D_801D4778,hyper_jump_ring_heights,the heights of the three later rings
+m_hyper,D_801EC780,hyper_jump_packet_pointer,where the next drawing command of Hyper Jump goes
+m_hyper,D_801EC784,hyper_jump_targets,the mask of the targets
+m_hyper,D_801EC788,hyper_jump_targets_centre,the middle of the targets
+m_hyper,D_801EC790,hyper_jump_last_place,where the attacker was in the last frame
+m_hyper,D_801EC798,hyper_jump_way,how far the attacker moved since the last frame
+m_hyper,D_801EC7A0,hyper_jump_shard_places,the place of each shard
+m_hyper,D_801ECD20,hyper_jump_shard_steps,the step of each shard

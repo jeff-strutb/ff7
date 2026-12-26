@@ -1,0 +1,92 @@
+segment,token,name,meaning
+field,func_800D4780,OpcodeEffectWait,opcode 29 kawiw: waits until the drawing effect of the entity's model is over
+field,func_800D4838,FieldMessageNothing,an empty routine
+field,func_800D4840,ScriptTracePrint,empty: printed a line of the trace
+field,func_800D4848,ScriptErrorShow,shows an error in a window of the makers and stops the scripts
+field,func_800D48C0,InitFieldMessages,makes the windows ready and finds the texts of the field
+field,func_800D493C,ResetFieldWindow,puts one window back to its first place size and state
+field,func_800D4B28,RequestFieldWindowClose,tells a window to close
+field,func_800D4BC0,SetFieldWindowMode,sets how a window is drawn and if the player may close it
+field,func_800D4BFC,CloseAllFieldWindows,closes all windows at once
+field,func_800D4C68,PlaceFieldWindow,sets the place and size of a window and keeps it on the screen
+field,func_800D4E24,MoveFieldWindow,moves a window by a distance
+field,func_800D4E88,SetFieldWindowHeight,sets the height of a window
+field,func_800D4EB4,RunFieldMessage,"shows a message in a window, one step a frame, until it is closed"
+field,func_800D5228,RunFieldQuestion,shows a message with answers and gives the chosen one
+field,func_800D5750,FieldQuestionSound,plays the sound of the hand in a question
+field,func_800D579C,FieldWindowOpen,opens a window for a text
+field,func_800D5A60,FieldWindowGrow,opens a window by one step
+field,func_800D5C9C,FieldMessageWrite,writes the next letters of a message into its window
+field,func_800D6D44,FieldWindowLineUp,moves the text of a full window up by one line
+field,func_800D6E0C,FieldWindowPageOut,moves a whole page up and out of its window
+field,func_800D6F6C,FieldWindowNewPage,begins an empty page in a window
+field,func_800D707C,FieldWindowShrink,closes a window by one step
+field,func_800D726C,FieldMessageNumber,gives the number a text shows next
+field,func_800D775C,NumberLettersDecimal,writes a number in decimal digits of the game's alphabet
+field,func_800D785C,NumberLettersPadded,writes a number in five places with spaces in front
+field,func_800D7970,NumberLettersHex,writes a number in hexadecimal digits of the game's alphabet
+field,func_800D7A58,SetMapName,makes a text of the field the name of the place
+field,func_800D7C98,SetCharacterNameFromText,makes a text of the field the name of a character
+field,func_800D7D6C,DebugWindowsInit,makes the windows of the makers ready to be drawn
+field,func_800D7F9C,DebugWindowsLayout,lays out the windows of the monitor and switches it off
+field,func_800D8194,DebugWindowOpenFree,opens the first window that is not shown
+field,func_800D828C,DebugWindowOpen,opens a window at a place
+field,func_800D8334,DebugWindowPlace,sets the place and size of a window
+field,func_800D83A8,DebugWindowMove,moves a window by a distance
+field,func_800D8420,DebugWindowResize,makes a window larger or smaller
+field,func_800D8498,DebugWindowIsShown,says whether a window is shown
+field,func_800D84CC,DebugWindowClear,empties a window and shows it
+field,func_800D85C0,DebugWindowsSwap,changes to the other set of what the windows are drawn with
+field,func_800D85FC,DebugWindowsDraw,draws the windows of the makers
+field,func_800D8710,DebugWindowBuild,builds everything one window is drawn with
+field,func_800D9C04,DebugWindowLetters,builds the letters of one line of a window
+field,func_800D9F00,DebugWindowPrint,writes a text in the next line of a window
+field,func_800D9FFC,DebugWindowPrintColored,writes a coloured text in the next line of a window
+field,func_800DA124,DebugWindowSetLine,writes a text in a chosen line of a window
+field,func_800DA194,DebugWindowLineColor,sets the colour of a line of a window
+field,func_800DA1D4,DebugWindowChooseLine,chooses the line of a window that has the bar
+field,func_800DA214,DebugWindowColor,sets the colour of a window
+field,func_800DA28C,DebugWindowClose,closes a window
+field,func_800DA2CC,DebugWindowHide,hides a window and keeps its text for the next time
+field,func_800DA310,DebugWindowsGroundMode,changes how the ground of the windows is drawn
+field,func_800DA334,TextCopyLine,copies a text that ends with 0
+field,func_800DA368,TextAppend,puts a text behind another one
+field,func_800DA3C4,TextLength,counts the letters of a text
+field,func_800DA3F0,TextCopyBytes,copies a number of bytes
+field,func_800DA424,TextHexDigit,writes a value as one hexadecimal digit
+field,func_800DA444,TextHexByte,writes a value as two hexadecimal digits
+field,func_800DA480,TextHexWord,writes a value as four hexadecimal digits
+field,func_800DA4FC,TextDecimal,writes a number in decimal digits
+main,D_8007E7A8,field_texts,the texts of the field with their table or NULL
+main,D_80095DCC,script_error_flag,1 when an error or a button of the second pad has stopped the scripts; nothing reads it
+main,D_80071C08,debug_window_in_front,the window of the makers with the stronger frame
+main,D_8009D824,debug_windows_changed,1 when the windows of the makers have to be built again
+field,D_8011445C,window_rest_frames,frames each window still waits as its text says
+field,D_80114480,window_hold_frames,how long the button that speeds up the text is held for each window
+field,D_80114470,window_letter_credit,what is left for writing letters in this frame
+field,D_801142CC,window_lines_up,lines the text of each window has moved up
+field,D_800E424C,window_page_way,how far the page has to move until it is out of its window
+field,D_800E4278,window_name_at,letter reached in a name inside the text
+field,D_800E4280,window_number,which of a window's numbers comes next
+field,D_8011451C,window_number_at,"letter reached in a number, -1 before its first"
+field,D_801144DC,window_number_text,letters of the number that is written
+field,D_800E4234,window_text_from,the letter of the text that comes next
+field,D_800E4944,window_pages,the letters of the page each window shows
+field,D_800E4214,messageVarBank,variable bank of each number that a window shows
+field,D_800E4D48,messageVarPlace,place in its bank of each number that a window shows
+field,D_800E0738,number_letters,the sixteen hexadecimal digits in the game's alphabet
+field,D_800E0208,hex_digits,the text of the sixteen hexadecimal digits
+field,D_800E0630,word_title,the text Word:
+field,D_800E0748,debug_windows,the six windows of the makers
+field,D_800E1024,debug_set,which of the two sets of what the windows are drawn with is built
+field,D_800E1028,debug_letters,the sprites of the letters in both sets
+field,D_800E3B28,debug_lines,the lines of the frames and bars in both sets
+field,D_800E3FA8,debug_grounds,the tiles of the grounds and bars in both sets
+field,D_800E4128,debug_modes,the drawing modes of the windows in both sets
+field,D_800E41B8,debug_letter_count,letters used in the set
+field,D_800E41BC,debug_line_count,lines used in the set
+field,D_800E41C0,debug_ground_count,tiles used in the set
+field,D_800E41C4,debug_mode_count,drawing modes used in the set
+field,D_800E41C8,debug_tables,the small ordering table of the windows in both sets
+field,D_800E4200,debug_letter_palettes,the palettes for the eight colours of the letters
+field,D_800E4210,debug_ground_mode,"how the ground of the windows is drawn: 1 half transparent, 2 full, else not"

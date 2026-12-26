@@ -1,0 +1,118 @@
+segment,token,name,meaning
+m_sldfang,func_801B04BC,DrawFangTrailStep,draws one step of a trail
+m_sldfang,func_801B05DC,TransformFangTrailPoints,puts the two edges of a trail's step on the screen
+m_sldfang,func_801B0754,ClearFangTrails,empties all trails
+m_sldfang,func_801B07B4,AddFangTrailPoint,adds a point to a trail
+m_sldfang,func_801B0828,DrawFangTrailTask,draws one of the long trails and adds the place of the fangs to it
+m_sldfang,func_801B0F9C,DrawBloodFangTrailTask,draws one of the trails that only Blood Fang has
+m_sldfang,func_801B1720,DrawBloodFangSmokeTask,draws one cloud of smoke of Blood Fang
+m_sldfang,func_801B18FC,DrawFangShardsTask,draws one group of shards and moves them
+m_sldfang,func_801B1B60,DrawFangShardDotsTask,draws shards as single grey dots; nothing is known to start it
+m_sldfang,func_801B1E04,StartSledFangShardsTask,throws the shards of Sled Fang
+m_sldfang,func_801B21B8,StartBloodFangBurstTask,throws the smoke and the shards of Blood Fang
+m_sldfang,func_801B27B8,DirectSledFangTask,runs Sled Fang frame by frame
+m_sldfang,func_801B29F8,DirectBloodFangTask,runs Blood Fang frame by frame
+m_sldfang,func_801B2D80,SetUpSledFangTask,sets the colours of the trails and starts Sled Fang
+m_sldfang,func_801B2ED4,SetUpBloodFangTask,sets the colours of the trails and starts Blood Fang
+m_sldfang,func_801B3028,StartFangLimit,starts Sled Fang or Blood Fang
+m_sldfang,D_801B3118,fang_textures,the textures
+m_sldfang,D_801BCC4C,fang_back_axis,the direction behind the attacker before he is turned
+m_sldfang,D_801BCC5C,fang_look_axis,the direction the attacker looks in before he is turned
+m_sldfang,D_801BCC6C,fang_trail_shape,width and radius of each step of a long trail
+m_sldfang,D_801BCD2C,blood_fang_trail_shape,the same for the trails of Blood Fang
+m_sldfang,D_801BCDAC,blood_fang_smoke_request,how a cloud of smoke is drawn
+m_sldfang,D_801BCDB8,fang_shard_request,how a shard is drawn
+m_sldfang,D_801D4DC4,fang_packet_pointer,where the next drawing command goes
+m_sldfang,D_801D4DC8,fang_packet_task,the task that gives the effect its packet buffers
+m_sldfang,D_801D4DCC,fang_targets,the targets as bits
+m_sldfang,D_801D4DD0,fang_target,the first target
+m_sldfang,D_801D4DD4,fang_attacker,the attacker
+m_sldfang,D_801D4DD8,fang_next_shard,the next free shard
+m_sldfang,D_801D4DDC,fang_shards,the shards; the list goes round
+m_sldfang,D_801D62AC,fang_trails,the last points of each trail
+m_sldfang,D_801D6534,fang_trail_points,the memory for those points
+m_sldfang,D_801D69B4,fang_trail_look,colours and turning speeds of the long trails
+m_sldfang,D_801D69C4,blood_fang_trail_look,the same for the trails of Blood Fang
+m_slipl,func_801B0074,DrawSleepelSign,draws the sign of Sleepel and moves it
+m_slipl,func_801B035C,DrawSleepelSparkle,draws one sparkle of Sleepel
+m_slipl,func_801B0460,RunSleepelSparkles,throws the sparkles around the target
+m_slipl,func_801B0614,StartSleepelOnTarget,starts sign and sparkles on one target
+m_slipl,func_801B0824,StartSleepelTasks,starts Sleepel on all its targets
+m_slipl,D_801B08C0,sleepel_textures,the textures
+m_slipl,D_801B8960,sleepel_sign_model,the model of the sign
+m_slipl,D_801B8E34,sleepel_sparkle_request,the part of the texture that is a sparkle
+m_slipl,D_801B8E44,sleepel_sparkle_matrix,size and place of a sparkle
+m_slipl,D_801D0E64,sleepel_packet_pointer,where the next drawing command goes
+m_slipl,D_801D0E68,sleepel_packet_task,the task that gives the effect its packet buffers
+m_slow,func_801B0020,SetSlowClockSteps,works out how the points of the clock move from one shape to another
+m_slow,func_801B013C,MoveSlowClockPoints,moves the points of the clock by one frame
+m_slow,func_801B01B8,RunSlowClock,draws the clock of Slow and moves it
+m_slow,func_801B07FC,StartSlowTasks,starts Slow
+m_slow,D_801B0A28,slow_textures,the textures
+m_slow,D_801B4A88,slow_clock_working_model,the copy of the clock's model whose points are moved
+m_slow,D_801B4A8C,slow_clock_points,the points of that copy
+m_slow,D_801B6C6C,slow_clock_model,the clock's model as it is loaded
+m_slow,D_801B96E0,slow_clock_flat_shape,the points the clock has when it has reached the targets
+m_slow,D_801B9F70,slow_clock_melted_shape,the points it has at the end
+m_slow,D_801BA864,slow_clock_spin,how the clock is turned while it melts
+m_slow,D_801BA86C,slow_clock_request,how the clock is drawn
+m_slow,D_801BA87C,slow_hand_request,how its hand is drawn
+m_slow,D_801BA88C,slow_clock_steps,how far each point moves in a frame
+m_slow,D_801BB11C,slow_targets,the targets as bits
+m_slow,D_801BB120,slow_targets_centre,the middle of the targets
+m_slow,D_801BB128,slow_clock_matrix,turn and place of the clock
+m_slow,D_801DB148,slow_packet_pointer,where the next drawing command goes
+m_smkball,func_801B0020,DrawSmokePuff,draws one puff of the smoke bomb
+m_smkball,func_801B0124,RunSmokeBomb,makes the puffs of the smoke bomb
+m_smkball,func_801B02B0,StartSmokeBombTask,starts the smoke bomb
+m_smkball,D_801B0310,smoke_bomb_textures,the textures
+m_smkball,D_801B6350,smoke_puff_animation,the pictures of a puff
+m_smkball,D_801B670C,smoke_puff_matrix,the place of a puff before the camera
+m_smkball,D_801B672C,smoke_puff_request,how a puff is drawn
+m_smkball,D_801D6738,smoke_packet_pointer,where the next drawing command goes
+m_smog2,func_801B008C,DrawSmogBurst,draws one burst of smoke at the target
+m_smog2,func_801B0190,DrawSmogRibbon,draws a ribbon of smoke that is bent like a wave
+m_smog2,func_801B0458,DrawSmogCloud,draws one ribbon of the cloud and moves it
+m_smog2,func_801B0590,DrawSmogPuff,draws one puff on its way to the target
+m_smog2,func_801B06B4,RunSmogEffect,runs Smog on one target frame by frame
+m_smog2,func_801B0DC4,StartSmogOnTarget,starts Smog on one target
+m_smog2,func_801B0E84,StartSmogOnTargets,starts Smog on all its targets
+m_smog2,D_801B0F00,smog_textures,the textures
+m_smog2,D_801D19C8,smog_burst_request,how a burst is drawn
+m_smog2,D_801D19D4,smog_burst_sizes,the size of each kind of burst
+m_smog2,D_801D19E4,smog_burst_animations,the pictures of each kind of burst
+m_smog2,D_801D1A00,smog_puff_request,how a puff is drawn
+m_smog2,D_801D1A0C,smog_puff_sizes,the sizes of the six puffs
+m_smog2,D_801E9A18,smog_packet_pointer,where the next drawing command goes
+m_southern,func_801B008C,DrawSouthernCrossHit,draws one light of a hit
+m_southern,func_801B06FC,RunSouthernCross,runs Southern Cross frame by frame
+m_southern,D_801CC230,southern_cross_hit_request,how a light of a hit is drawn
+m_southern,D_801CC23C,southern_cross_hit_animations,the pictures of each kind of hit
+m_southern,D_801E4298,southern_cross_centre,the middle of the targets
+m_southern,D_801E42A0,southern_cross_targets,the targets as bits
+m_spade1,func_801B0F9C,AwaitSpadeStrikeEnd,shows the hit when the card has reached the target
+m_spade2,func_801B1380,StartSpadeHeal,starts the sparkles of healing on the target and their sound
+m_spark,func_801B0490,DrawLivewireFlashTask,draws one flash where a bolt strikes
+m_spark,func_801B05AC,DrawLivewireWaveTask,draws one wave of light from the attacker
+m_spark,func_801B0700,DrawLivewireStreakTask,draws one streak of light at a bolt's end and moves it
+m_spark,func_801B0A38,DrawLivewireBoltTask,draws one bolt of lightning
+m_spark,func_801B0E70,DrawLivewireSparkTask,draws one spark at the attacker's body
+m_spark,func_801B0FAC,DrawLivewireGlowTask,draws one glow around the attacker's body
+m_spark,func_801B1098,StartLivewireSparks,makes sparks and glows around the attacker's body
+m_spark,func_801B1508,DirectLivewireTask,runs Livewire frame by frame
+m_spark,func_801B2014,SetUpLivewireTask,keeps the places of the targets and starts Livewire
+m_spark,D_801CADC8,livewire_wave_model,the model of a wave
+m_spark,D_801CB384,livewire_flash_model,the model of a flash
+m_spark,D_801CB940,livewire_bolt_axis,the direction the picture of a bolt points in before it is turned
+m_spark,D_801CB950,livewire_view_axis,the direction the flat side of a bolt looks in before it is turned
+m_spark,D_801CB970,livewire_flash_sizes,the size of a flash in each of its frames
+m_spark,D_801CB984,livewire_bolt_request,how the first part of a bolt is drawn
+m_spark,D_801CB990,livewire_bolt_end_request,how the second part of a bolt is drawn
+m_spark,D_801CB99C,livewire_spark_request,how a spark is drawn
+m_spark,D_801CB9A8,livewire_glow_request,how a glow is drawn
+m_spark,D_801E39B4,livewire_packet_pointer,where the next drawing command goes
+m_spark,D_801E39BC,livewire_targets,the targets as bits
+m_spark,D_801E39C0,livewire_attacker,the attacker
+m_spark,D_801E39C4,livewire_source,the middle of the attacker with the radius of his body behind it
+m_spark,D_801E39CC,livewire_home_places,where the targets stood before
+m_spark,D_801E3A1C,livewire_shakes,how each target is shaken

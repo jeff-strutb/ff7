@@ -1,0 +1,101 @@
+segment,token,name,meaning
+m_kona,func_801B008C,TintKonaScreen,tints the whole screen while the powder is in the air
+m_kona,func_801B0178,DrawKonaFlake,draws one flake of the burst and lets it sink
+m_kona,func_801B0298,DrawKonaBurst,draws the burst at the target and scatters flakes from it
+m_kona,func_801B0554,DrawKonaPuff,draws one puff of the stream and moves it on
+m_kona,func_801B0728,RunKonaStream,sends out the stream of puffs
+m_kona,func_801B08EC,RunKona,runs the powder against one target
+m_kona,func_801B0B70,RunKonaPuffs,draws and moves all puffs
+m_kona,func_801B0C4C,ClearKonaPuffs,frees all places for puffs and starts the task that draws them
+m_kona,func_801B0CA4,TakeKonaPuff,takes a free place for a puff
+m_kona,func_801B0D14,StartKonaTargets,starts the attack with the powder
+m_kona,D_801B0DA8,kona_textures,the pictures for the texture memory
+m_kona,D_801C9000,kona_puff_length,number of pictures of a puff's first sprite
+m_kona,D_801C9188,kona_puff_circle_length,number of pictures of a puff's second sprite
+m_kona,D_801C943C,kona_done,1 when the tint is over and the puffs' task can end
+m_kona,D_801C943E,kona_tint,how much red and blue the screen gets
+m_kona,D_801C9440,kona_flake_request,how a flake is drawn
+m_kona,D_801C944C,kona_flake_animations,the animated sprites of the two kinds of flakes
+m_kona,D_801C9454,kona_burst_request,how the burst is drawn
+m_kona,D_801C9464,kona_burst_turn,the fixed turn of the burst
+m_kona,D_801C946C,kona_puff_request,how a puff's first sprite is drawn
+m_kona,D_801C9478,kona_puff_circle_request,how a puff's second sprite is drawn
+m_kona,D_801E1498,kona_packet_pointer,where the effect's next drawing command goes
+m_kona,D_801E149C,kona_puffs,the 150 places for puffs
+m_kona,D_801E275C,kona_puff_number,which puff is being drawn
+m_konoha,func_801B008C,DrawKonohaLeaf,draws one leaf and moves it
+m_konoha,func_801B03E0,RunKonoha,runs the attack with the leaves
+m_konoha,func_801B0704,StartKonohaTask,starts the attack with the leaves
+m_konoha,D_801B07DC,konoha_textures,the pictures for the texture memory
+m_konoha,D_801BDA78,konoha_light,"how far the light of the leaves has come, 0 to 8"
+m_konoha,D_801BDA7C,konoha_leaf_scale,the size of a leaf
+m_konoha,D_801BDA8C,konoha_leaf_request,how a leaf is drawn
+m_konoha,D_801BDA9C,konoha_leaf_models,the three models of leaves
+m_konoha,D_801D5AA8,konoha_packet_pointer,where the effect's next drawing command goes
+m_konoha,D_801D5AAC,konoha_targets,the targets as bits
+m_korosi,func_801B048C,DrawKorosiGlow,draws the glow in the middle of the target
+m_korosi,func_801B070C,RunKorosi,runs the attack
+m_korosi,func_801B0AB0,PlaceKorosi,sets the attack up from the target's place and size
+m_korosi,func_801B0BFC,StartKorosiTasks,starts the attack
+m_korosi,D_801B0CBC,korosi_textures,the pictures for the texture memory
+m_korosi,D_801D1178,korosi_front,the direction the flashes' plane faces before it is turned to the camera
+m_korosi,D_801D1188,korosi_flash_ways,the directions of the three flashes from the target's middle
+m_korosi,D_801D11B8,korosi_glow_request,how the glow is drawn
+m_korosi,D_801E91D0,korosi_packet_pointer,where the effect's next drawing command goes
+m_korosi,D_801E91D4,korosi_packet_task,the task that chooses the packet buffer
+m_korosi,D_801E91D8,korosi_target,the target's number
+m_korosi,D_801E91DC,korosi_camera_turn,turns the flashes' plane to the camera
+m_korosi,D_801E91FC,korosi_turn_wanted,1 until that turn has been worked out
+m_koudan1,func_801B00BC,DrawKoudan1Spark,draws one spark at the target
+m_koudan1,func_801B01B0,DrawKoudan1Ball,draws the ball of light with its tail and moves it on
+m_koudan1,func_801B052C,DrawKoudan1Flash,draws the flash where the ball bursts
+m_koudan1,func_801B06A4,RunKoudan1,runs the attack against one target
+m_koudan1,func_801B09F0,StartKoudan1OnTarget,starts the attack on one target
+m_koudan1,func_801B0AC4,StartKoudan1Targets,starts the attack with the ball of light
+m_koudan1,D_801B0B6C,koudan1_textures,the pictures for the texture memory
+m_koudan1,D_801CAF80,koudan1_ball_head,the first sprite of a ball
+m_koudan1,D_801CAFA0,koudan1_ball_swinging,the sprite of a ball that changes its size
+m_koudan1,D_801CAFC0,koudan1_ball_second_core,the second of the three sprites at the ball's second place
+m_koudan1,D_801CAFE0,koudan1_ball_second_shell,the last of the three sprites at the ball's second place
+m_koudan1,D_801CB03C,koudan1_ball_tail_first,a ball's sprite at its third place
+m_koudan1,D_801CB05C,koudan1_ball_tail_second,a ball's sprite at its fourth place
+m_koudan1,D_801CB07C,koudan1_ball_tail_third,a ball's sprite at its fifth place
+m_koudan1,D_801CB09C,koudan1_ball_tail_fourth,a ball's sprite at its sixth place
+m_koudan1,D_801CB0BC,koudan1_ball_tail_fifth,a ball's sprite at its seventh place
+m_koudan1,D_801CB0DC,koudan1_ball_tail_sixth,a ball's sprite at its eighth place
+m_koudan1,D_801CB0FC,koudan1_ball_tail_seventh,a ball's sprite at its ninth place
+m_koudan1,D_801CB11C,koudan1_ball_tail_eighth,a ball's sprite at its tenth place
+m_koudan1,D_801CB13C,koudan1_ball_tail_ninth,a ball's sprite at its eleventh place
+m_koudan1,D_801CB15C,koudan1_ball_tail_unused,"a ball's twelfth sprite, which is never drawn"
+m_koudan1,D_801CB380,koudan1_spark_request,how a spark is drawn
+m_koudan1,D_801CB38C,koudan1_spark_animations,the animated sprites of the three kinds of sparks
+m_koudan1,D_801CB398,koudan1_ball_request,how a sprite of the ball is drawn
+m_koudan1,D_801CB3A4,koudan1_flash_request,how the flash is drawn
+m_koudan1,D_801CB3B4,koudan1_flash_turn,the fixed turn of the flash
+m_koudan1,D_801E33D0,koudan1_packet_pointer,where the effect's next drawing command goes
+m_koudan1,D_801E33D4,koudan1_running_targets,for how many targets the attack still runs
+m_koudan2,func_801B00BC,DrawKoudan2Piece,draws one piece that flies off and moves it
+m_koudan2,func_801B01E4,DrawKoudan2Spark,draws one spark at the target and moves it
+m_koudan2,func_801B0308,DrawKoudan2Ball,draws one ball of light with its tail and moves it on
+m_koudan2,func_801B07FC,RunKoudan2,runs the attack against one target
+m_koudan2,func_801B0FF0,StartKoudan2Targets,starts the attack with the three balls of light
+m_koudan2,D_801B106C,koudan2_textures,the pictures for the texture memory
+m_koudan2,D_801CB560,koudan2_ball_head,the first sprite of a ball
+m_koudan2,D_801CB580,koudan2_ball_swinging,the sprite of a ball that changes its size
+m_koudan2,D_801CB5A0,koudan2_ball_second_core,the second of the three sprites at the ball's second place
+m_koudan2,D_801CB5C0,koudan2_ball_second_shell,the last of the three sprites at the ball's second place
+m_koudan2,D_801CB61C,koudan2_ball_tail_first,a ball's sprite at its third place
+m_koudan2,D_801CB63C,koudan2_ball_tail_second,a ball's sprite at its fourth place
+m_koudan2,D_801CB65C,koudan2_ball_tail_third,a ball's sprite at its fifth place
+m_koudan2,D_801CB67C,koudan2_ball_tail_fourth,a ball's sprite at its sixth place
+m_koudan2,D_801CB69C,koudan2_ball_tail_fifth,a ball's sprite at its seventh place
+m_koudan2,D_801CB6BC,koudan2_ball_tail_sixth,a ball's sprite at its eighth place
+m_koudan2,D_801CB6DC,koudan2_ball_tail_seventh,a ball's sprite at its ninth place
+m_koudan2,D_801CB6FC,koudan2_ball_tail_eighth,a ball's sprite at its tenth place
+m_koudan2,D_801CB71C,koudan2_ball_tail_ninth,a ball's sprite at its eleventh place
+m_koudan2,D_801CB73C,koudan2_ball_tail_unused,"a ball's twelfth sprite, which is never drawn"
+m_koudan2,D_801CBA10,koudan2_piece_request,how a piece is drawn
+m_koudan2,D_801CBA1C,koudan2_spark_request,how a spark is drawn
+m_koudan2,D_801CBA28,koudan2_spark_animations,the animated sprites of the three kinds of sparks
+m_koudan2,D_801CBA34,koudan2_ball_request,how a sprite of a ball is drawn
+m_koudan2,D_801E3A6C,koudan2_packet_pointer,where the effect's next drawing command goes

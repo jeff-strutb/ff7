@@ -1,0 +1,287 @@
+segment,token,name,meaning
+m_knights,func_801B0DA8,DrawKnightsTube,draws the tube of light that sinks through the ground
+m_knights,func_801B1244,DrawKnightsShellPieces,draws the pieces of the shell that breaks apart
+m_knights,func_801B15E8,DrawKnightsTunnelSection,draws a section of the tunnel at its distance
+m_knights,func_801B1C30,TakeKnightsGroundPicture,draws the stage's ground through a matrix into the texture memory
+m_knights,func_801B1F74,GetKnightsCameraAnchor,gives the place of a knight or of one of its bones for the camera
+m_knights,func_801B2048,RunKnightsCamera,runs the summon's camera script: moves the eye and the point looked at
+m_knights,func_801B3154,StartKnightsCamera,starts the task that runs the camera script
+m_knights,func_801B31A0,RunKnightsShake,shakes the screen up and down
+m_knights,func_801B32DC,StartKnightsShake,starts a shake of the screen
+m_knights,func_801B33E0,BuildKnightsCrater,"builds the crater, still flat"
+m_knights,func_801B3748,SetKnightsCrater,gives the crater its depth and its shades
+m_knights,func_801B3890,RunKnightsCrater,"runs the crater: it opens, grows deeper and dark, and ends as a black pit"
+m_knights,func_801B3DB0,RunKnightsTube,runs the tube of light over the crater
+m_knights,func_801B40F4,GetKnightsCraterDepth,gives how deep the crater is at a distance from its middle
+m_knights,func_801B4198,RunKnightsGroundBit,runs a bit of ground that flies up out of the crater
+m_knights,func_801B440C,StartKnightsGroundBits,sends bits of ground up out of the crater
+m_knights,func_801B4694,MoveKnightsTarget,"moves one target through the summon: down with the ground, falling, floating, and back"
+m_knights,func_801B4B04,StartKnightsTargetTask,makes one target sink and float
+m_knights,func_801B4B70,GetKnightsRelativeMatrix,works out one matrix as seen from another; not used
+m_knights,func_801B4BF8,RunKnightSparkle,runs a sparkle near a knight
+m_knights,func_801B4E78,RunKnightTrail,draws the trail a knight's weapon leaves behind
+m_knights,func_801B5670,StartKnightTrail,starts the trail of a knight's weapon
+m_knights,func_801B56D4,DrawKnight,"draws a knight, and lets it sparkle while it is not in its full colours"
+m_knights,func_801B5B24,AdvanceKnight,moves a knight's bones on by one frame of its motion
+m_knights,func_801B5B7C,SetupKnightBones,gives a knight its bones from its file
+m_knights,func_801B5C5C,StartKnight,brings the next knight in
+m_knights,func_801B5E4C,ShowKnightDamage,tells the battle that the next blow has fallen
+m_knights,func_801B5F0C,RunKnightSpark,runs a spark of a hit
+m_knights,func_801B603C,StartSparksFromPoint,"sends three sparks out of every target, away from a place"
+m_knights,func_801B6248,FlashKnightHit,makes the screen flash at a hit
+m_knights,func_801B62D4,StartKnightSparks,"sends sparks out of the targets, away from a knight's weapon"
+m_knights,func_801B631C,DrawKnightsFadedModel,draws a model that fades to a colour while the colour fades to black; not used
+m_knights,func_801B63E4,RunKnightHitModel,runs a model that swells up where a knight hits
+m_knights,func_801B6624,StartKnightHitModel,starts a model that swells up at a hit
+m_knights,func_801B6690,ShowKnight1Hit,starts the model of the first knight's hit at one target
+m_knights,func_801B66C4,RunKnight1Hit,runs the hit of the first knight
+m_knights,func_801B67C4,RunKnight1,moves the first knight
+m_knights,func_801B6B78,ShowKnight2Hit,starts the model of the second knight's hit at one target
+m_knights,func_801B6BAC,RunKnight2Hit,runs the hit of the second knight
+m_knights,func_801B6CAC,RunKnight2,moves the second knight
+m_knights,func_801B6F9C,RunKnight3Cloud,runs a small cloud that flies from the third knight's staff
+m_knights,func_801B7090,RunKnight3Explosion,runs a burst: a model that grows and turns
+m_knights,func_801B72AC,RunKnight3CloudRing,runs a ring of sixteen sprites that widens round the middle
+m_knights,func_801B7498,RunKnight3Attack,runs the third knight's magic
+m_knights,func_801B786C,RunKnight3,moves the third knight
+m_knights,func_801B7C28,ShowKnight4Hit,starts the model of the fourth knight's hit at one target
+m_knights,func_801B7C84,RunKnight4,moves the fourth knight
+m_knights,func_801B8014,ShowKnight5Hit,starts the model of the fifth knight's hit at one target
+m_knights,func_801B8070,RunKnight5,moves the fifth knight
+m_knights,func_801B831C,ShowKnight6Hit,starts the two models of the sixth knight's hit at one target
+m_knights,func_801B8388,RunKnight6,moves the sixth knight
+m_knights,func_801B85F8,RunKnight7Circle,runs the flash of the seventh knight's magic
+m_knights,func_801B8744,RunKnight7Ice,runs the model that widens in the seventh knight's magic
+m_knights,func_801B8924,RunKnight7Attack,runs the seventh knight's magic
+m_knights,func_801B8A00,RunKnight7,moves the seventh knight
+m_knights,func_801B8D7C,ShowKnight8Hit,starts the model of the eighth knight's hit at one target
+m_knights,func_801B8DB0,RunKnight8Hit,runs the hit of the eighth knight
+m_knights,func_801B8EB0,RunKnight8,moves the eighth knight
+m_knights,func_801B91C8,RunKnight9Meteor,runs a meteor
+m_knights,func_801B9408,SendKnight9Meteors,"sends off ten meteors, one in each frame"
+m_knights,func_801B9700,RunKnight9Flash,runs the flash where a meteor comes down
+m_knights,func_801B9834,RunKnight9Attack,runs the ninth knight's magic
+m_knights,func_801B9AA0,RunKnight9,moves the ninth knight
+m_knights,func_801B9DF0,ShowKnight10Hit,starts the model of the tenth knight's hit at one target
+m_knights,func_801B9E4C,RunKnight10,moves the tenth knight
+m_knights,func_801BA230,ShowKnight11Hit,starts the two models of the eleventh knight's hit at one target
+m_knights,func_801BA29C,StartKnight11Hit,starts all models of the eleventh knight's hit
+m_knights,func_801BA2E8,RunKnight11,moves the eleventh knight
+m_knights,func_801BA598,ShowKnight12Hit,starts the two models of the twelfth knight's hit at one target
+m_knights,func_801BA604,RunKnight12,moves the twelfth knight
+m_knights,func_801BA964,RunKnight13Flash,runs the light that opens at the king's blow
+m_knights,func_801BAAFC,ShowKnight13Hit,starts the model of the king's hit at one target
+m_knights,func_801BAB58,RunKnight13Glints,runs the two lights that shine up before the king's blow
+m_knights,func_801BAD78,RunKnight13,"moves the king, the last knight"
+m_knights,func_801BAF80,DrawKnightsTunnel,draws the tunnel as it is seen from a distance along it
+m_knights,func_801BB270,RunKnightsTunnel,runs a flight through the tunnel
+m_knights,func_801BB500,StartKnightsTunnel,starts a flight through the tunnel
+m_knights,func_801BB548,RunKnightsInwardRay,runs a ray that flies into the middle of the picture
+m_knights,func_801BB6EC,StartKnightsInwardRays,sends rays into the middle of the picture
+m_knights,func_801BB8C4,RunKnightsOutwardRay,runs a ray that flies out of the middle of the picture
+m_knights,func_801BBA64,StartKnightsOutwardRays,sends rays out of the middle of the picture
+m_knights,func_801BBC20,DrawKnightsBackdropPiece,puts a picture on the screen
+m_knights,func_801BBCE0,RunKnightsBackdrop,runs the picture behind the rays
+m_knights,func_801BBEC8,RunKnightsStillModel,runs a model that stands in the middle of the picture; not used
+m_knights,func_801BC0E0,RunKnightsBall,runs a shining ball in the middle of the picture
+m_knights,func_801BC334,RunKnightsLight,runs a light in the middle of the picture that turns and beats
+m_knights,func_801BC65C,StartKnightsFlight1,starts the flight before the first knights
+m_knights,func_801BC6BC,StartKnightsFlight2,starts the flight before the third knight
+m_knights,func_801BC71C,StartKnightsFlight3,starts the flight before the fifth knight
+m_knights,func_801BC778,StartKnightsFlight4,runs the start of the flight before the seventh knight
+m_knights,func_801BC838,StartKnightsFlight5,starts the flight before the ninth knight
+m_knights,func_801BC8D4,StartKnightsFlight6,"starts the second shining ball, before the tenth knight"
+m_knights,func_801BC950,StartKnightsFlight7,"starts the rays that fly out of the middle, before the eleventh knight"
+m_knights,func_801BC99C,DrawKnightsActor,draws an actor into an order list of the summon's own
+m_knights,func_801BCB04,BuildKnightsShell,takes the shell's model apart into pieces
+m_knights,func_801BCF1C,ThinKnightsShell,lets a wave of turning pieces run over the shell while it still stands
+m_knights,func_801BD080,ScatterKnightsShell,"lets the pieces of the shell fly off, row after row"
+m_knights,func_801BD2D0,RunKnightsShell,runs the shell at the end of the summon
+m_knights,func_801BD718,LoadKnightsFile,asks the battle to load one of the summon's files
+m_knights,func_801BD758,PlayKnightSounds,plays a knight's sounds after a wait
+m_knights,func_801BD7FC,StartKnightSounds,has two or three sounds played after a wait
+m_knights,func_801BD870,RunKnightsScene,runs the whole summon: starts each part in its frame
+m_knights,func_801BE87C,StartKnightsScene,starts the summon Knights of the Round
+m_knights,D_801C3CE8,light_turning_model,the model of the light that turns about all axes
+m_knights,D_801C52EC,light_facing_model,the model of the light that faces the camera
+m_knights,D_801C76B0,shell_mesh,the shell's model
+m_knights,D_801C8DE8,staff_cloud_animation,the animated sprite of the third knight's clouds
+m_knights,D_801C8F70,hit_spark_animation,the animated sprite of the sparks of a hit
+m_knights,D_801CBB24,knights_textures,the summon's textures; the battle's own come back to the same place
+m_knights,D_801DDB24,shell_memory,"the shell's pieces, matrices, colours and order lists"
+m_knights,D_801EC324,knight_file_places,the two places a knight's file goes to by turns
+m_knights,D_801EC32C,knights_space_turn,the turn knights_space is made of
+m_knights,D_801EC334,knights_space,"where the summon stands and which way it faces, as a matrix"
+m_knights,D_801EC354,knight_weapon_bones,"the bone that holds the weapon, for each knight"
+m_knights,D_801EC3A4,knight_views,the eye and the aim each knight's space is made from
+m_knights,D_801EC474,knights_place_matrix,the matrix of something that is turned to the camera
+m_knights,D_801EC494,tube_corners,the corners of the face of the tube that is being drawn
+m_knights,D_801EC498,shell_piece_work,working memory of the piece of the shell that is being drawn
+m_knights,D_801EC49C,tunnel_face_work,working memory of the face of the tunnel that is being drawn
+m_knights,D_801EC4A0,knights_ground_request,what to draw for the picture of the ground
+m_knights,D_801EC4B0,knights_ground_clear,the rectangle that clears the picture of the ground
+m_knights,D_801EC4C0,knights_ground_cover,the quad that goes over the picture of the ground
+m_knights,D_801EC4E8,knights_camera_script,the summon's camera script
+m_knights,D_801EC834,crater,"the crater's corners, pieces and colours"
+m_knights,D_801EC880,crater_side,which of the two packets of a piece is in use
+m_knights,D_801EC884,crater_work,working memory of the crater
+m_knights,D_801EC888,tube_request,how the tube of light is drawn
+m_knights,D_801EC898,tube_stretch,the matrix that makes the tube grow in height
+m_knights,D_801EC8B8,tube_work,working memory of the tube of light
+m_knights,D_801EC8BC,ground_bit_work,working memory of a bit of ground
+m_knights,D_801EC8C0,ground_bits_sum,"the sum of all bits of ground due so far, 256 for one; nothing reads it but its own sum"
+m_knights,D_801EC8C4,target_shadow_request,how a target's shadow is drawn
+m_knights,D_801EC8D4,target_work,working memory of a target that sinks and floats
+m_knights,D_801EC8D8,sparkle_line,the three points of a sparkle
+m_knights,D_801EC8F0,sparkle_work,working memory of a sparkle
+m_knights,D_801EC8F4,knights_camera_space,the matrix of what is measured from the camera
+m_knights,D_801EC914,trail_work,working memory of a weapon's trail
+m_knights,D_801EC918,knight_request,how a knight's bone is drawn
+m_knights,D_801EC928,knight_work,working memory of a knight
+m_knights,D_801EC92C,knight_count,how many knights have come so far
+m_knights,D_801EC930,blow_target_place,the place in the list of the blows' targets
+m_knights,D_801EC934,hit_spark_request,how a spark of a hit is drawn
+m_knights,D_801EC940,hit_model_request,how a model that swells up at a hit is drawn
+m_knights,D_801EC950,hit_model_work,working memory of a model that swells up at a hit
+m_knights,D_801EC954,knight1_hit_model,the model of the first knight's hit
+m_knights,D_801EC974,knight1_trail,the trail of the first knight's weapon
+m_knights,D_801EC988,knight1_work,working memory of the first knight's way
+m_knights,D_801EC98C,knight2_hit_model,the model of the second knight's hit
+m_knights,D_801EC9AC,knight2_trail_a,the first trail of the second knight
+m_knights,D_801EC9C0,knight2_trail_b,the second trail of the second knight
+m_knights,D_801EC9D4,knight2_work,working memory of the second knight's way
+m_knights,D_801EC9D8,staff_cloud_request,how a cloud of the third knight is drawn
+m_knights,D_801EC9E4,knight3_burst_request,how a burst of the third knight's magic is drawn
+m_knights,D_801EC9F4,burst_work,working memory of a burst
+m_knights,D_801EC9F8,cloud_ring_request,how a sprite of the ring is drawn
+m_knights,D_801ECA04,cloud_ring_work,working memory of the ring
+m_knights,D_801ECA08,burst_places,the four places of the bursts
+m_knights,D_801ECA28,staff_cloud_work,working memory for sending out the clouds
+m_knights,D_801ECA2C,knight3_trail_a,the first trail of the third knight
+m_knights,D_801ECA40,knight3_trail_b,the second trail of the third knight
+m_knights,D_801ECA54,knight3_work,working memory of the third knight's way
+m_knights,D_801ECA58,knight4_hit_model,the model of the fourth knight's hit
+m_knights,D_801ECA78,knight4_trail,the trail of the fourth knight's weapon
+m_knights,D_801ECA8C,knight4_work,working memory of the fourth knight's way
+m_knights,D_801ECA90,knight5_hit_model,the model of the fifth knight's hit
+m_knights,D_801ECAB0,knight5_trail,the trail of the fifth knight's weapon
+m_knights,D_801ECAC8,knight6_hit_model_a,the first model of the sixth knight's hit
+m_knights,D_801ECAE8,knight6_hit_model_b,the second model of the sixth knight's hit
+m_knights,D_801ECB08,knight6_trail,the trail of the sixth knight's weapon
+m_knights,D_801ECB1C,knight6_work,working memory of the sixth knight's way
+m_knights,D_801ECB20,knight7_flash_request,how the flash of the seventh knight's magic is drawn
+m_knights,D_801ECB30,knight7_flash_place,where that flash is
+m_knights,D_801ECB38,knight7_light_request,how the model that widens in that magic is drawn
+m_knights,D_801ECB48,knight7_light_work,working memory of that model
+m_knights,D_801ECB4C,knight7_circle_turn,how the seventh knight's circle lies
+m_knights,D_801ECB54,knight7_trail_a,the first trail of the seventh knight
+m_knights,D_801ECB68,knight7_trail_b,the second trail of the seventh knight
+m_knights,D_801ECB7C,knight7_work,working memory of the seventh knight's way
+m_knights,D_801ECB80,knight8_hit_model,the model of the eighth knight's hit
+m_knights,D_801ECBA0,knight8_trail_a,the first trail of the eighth knight
+m_knights,D_801ECBB4,knight8_trail_b,the second trail of the eighth knight
+m_knights,D_801ECBC8,knight8_line_turn,how the eighth knight's line lies
+m_knights,D_801ECBD0,knight8_work,working memory of the eighth knight's way
+m_knights,D_801ECBD4,meteor_request,how a meteor is drawn
+m_knights,D_801ECBE4,meteor_work,working memory of a meteor
+m_knights,D_801ECBE8,meteor_start,the middle of the places the meteors begin at
+m_knights,D_801ECBF0,meteor_aim,the point that gives the meteors their way from meteor_start
+m_knights,D_801ECBF8,meteor_way,working memory for a new meteor
+m_knights,D_801ECBFC,meteor_flash_request,how the flash where a meteor comes down is drawn
+m_knights,D_801ECC0C,knight9_circle_turn,how the ninth knight's circle lies
+m_knights,D_801ECC14,knight9_trail_a,the first trail of the ninth knight
+m_knights,D_801ECC28,knight9_trail_b,the second trail of the ninth knight
+m_knights,D_801ECC3C,knight9_work,working memory of the ninth knight's way
+m_knights,D_801ECC40,knight10_hit_model,the model of the tenth knight's hit
+m_knights,D_801ECC60,knight10_circle_turn,how the tenth knight's circle lies
+m_knights,D_801ECC68,knight10_trail_a,the first trail of the tenth knight
+m_knights,D_801ECC7C,knight10_trail_b,the second trail of the tenth knight
+m_knights,D_801ECC90,knight10_work,working memory of the tenth knight's way
+m_knights,D_801ECC94,knight11_hit_model_a,the first model of the eleventh knight's hit at a target
+m_knights,D_801ECCB4,knight11_hit_model_b,the second model of that hit at a target
+m_knights,D_801ECCD4,knight11_place_model,the model of that hit that has a place of its own
+m_knights,D_801ECCF4,knight11_model_place,that place
+m_knights,D_801ECCFC,knight11_trail,the trail of the eleventh knight's weapon
+m_knights,D_801ECD10,knight11_work,working memory of the eleventh knight's way
+m_knights,D_801ECD14,knight12_hit_model_a,the first model of the twelfth knight's hit
+m_knights,D_801ECD34,knight12_hit_model_b,the second model of the twelfth knight's hit
+m_knights,D_801ECD54,knight12_circle_turn,how the twelfth knight's circle lies
+m_knights,D_801ECD5C,knight12_trail,the trail of the twelfth knight's weapon
+m_knights,D_801ECD70,knight12_work,working memory of the twelfth knight's way
+m_knights,D_801ECD74,king_light_request,how the light at the king's blow is drawn
+m_knights,D_801ECD84,king_light_matrix,the matrix of that light
+m_knights,D_801ECDA4,king_hit_model,the model of the king's hit
+m_knights,D_801ECDC4,king_glint_request,how the two lights before the blow are drawn
+m_knights,D_801ECDD4,king_glint_place_a,where the first of them is
+m_knights,D_801ECDDC,king_glint_place_b,where the second of them is
+m_knights,D_801ECDE4,king_glint_size,the matrix that gives both their size
+m_knights,D_801ECE04,king_glint_work,working memory of the two lights
+m_knights,D_801ECE08,king_trail,the trail of the king's weapon
+m_knights,D_801ECE1C,tunnel_place,the matrix that moves the tunnel along itself
+m_knights,D_801ECE3C,tunnel_request_a,how the first kind of tunnel is drawn
+m_knights,D_801ECE50,tunnel_request_b,how the second kind of tunnel is drawn
+m_knights,D_801ECE64,tunnel_request_c,how the third kind of tunnel is drawn
+m_knights,D_801ECE78,tunnel_frame_work,working memory of a flight through the tunnel
+m_knights,D_801ECE7C,inward_ray_request,how a ray that flies inwards is drawn
+m_knights,D_801ECE8C,inward_ray_work,working memory of a ray that flies inwards
+m_knights,D_801ECE90,inward_rays_due,"the rays due to fly inwards, 256 for one"
+m_knights,D_801ECE94,outward_ray_request,how a ray that flies outwards is drawn
+m_knights,D_801ECEA4,outward_ray_work,working memory of a ray that flies outwards
+m_knights,D_801ECEA8,outward_rays_due,"the rays due to fly outwards, 256 for one"
+m_knights,D_801ECEAC,backdrop_picture,the picture behind the rays
+m_knights,D_801ECEC0,backdrop_scroll,how far that picture has moved
+m_knights,D_801ECEC4,still_model_request,how the model that nothing starts is drawn
+m_knights,D_801ECED4,still_model_work,working memory of that model
+m_knights,D_801ECED8,ball_request_a,how the first shining ball is drawn
+m_knights,D_801ECEE8,ball_request_b,how the second shining ball is drawn
+m_knights,D_801ECEF8,ball_work,working memory of a shining ball
+m_knights,D_801ECEFC,beating_light_request,how the light that beats is drawn
+m_knights,D_801ECF0C,beating_light_work,working memory of the light that beats
+m_knights,D_801ECF10,flight1_tunnels,the two tunnels of the first flight
+m_knights,D_801ECF78,flight2_tunnels,the two tunnels of the second flight
+m_knights,D_801ECFE0,flight3_tunnel,the tunnel of the third flight
+m_knights,D_801ED014,flight4_tunnel,the tunnel of the fourth flight
+m_knights,D_801ED07C,flight5_tunnel,the tunnel of the fifth flight
+m_knights,D_801ED0B0,flight5_ball,the shining ball of the fifth flight
+m_knights,D_801ED0C8,flight6_ball,the shining ball that comes before the tenth knight
+m_knights,D_801ED0E0,shell_wave_work,working memory of the wave over the shell
+m_knights,D_801ED0E4,shell_scatter_work,working memory of the pieces that fly off
+m_knights,D_801ED0E8,shell_request,how the shell's pieces are drawn
+m_knights,D_801ED0F8,shell_side,which of the two order lists and tiles is in use
+m_knights,D_801ED0FC,shell_tiles,"the tile over the whole picture, twice"
+m_knights,D_801ED11C,shell_work,working memory of the shell as a whole
+m_knights,D_801ED120,next_knight_slot,which of the two places the next knight gets
+m_knights,D_801ED124,tunnel_buffer_side,which of the two buffers the next frame's tunnel gets
+m_knights,D_801ED128,knights_ground_restore,the command that brings the normal drawing settings back
+m_knights,D_801ED168,knights_ground_clip,the command that sets the drawing area
+m_knights,D_801ED174,knights_ground_offset,the command that sets the drawing offset
+m_knights,D_801ED180,knights_ground_corner,"the area's corner, for that command"
+m_knights,D_801ED184,knights_eye,the camera's eye as the script moves it
+m_knights,D_801ED1B0,knights_aim,the point looked at as the script moves it
+m_knights,D_801ED1DC,knights_point,the one of the two that is being worked on
+m_knights,D_801ED1E0,knights_other_point,the other one
+m_knights,D_801ED1E4,knight1_distance,how far the first knight is from its circle's middle
+m_knights,D_801ED1E8,knight1_angle,where the first knight is on its circle
+m_knights,D_801ED1EC,knight3_distance,how far the third knight is from its circle's middle
+m_knights,D_801ED1F0,knight3_angle,where the third knight is on its circle
+m_knights,D_801ED1F4,knight4_distance,how far the fourth knight is from its circle's middle
+m_knights,D_801ED1F8,knight4_angle,where the fourth knight is on its circle
+m_knights,D_801ED200,ball_request,the one of the two ball requests that is in use
+m_knights,D_801ED204,knights,the two knights that can be there at one time
+m_knights,D_801EE9AC,knights_view,the summon's space as the camera sees it
+m_knights,D_801EE9CC,knights_targets,the targets as bits
+m_knights,D_801EE9D0,knights_moved_targets,"the targets and those that stand on the same spot, as bits"
+m_knights,D_801EE9D4,knights_sharing_targets,"those that share their spot with another one, as bits"
+m_knights,D_801EE9D8,knights_hit_places,the middle of each target when a hit begins
+m_knights,D_801EEA28,tunnel_buffers,the summon's own two buffers for the tunnel's drawing commands
+m_knights,D_801F9E28,tunnel_packet_pointer,where the next drawing command in that buffer goes
+m_knights,D_801F9E2C,tunnel_sections_drawn,how many sections of the tunnel this frame has
+m_knights,D_801F9E30,tunnel_section_places,the place that is added to each point of a section
+m_knights,D_801FA730,knights_actor_flags,the enemies' flags before the summon
+m_knights,D_801FA73C,knights_shared_with,"for one that shares its spot, the actor it shares it with"
+m_knights,D_801FA748,knights_target_tasks,the task that moves each target
+m_knights,D_801FA784,shell_pieces,the shell's pieces
+m_knights,D_801FA788,shell_matrices,their matrices
+m_knights,D_801FA78C,shell_colours,their colours
+m_knights,D_801FA790,shell_depths,the shell's own two order lists
+battle,func_800D85B0,MakeLookAtMatrix,makes the matrix of an eye that looks at a point

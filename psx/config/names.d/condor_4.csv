@@ -1,0 +1,39 @@
+segment,token,name,meaning
+condor,func_800B7630,DoNothingForFort,does nothing; only its address is taken
+condor,func_800B7638,BeginFortEnding,ends the sounds and lets the units wait before the message of the ending
+condor,func_800B779C,BeginFortDefeat,starts the ending of a battle that is lost
+condor,func_800B7874,BeginFortFrame,shows the frame that is drawn and starts the next one
+condor,func_800B7AEC,UpdateFortBattle,"runs one frame of the battle: enemies, units, the end and the panels"
+condor,func_800B7EC0,DrawFortUnitWindow,draws the window of the chosen unit
+condor,func_800B8954,DrawFortOrderMenu,draws the menu of orders beside the window of the chosen unit
+condor,func_800B9668,DrawFortPanels,"draws all of a frame: panels, map, units and explosions"
+condor,func_800BA804,DrawFortMessage,draws the window of a message with its text
+condor,func_800BAC4C,DrawFortPictureAtHeight,draws a picture at a height of the screen
+condor,func_800BADD8,DrawFortPictureAt,draws a picture at a place of the screen
+condor,func_800BAF80,DrawFortButtonPrompt,draws the two blinking button prompts
+condor,func_800BB4EC,DrawFortStatus,"draws the gauge of the enemy's way, the speed, notices and the windows of the hiring"
+condor,func_800BDA24,SetupFortPictures,sets up all pictures of the battle's panels
+condor,func_800BE77C,ChooseFortGround,chooses the piece of ground the chosen unit stands on
+condor,D_8011CB3C,fort_explosions,the eight places for explosions
+condor,D_8012C3AC,fort_target,the place of the target cursor on the map
+condor,D_8012C3BC,fort_window_place,the place on the map the windows beside the cursor are drawn at
+condor,D_8012C3CC,fort_shown_frames,the frames shown so far; the lowest bit says which draw buffer is shown
+condor,D_8012C3D0,fort_work_time,the time the last frame took before the wait for the screen
+condor,D_8012C3D4,fort_frame_time,the time the last frame took with the wait for the screen
+condor,D_8012C400,fort_ground_view,what is drawn of the map: 0 and 1 the map and 2 the outlines of the ground and 3 both
+condor,D_8012C414,fort_outcome,1 when the battle is won and 2 when it is lost
+condor,D_8012C464,fort_hire_request,set when the player has asked for the ring of units
+condor,D_8012C514,fort_warning_time,counts from 0 to 16 for the blinking warning
+condor,D_8012C51C,chosen_fort_side,0 when the chosen unit is an own one and 1 when it is an enemy
+condor,D_8012C52C,fort_enemy_advance,how far the enemy has come: 0 to 96 for the gauge at the side
+condor,D_8012C56C,fort_order_count,the number of lines in the menu of orders
+condor,D_8012C570,fort_order_first,the order in the first line of the menu
+condor,D_8012C574,fort_order_second,the order in the second line of the menu
+condor,D_8012C578,fort_order_third,the order in the third line of the menu
+condor,D_8012C5B4,fort_minutes,counted up every 3600 frames of the battle and never read
+condor,D_8012C5B8,fort_minute_frames,the frames of the present minute
+condor,D_8012C5BC,fort_blink_time,counts the frames for the pictures that blink
+condor,D_8012C5C0,fort_target_allowed,1 when the place or unit under the cursor can be chosen; else a mark is drawn on the cursor
+condor,D_8012C5C4,fort_target_mark_time,the frames the mark over the target is still drawn
+condor,D_8012C5C8,fort_buffer_origin_y,the height of the draw buffer that is filled in the video memory
+condor,D_8012C5D4,fort_speed,the speed of the battle from 1 to 4

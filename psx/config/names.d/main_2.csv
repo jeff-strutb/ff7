@@ -1,0 +1,191 @@
+segment,token,name,meaning
+main,func_800184C0,SupportAddReactions,lets the member act by himself with the partner's commands or spells
+main,func_800185A8,ReactionAdd,adds one reaction of the member
+main,func_80018630,ReactionAddCommands,adds reactions with the commands of a command materia
+main,func_80018834,ReactionAddBestSpell,adds a reaction with the best spell of a magic materia
+main,func_80018934,ReactionAddSummon,adds a reaction with the summon of a summon materia
+main,func_80018A04,SummonRaiseCost,raises the cost of the summon of a summon materia
+main,func_80018AB0,SummonRaiseAllCosts,raises the cost of all summons
+main,func_80018B14,SpellRaiseAllCosts,raises the cost of all magic the member has
+main,func_80018BB8,SpellRaiseCosts,raises the cost of the spells of a magic materia
+main,func_80018C94,SupportRaiseCosts,applies the support materia that makes spells dearer
+main,func_80018D4C,SupportMarkPartner,marks what the partner gives with the bit of a support materia
+main,func_80018E18,SummonMark,marks the summon of a summon materia
+main,func_80018E90,SummonMarkAll,marks all summons
+main,func_80018ECC,CommandMark,marks the commands of a command materia
+main,func_80018FC0,CommandMarkAll,marks all commands
+main,func_80019064,SpellMarkAll,marks all magic the member has
+main,func_800190E8,SpellMark,marks the spells of a magic materia
+main,func_800191A0,SupportAddQuadra,applies the support materia that lets a spell work four times
+main,func_80019254,SpellAddQuadra,lets the spells of a magic materia work four times
+main,func_80019338,SpellAddQuadraToAll,lets all magic work four times
+main,func_8001937C,SummonAddQuadra,lets the summon of a summon materia work four times
+main,func_800193F4,SummonAddQuadraToAll,lets all summons work four times
+main,func_80019440,SupportAddAllTargets,applies the support materia that lets magic reach all targets
+main,func_800194BC,SpellAddAllTargetsToAll,lets all magic reach all targets a few times more
+main,func_80019544,SpellAddAllTargets,lets the spells of a magic materia reach all targets a few times more
+main,func_80019608,CommandFind,finds a command among those the materia gave
+main,func_8001964C,SpellFind,finds a spell among those the materia gave
+main,func_80019690,MateriaApplyMegaAll,applies the materia that lets everything reach all targets
+main,func_800197B8,ApplyMateria,applies one materia to the values and commands of a member
+main,func_80019978,MateriaAddStatChanges,adds the changes a materia makes to the values
+main,func_80019D1C,MateriaApplyAttackCommand,applies a materia that puts another command in the attack's place
+main,func_80019D74,MateriaApplySpecial,applies the independent materia that is like no other
+main,func_80019DA0,MateriaApplyCounterAttack,adds the reaction that answers a blow with a blow
+main,func_80019E4C,MateriaApplyLongRange,sets the flag for blows from afar
+main,func_80019E84,CommandReplaceAttack,puts the best command of a materia in the attack's place
+main,func_80019F90,MateriaApplyDoubleCommand,"lets magic, summons or items be used twice in a turn"
+main,func_8001A174,MateriaDescribeSupport,tells the menus what a support materia does
+main,func_8001A1C8,MateriaDescribeSupportUses,tells the menus the effect and level of a support materia
+main,func_8001A280,MateriaDescribeSupportPercent,tells the menus the effect of a support materia that grows by tens
+main,func_8001A384,MateriaDescribeMegaAll,tells the menus what the materia for all targets does
+main,func_8001A3B8,MateriaApplyEnemySkills,gives the member the enemy skills that were learned
+main,func_8001A440,MateriaApplyAllCommands,gives the member all commands
+main,func_8001A4A8,MateriaApplyAllMagic,gives the member all magic
+main,func_8001A518,MateriaApplyAllSummons,gives the member all summons without end
+main,func_8001A5B4,MateriaApplyIndependent,applies an independent materia
+main,func_8001A684,MateriaApplyFlag,applies the independent materia that only set a flag
+main,func_8001A780,MateriaApplyPercent,applies the independent materia that raise a value
+main,func_8001A874,MateriaApplyBestPercent,applies the independent materia that raise a value at some levels
+main,func_8001A980,MateriaApplyPartyBonus,applies a materia that works for the party outside battles
+main,func_8001A9CC,MateriaAddPartyBonus,"adds the bonus for gil, battles, chocobos or first strikes"
+main,func_8001AB1C,MateriaAddEncounterChange,adds the bonus of the materia for more or fewer battles
+main,func_8001AC9C,MateriaGetLevel,tells the level a materia has with its AP
+main,func_8001AE08,MemberStorePartyBonuses,puts the bonuses that work outside battles into the member's values
+main,func_8001AEE4,MemberWorkOutStats,works out the member's values from the base and the materia
+main,func_8001B4A0,MateriaApplySummon,gives the member the summon of a summon materia
+main,func_8001B570,SummonStoreUses,puts the uses of the summons into the member's spell lines
+main,func_8001B5E4,MateriaApplyMagic,gives the member the spells of a magic materia
+main,func_8001B704,MateriaApplyCommand,gives the member the command of a command materia
+main,func_8001B834,CommandAdd,adds a command to those the materia give
+main,func_8001B8A8,CommandDropSteal,takes the lesser of two stealing commands away
+main,func_8001B944,CommandFillMenu,puts the new commands into the member's menu
+main,func_8001BA54,CommandFindSlot,finds the place of a command in the menu
+main,func_8001BB30,CommandWriteSlot,writes a command into a place of the menu
+main,func_8001BC18,SpellFillMenu,puts the new spells into the member's magic menu
+main,func_8001BCE8,SpellAdd,adds a spell to those the materia give
+main,func_8001BD50,SpellWriteSlot,writes a spell into a line of the member's list
+main,func_8001BDB0,MemberStartMateria,empties all lists and sums before the materia of a member are applied
+main,func_8001C0EC,ArrangeMagicMenu,puts a member's spells in the order chosen in the settings
+main,func_8001C3CC,MemoryCopyFast,"copies memory, sixteen bytes at a time"
+main,func_8001C434,PadStart,starts the reading of the pads
+main,func_8001C484,ButtonScriptSet,sets the script that presses the buttons
+main,func_8001C498,PadReadFirst,tells the buttons that are down on the first pad
+main,func_8001C4E8,ButtonScriptShowText,shows a text of the script as a short message
+main,func_8001C58C,ButtonScriptWaitText,lets the script go on when its message is gone
+main,func_8001C5BC,ButtonScriptStep,carries out one order of the script
+main,func_8001C788,ButtonScriptRead,tells the buttons that the script holds down
+main,func_8001C808,PadReadBoth,tells the buttons that are down on both pads
+main,func_8001C8D4,PadReadInOwnOrder,tells the buttons that are down in the order the player chose
+main,func_8001C980,PadUpdateBattle,tells the battle's menus which buttons went down or repeat
+main,func_8001CB48,PadUpdateMenus,reads the pads for the menus
+main,func_8001CF3C,DrawPartyPortraitLow,draws the portrait of a member of the party
+main,func_8001D180,DrawCharacterPortraitLow,draws the portrait of any character
+main,func_8001D3C0,DrawYellowDot,draws a yellow dot
+main,func_8001D47C,DrawLevelLine,draws a level line
+main,func_8001D56C,DrawLine,"draws a line, yellow or grey"
+main,func_8001D6A8,WindowDrawText,draws the text of a message window letter by letter
+main,func_8001DE0C,SetMenuRect,fills a rectangle
+main,func_8001DE24,MoveMenuRect,moves a rectangle
+main,func_8001DE40,CopyMenuRect,copies a rectangle
+main,func_8001DE70,SaveWindowColours,keeps the colours of the windows aside
+main,func_8001DEB0,RestoreWindowColours,gives the windows back the colours that were kept aside
+main,func_8001DEF0,UseWindowColours,gives the windows other colours
+main,func_8001DF24,DrawColourRect,draws a rectangle of one colour
+main,func_8001E040,DrawMenuWindowLow,draws a window with its frame and shaded ground
+main,func_8001EB2C,DrawWindowHand,draws the hand that points at a choice
+main,func_8001EC70,DrawWindowClock,draws a clock with minutes and seconds
+main,func_8001EF84,DrawWindowNumber,draws a number with the large digits
+main,func_8001F1BC,DrawFieldWindows,draws the message windows of the field and the world map
+main,func_8001F6B4,IsMenuMessageOpen,tells whether a short message is on the screen
+main,func_8001F6C0,OpenMenuMessage,opens a short message
+main,func_8001F6E4,MenuMessageSetPlace,gives the short messages a place of their own
+main,func_8001F710,DrawMenuMessageLow,"opens, shows and closes the short message"
+main,D_8001029C,spell_group_orders,"which group of spells comes first, for each setting"
+main,D_80049060,materia_stat_changes,"the changes a materia can make to the values, one row each"
+main,D_80049208,window_colours,the colours at the four corners of the windows
+main,D_80049214,clock_digits,the seconds that one step of each digit of the clock stands for
+main,D_80049224,powers_of_ten,the powers of ten from the eighth digit down
+main,D_80049384,menu_message_colours,the colours of the short message's window
+main,D_80062D60,menu_pad_repeating,set while the first pad repeats in the menus
+main,D_80062D62,menu_pad2_repeating,set while the second pad repeats in the menus
+main,D_80062D64,menu_pad_wait,calls the first pad has waited in the menus
+main,D_80062D66,menu_pad2_wait,calls the second pad has waited in the menus
+main,D_80062D68,battle_pad_repeating,set while the first pad repeats in the battle's menus
+main,D_80062D6A,battle_pad2_repeating,set while the second pad repeats in the battle's menus
+main,D_80062D6C,battle_pad_wait,calls the first pad has waited in the battle's menus
+main,D_80062D6E,battle_pad2_wait,calls the second pad has waited in the battle's menus
+main,D_80062D70,pads_started,set once Sony's library reads the pads
+main,D_80062D71,button_script_text_open,set while the script waits for its message
+main,D_80062D72,button_script_text_x,"where the script's messages stand, across"
+main,D_80062D74,button_script_text_y,"where the script's messages stand, down"
+main,D_80062D7A,menu_pad_before,first pad in the menus: buttons that were down before
+main,D_80062D7C,menu_pad_pressed,first pad in the menus: buttons that went down
+main,D_80062D7E,menu_pad_repeated,first pad in the menus: buttons that went down or repeat
+main,D_80062D80,menu_pad2_held,second pad in the menus: buttons that are down
+main,D_80062D82,menu_pad2_before,second pad in the menus: buttons that were down before
+main,D_80062D84,menu_pad2_pressed,second pad in the menus: buttons that went down
+main,D_80062D86,menu_pad2_repeated,second pad in the menus: buttons that went down or repeat
+main,D_80062D88,battle_pad_held,first pad in the battle's menus: buttons that are down
+main,D_80062D8A,battle_pad_before,first pad in the battle's menus: buttons that were down before
+main,D_80062D8C,battle_pad_pressed,first pad in the battle's menus: buttons that went down
+main,D_80062D8E,battle_pad_repeated,first pad in the battle's menus: buttons that went down or repeat
+main,D_80062D90,battle_pad2_held,second pad in the battle's menus: buttons that are down
+main,D_80062D92,battle_pad2_before,second pad in the battle's menus: buttons that were down before
+main,D_80062D94,battle_pad2_pressed,second pad in the battle's menus: buttons that went down
+main,D_80062D96,battle_pad2_repeated,second pad in the battle's menus: buttons that went down or repeat
+main,D_80062DB4,window_text_colour,colour of the letters that are drawn
+main,D_80062DB6,window_text_blinks,set while the letters blink
+main,D_80062DB8,window_text_rainbow,set while the colours run through the letters
+main,D_80062DBA,window_frame_count,counts the pictures with message windows; blinking and running colours go by it
+main,D_80062DBC,window_letters_left,letters of the text that may still be drawn
+main,D_80062DC0,window_text_see_through,set when the letters are see-through
+main,D_80062DC4,window_text_equal_width,set while all letters are equally wide
+main,D_80062DC8,window_ground_see_through,set when the ground of a window is see-through
+main,D_80062DDB,menu_message_state,"what the short message does: opens, is open, closes; 0 for none"
+main,D_80062DDC,menu_message_text_colour,colour of the short message's letters
+main,D_80062DE0,menu_message_time,frames the short message still stays
+main,D_80062DE4,menu_message_has_place,set when the short messages have a place of their own
+main,D_80062DE5,menu_message_step,"how far the short message's window is open, in thirds"
+main,D_80062DE6,menu_message_x,"the short messages' own place, across"
+main,D_80062DE8,menu_message_y,"the short messages' own place, down"
+main,D_80062E54,support_level_values,the chance a support materia gives at each of its levels
+main,D_80062E64,new_command_count,commands the materia gave so far
+main,D_80062E68,new_spell_count,spells the materia gave so far
+main,D_80062E6C,materia_party_bonuses,"sums of the materia for gil, more battles, chocobos and first strikes"
+main,D_80062E74,materia_encounter_less,sum of the materia for fewer battles
+main,D_80062E78,support_link_bit,the bit that marks what a support materia is joined with
+main,D_80062E7C,menu_command_count,commands in the member's menu
+main,D_80062E80,reaction_count,reactions the member has so far
+main,D_80062E84,reaction_event,the event that the support materia at work answers
+main,D_80062E88,reaction_event_step,"1 when the partner gives commands, which have the next event"
+main,D_80062E8C,magic_command_state,"0 without magic, 1 with it, 2 when it can be used twice in a turn"
+main,D_80062E90,summon_command_state,"0 without summons, 1 with them, 2 when they can be used twice in a turn"
+main,D_80062E94,button_script_wait,frames until the script's next order
+main,D_80062E9C,button_script,the place in the script that presses the buttons
+main,D_80062EB8,menu_message_text,the text of the short message
+main,D_80062F10,materia_ap_missing,AP a materia needs for its next level
+main,D_80062F24,next_packet,where the next drawing packet is made
+main,D_80062F7C,materia_info,where the facts about a materia are put for the menus
+main,D_80062F9C,window_text_lines,lines of the text drawn so far
+main,D_80062FA0,button_script_running,set while the script presses the buttons
+main,D_80062FBC,materia_level_count,how many levels the materia asked for last has
+main,D_80062FC4,menu_draw_list,the list the menus' packets are hung into
+main,D_80062FF0,window_letters_read,codes of the text read so far
+main,D_80062FFC,materia_effect_kind,what sort of effect the menus are told of
+main,D_80063020,materia_info_only,"when set, a materia is only described and not applied"
+main,D_800694B4,summon_uses,"uses of each summon, 255 for no end"
+main,D_800694C4,summon_quadra_times,"how often each summon can work four times, counted by support materia"
+main,D_800694D4,summon_quadra_uses,uses of each summon in which it works four times
+main,D_800694E4,stat_percents,the percentages the materia add to each value
+main,D_800694FC,stat_changes,the plain changes the materia add to the six values
+main,D_80069508,new_commands,the commands the materia gave
+main,D_8006953C,stats_before_materia,the member's values while his materia are worked out
+main,D_80069554,new_spells,the spells the materia gave
+main,D_800696AC,pad_buffers,what Sony's library writes for the two pads
+main,D_800696F0,kept_window_colours,the colours of the windows while others are in use
+main,D_800707C0,letter_widths,"width of every letter: the space before it in the upper three bits, the letter in the lower five"
+main,D_80077F64,window_packet_buffers,"the packets of the message windows, one buffer for each of the two pictures"
+main,D_800831C4,spell_places,the group and the place of each spell in the magic menu
+main,D_8009D7BE,menu_settings,"the settings: order of the buttons, order of the spells and others"
+main,D_8009D7C0,own_button_order,the button each button stands for in the player's own order

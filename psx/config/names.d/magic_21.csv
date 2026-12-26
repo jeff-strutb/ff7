@@ -1,0 +1,152 @@
+segment,token,name,meaning
+m_jibaku2,func_801B04C8,DarkenJibaku2Stage,darkens the stage while the blast lasts
+m_jibaku2,func_801B0560,DrawJibaku2Blast,draws one burst of fire
+m_jibaku2,func_801B06B0,DrawJibaku2Smoke,draws one cloud of smoke
+m_jibaku2,func_801B07C4,DrawJibaku2Debris,draws one piece that flies away and bounces
+m_jibaku2,func_801B09F4,DrawJibaku2Streak,draws one streak of light
+m_jibaku2,func_801B0BB4,DrawJibaku2Whirl,draws one whirl at the ground
+m_jibaku2,func_801B0D10,RunJibaku2,runs the blast
+m_jibaku2,func_801B15B8,StartJibaku2OnTarget,starts the blast for one target
+m_jibaku2,func_801B164C,StartJibaku2Targets,starts the self-destruction
+m_jibaku2,D_801B16D8,jibaku2_textures,the pictures for the texture memory
+m_jibaku2,D_801D24DC,jibaku2_blast_request,how a burst of fire is drawn
+m_jibaku2,D_801D24E8,jibaku2_blast_animations,the seven sprites of the bursts
+m_jibaku2,D_801D2504,jibaku2_smoke_request,how a cloud of smoke is drawn
+m_jibaku2,D_801D2510,jibaku2_debris_request,how a piece is drawn
+m_jibaku2,D_801D251C,jibaku2_streak_request,how a streak is drawn
+m_jibaku2,D_801D2528,jibaku2_whirl_request,how a whirl is drawn
+m_jibaku2,D_801D2538,jibaku2_whirl_scale,the size of the whirl
+m_jibaku2,D_801EA548,jibaku2_packet_pointer,where the effect's next drawing command goes
+m_jibasiri,func_801B09B0,RunJibasiri,runs the attack against one target
+m_jibasiri,D_801C18DC,jibasiri_red_light,how strong the red light over the picture is
+m_jibasiri,D_801D98F4,jibasiri_attacker_place,the middle of the attacker
+m_jinrai,func_801B00E0,RunGreasedLightning,runs the two flashes at one target
+m_jinrai,func_801B01E4,StartGreasedLightningOnTarget,starts the flashes at one target
+m_joker1,func_801B0FA4,RunJoker1Creature,runs the creature at the target
+m_joker1,func_801B10B4,PlaceJoker1Creature,puts the creature at the target and starts it
+m_joker1,D_801CF9A8,joker1_target,the target's number
+m_joker2,func_801B0F9C,DrawJoker2Core,draws the core
+m_joker2,func_801B11D4,DrawJoker2Rim,draws one rim
+m_joker2,func_801B1438,DrawJoker2Ring,draws one ring and its fainter copies
+m_joker2,func_801B17B8,PlaceJoker2Models,starts the five models at the target
+m_joker2,func_801B1CE0,StartJoker2Models,starts the models and their sound
+m_joker2,D_801BFE48,joker2_ring_model,the model of a ring
+m_joker2,D_801BFEA4,joker2_core_model,the model of the core
+m_joker2,D_801C0148,joker2_rim_model,the model of a rim
+m_joker2,D_801C0244,joker2_ring_copy_angles,the angles of the ring's four copies
+m_joker2,D_801C024C,joker2_ring_copy_fades,how faint each copy of the ring is
+m_joker2,D_801D8254,joker2_packet_pointer,where the effect's next drawing command goes
+m_joker2,D_801D825C,joker2_targets,the targets as bits
+m_kaen,func_801B0AEC,RunKaen,runs the attack against one target
+m_kaen,func_801B0F6C,StartKaenTargets,starts the attack
+m_kaen,D_801B0FE8,kaen_textures,the pictures for the texture memory
+m_kaen2,func_801B04C8,DrawKaen2Flame,draws one burst of fire
+m_kaen2,func_801B0888,DrawKaen2Ball,draws one ball of fire on its way
+m_kaen2,func_801B0B40,RunKaen2,runs the attack against one target
+m_kaen2,D_801D40C8,kaen2_flame_request,how a burst is drawn
+m_kaen2,D_801D40D4,kaen2_flame_animations,the three sprites of the bursts
+m_kaen2,D_801D40EC,kaen2_tail_turn,turns the tail's model along the way
+m_kaen2,D_801D40F4,kaen2_tail_scale,the size of the tail
+m_kaen2,D_801D4104,kaen2_tail_request,how the tail is drawn
+m_kaen2,D_801D4114,kaen2_ball_request,how the ball's sprite is drawn
+m_kaen2,D_801D4120,kaen2_tail_models,the eight models of the tail
+m_kaen2,D_801EC140,kaen2_packet_pointer,where the tail's next drawing command goes
+m_kaeru,func_801B048C,DrawFrogSongPictures,draws four of the small pictures
+m_kaeru,func_801B05A8,RunFrogSong,runs Frog Song at the target
+m_kaeru,func_801B0838,DrawFrogSongNote,draws one note
+m_kaeru,func_801B09E8,StartFrogSongNotes,turns the circle of notes to the camera and starts the notes
+m_kaeru,func_801B0B68,SetUpFrogSong,sets Frog Song up for the target and starts its two parts
+m_kaeru,func_801B0D08,BeginFrogSong,starts Frog Song
+m_kaeru,D_801B0DDC,frog_song_textures,the pictures for the texture memory
+m_kaeru,D_801BD268,frog_song_picture_request,how a small picture is drawn
+m_kaeru,D_801BD274,frog_song_note_request,how a note is drawn
+m_kaeru,D_801BD280,frog_song_facing,the direction the circle of notes looks before it is turned
+m_kaeru,D_801D5290,frog_song_packet_pointer,where the effect's next drawing command goes
+m_kaeru,D_801D5294,frog_song_buffer_task,the task for the drawing memory
+m_kaeru,D_801D5298,frog_song_target,the target's number
+m_kaeru,D_801D529C,frog_song_next_picture,which entry of the table is filled next
+m_kaeru,D_801D52A0,frog_song_pictures,place and size of the 222 small pictures
+m_kaeru,D_801D5990,frog_song_circle_matrix,turns the circle of notes to the camera
+m_kafun,D_801B0020,KahunPacketBufferTask,gives the effect its buffer for drawing commands
+m_kafun,func_801B0148,DrawKahunHaze,draws the haze in front of the camera
+m_kafun,func_801B0388,DrawKahunGrains,draws all grains of the stream
+m_kafun,func_801B06E4,RunKahunGrains,"draws the grains, starts new ones and ends old ones"
+m_kafun,func_801B0A64,RunKahun,runs the pollen against one target
+m_kafun,func_801B0E14,StartKahunOnTarget,starts the pollen against one target
+m_kafun,func_801B0F18,StartKahunTargets,starts the attack from the part set at first
+m_kafun,func_801B0F94,StartKahunTargetsPart9,starts the attack and sets the part to 9
+m_kafun,D_801B1460,kahun_textures,the pictures for the texture memory
+m_kafun,D_801D16A8,kahun_attacker_part,which of the attacker's parts the pollen comes from
+m_kafun,D_801D16B8,kahun_haze_request,how the haze is drawn
+m_kafun,D_801D16E8,kahun_grains,the 200 grains
+m_kafun,D_801E9D28,kahun_packet_pointer,where the effect's next drawing command goes
+m_kakusan,func_801B0580,DrawKakusanDisc,draws the disc of light on the ground
+m_kakusan,func_801B075C,DrawKakusanRay,draws one ray
+m_kakusan,func_801B0958,DrawKakusanBall,draws the ball of light
+m_kakusan,func_801B0B5C,DrawKakusanFlash,draws the flash that opens the attack
+m_kakusan,func_801B0CB4,RunKakusan,runs the attack against all targets
+m_kakusan,func_801B1190,StartKakusanTask,starts the attack
+m_kakusan,D_801B1324,kakusan_textures,the pictures for the texture memory
+m_kakusan,D_801D1340,kakusan_flash_animation,the sprite of the flash; its first word is the number of its pictures
+m_kakusan,D_801D14EC,kakusan_ray_animation_a,the sprite of every other ray
+m_kakusan,D_801D1674,kakusan_ray_animation_b,the sprite of the other rays
+m_kakusan,D_801D1810,kakusan_disc_request,how the disc is drawn
+m_kakusan,D_801D181C,kakusan_disc_light,how light the disc is
+m_kakusan,D_801D1820,kakusan_ray_request,how a ray is drawn
+m_kakusan,D_801D182C,kakusan_ray_scale,the size of a ray
+m_kakusan,D_801D187C,kakusan_ray_picture_lists,the order of the pictures of the two sprites for rays
+m_kakusan,D_801D1884,kakusan_ball_sprite_request,how the sprite over the ball is drawn
+m_kakusan,D_801D1890,kakusan_ball_model_request,how the ball's model is drawn
+m_kakusan,D_801D18A0,kakusan_ball_models,the four models of the ball
+m_kakusan,D_801D18B0,kakusan_ball_light,how light the ball is
+m_kakusan,D_801D18B4,kakusan_ball_turn,the turn of the ball's model
+m_kakusan,D_801D18BC,kakusan_ball_scale,the size of the ball's model
+m_kakusan,D_801D18CC,kakusan_flash_request,how the flash is drawn
+m_kakusan,D_801D18D8,kakusan_flash_turn,turns the flash along the way
+m_kakusan,D_801E98E4,kakusan_packet_pointer,where the effect's next drawing command goes
+m_kakusan,D_801E98E8,kakusan_targets,the targets as bits
+m_kakusan,D_801E98EC,kakusan_targets_center,the middle of the targets
+m_kakusan,D_801E98F4,kakusan_way_matrix,turns things from the ball to the targets
+m_kakusan,D_801E9914,kakusan_distance,how far the targets' middle is from the ball
+m_kama,func_801B009C,DrawKamaSpark,draws one spark at the target
+m_kama,func_801B0190,DrawKamaPuff,draws one puff at the attacker
+m_kama,func_801B0258,DrawKamaSickle,draws the sickle on its way
+m_kama,func_801B049C,RunKama,runs the attack against one target
+m_kama,func_801B09C4,StartKamaTargets,starts the attack
+m_kama,D_801B0000,kama_sickle_request,how the sickle is drawn
+m_kama,D_801B0A40,kama_textures,the pictures for the texture memory
+m_kama,D_801C8EC8,kama_puff_animation,the sprite of the puff; its first word is the number of its pictures
+m_kama,D_801C9284,kama_spark_request,how a spark is drawn
+m_kama,D_801C9290,kama_spark_animations,the five sprites of the sparks
+m_kama,D_801C92A4,kama_puff_request,how the puff is drawn
+m_kama,D_801C92B0,kama_sickle_scale,the size of the sickle
+m_kama,D_801E12C0,kama_packet_pointer,where the effect's next drawing command goes
+m_kama2,func_801B0010,Kama2PacketBufferTask,gives the effect its buffer for drawing commands
+m_kama2,func_801B0238,DrawKama2Sickle,draws one sickle on its way
+m_kama2,func_801B046C,RunKama2,runs the attack against one target
+m_kama2,D_801B0000,kama2_sickle_request,how a sickle is drawn
+m_kama2,D_801D1320,kama2_sickle_scale,the size of a sickle
+m_kama2,D_801D1330,kama2_packet_buffers,the effect's two buffers for drawing commands
+m_kama2,D_801E9330,kama2_packet_pointer,where the effect's next drawing command goes
+m_kien,func_801B006C,PlaceKiengiriPicture,"sets the matrix for a picture with a place, a turn and a size of its own"
+m_kien,func_801B013C,DrawKiengiriFlash,draws the flash at the attacker
+m_kien,func_801B0308,DrawKiengiriBlade,draws the blade on its way
+m_kien,func_801B055C,RunKiengiri,runs the attack against one target
+m_kien,func_801B087C,StartKiengiriOnTarget,starts the attack on one target
+m_kien,func_801B0948,StartKiengiriEffect,starts the attack
+m_kien,D_801B09C4,kiengiri_textures,the pictures for the texture memory
+m_kien,D_801C1FCC,kiengiri_flash_animation,the sprite of the flash; its first word is the number of its pictures
+m_kien,D_801C2090,kiengiri_picture_screen_matrix,the matrix of a placed picture on the screen
+m_kien,D_801C20B0,kiengiri_flash_request,how the flash is drawn
+m_kien,D_801C20E0,kiengiri_blade_fade,how far the blade has faded
+m_kien,D_801C20E4,kiengiri_blade_request,how the blade is drawn
+m_kien,D_801C20F4,kiengiri_picture_own_matrix,the turn of a placed picture
+m_kien,D_801DA114,kiengiri_packet_pointer,where the effect's next drawing command goes
+m_kinzan,func_801B008C,DrawKinzanPiece,draws one piece
+m_kinzan,func_801B02B0,RunKinzan,runs the attack against one target
+m_kinzan,func_801B0678,StartKinzanTargets,starts the attack
+m_kinzan,D_801B06F4,kinzan_textures,the pictures for the texture memory
+m_kinzan,D_801B109C,kinzan_piece_request,how a piece is drawn
+m_kinzan,D_801B10A8,kinzan_light,how strong the light over the picture is
+m_kinzan,D_801B10AC,kinzan_attacker_place,the part of the attacker the pieces come from
+m_kinzan,D_801C90B4,kinzan_packet_pointer,where the effect's next drawing command goes

@@ -1,0 +1,616 @@
+segment,token,name,meaning
+snobo2,func_800A24F8,RestoreSaucerRiderPlace,"puts the rider back to the place he was kept at, when he has run into something"
+snobo2,func_800A8E7C,TurnSaucerRiderMovement,turns the rider's movement by his lean and slows him down for it
+snobo2,func_800A95D0,SaucerRiderSpinLeft,"the step of spinning to the left, after too sharp a turn"
+snobo2,func_800A9768,SaucerRiderSpinRight,"the step of spinning to the right, after too sharp a turn"
+snobo2,func_800AB868,WriteTimeDigits,"writes a time into a text as digits: minutes, seconds and thousandths, with a sign after every group"
+snobo2,func_800AB8D8,DrawRiderSpeed,draws the rider's speed
+snobo2,func_800AB9AC,DrawPanelMenu,draws a menu in a panel
+snobo2,func_800ABB50,DrawTimeAttackTitle,draws the flashing title of the ride against the clock
+snobo2,func_800ABC54,DrawNewRecordTitle,draws the flashing title for a new record
+snobo2,func_800ABD5C,DrawBoostTitle,draws the flashing title of the balloon that lets the rider gain speed faster
+snobo2,func_800ABE64,DrawResultPicture,"draws the picture that tells how good the ride was, or a word at the end of the race"
+snobo2,func_800ABF3C,DrawScorePanel,"draws the panel with the points for technique, time and balloons, their sum and the course's best sum"
+snobo2,func_800AC1C8,DrawRecordPanel,draws the panel with the five best times of a course
+snobo2,func_800AC42C,DrawPanelText,draws a line of text
+snobo2,func_800AC580,DrawPanelFrame,"draws the frame of a panel, which darkens what lies under it"
+snobo2,func_800AC914,DrawPanelLine,draws a line through the four corners in the fast RAM
+snobo2,func_800AC9C8,DrawPanelDot,draws a dot at the first corner in the fast RAM
+snobo2,func_800ACCBC,DrawSaucerSnowSpray,draws the snow that flies up at the rider's feet while he is on the ground
+snobo2,func_800ADBD8,PlaceSlopeSnowman,puts a snowman on a piece of the course
+snobo2,func_800ADE94,PlaceSlopeBigSnowman,puts a big snowman on a piece of the course
+snobo2,func_800AE024,UpdateSlopeBigSnowman,waits until the rider hits the big snowman
+snobo2,func_800AE18C,PlaceCrossingMoogle,"puts a moogle on a snowboard at the side of the course, ready to cross it"
+snobo2,func_800AE324,StartSlopeCrosser,"waits until the rider comes near, and sends the moogle across the course"
+snobo2,func_800AE3A4,MoveSlopeCrosser,lets a moogle on a snowboard cross the course
+snobo2,func_800AE534,KnockOffSlopeBoarder,knocks a moogle off its snowboard: it is thrown up with three quarters of the rider's movement
+snobo2,func_800AE5B0,ThrowSlopeBoarder,lets a moogle and its snowboard fly until they are on the ground
+snobo2,func_800AE8A8,ThrowSlopeSnowboard,"lets the snowboard a moogle has lost fly on, turning over"
+snobo2,func_800AE944,KickStuckSlopeMoogle,"lets a moogle that sticks in the snow kick with its legs, until the rider hits it"
+snobo2,func_800AE9D8,DropSlopeMoogle,"lets a moogle fall over the edge of the course, turning over"
+snobo2,func_800AEAD0,PlaceRacingMoogle,"puts a moogle on a snowboard on the course, ready to race the rider"
+snobo2,func_800AEC70,StartSlopeRacer,"waits until the rider is 512 pixels away, then lets the moogle race with his speed"
+snobo2,func_800AECBC,MoveSlopeRacer,lets a moogle on a snowboard race the rider
+snobo2,func_800AEEAC,LeaveSlopeRace,"lets the moogle on its snowboard spin faster and faster at the end of the race, and throws it up"
+snobo2,func_800AF040,PlaceCrossingSled,"puts a moogle on a sled at the side of the course, ready to cross it"
+snobo2,func_800AF1D8,StartSledCrosser,"waits until the rider comes near, and sends the moogle on its sled across the course"
+snobo2,func_800AF258,MoveSledCrosser,lets a moogle on a sled cross the course
+snobo2,func_800AF3D8,KnockOffSledMoogle,knocks a moogle off its sled
+snobo2,func_800AF5EC,ThrowSlopeMoogle,"lets a moogle fly, turning over, until it sticks in the snow"
+snobo2,func_800AF7D4,ThrowSlopeSled,"lets the sled a moogle has lost fly on, turning over"
+snobo2,func_800AF868,PlaceRacingSled,"puts a moogle on a sled on the course, ready to race the rider"
+snobo2,func_800AFA08,StartSledRacer,"waits until the rider is 512 pixels away, then lets the moogle on its sled race with his speed"
+snobo2,func_800AFA54,MoveSledRacer,lets a moogle on a sled race the rider
+snobo2,func_800AFBE8,LeaveSledRace,"lets the moogle on its sled spin faster and faster at the end of the race, and throws it into the snow"
+snobo2,func_800AFD7C,PlaceSlopeDome,puts a dome of snow on a piece of the course
+snobo2,func_800AFEFC,BreakSlopeDome,waits until the rider hits the dome
+snobo2,func_800B027C,AddTableMoogle,puts a moogle that sits at a table where a dome has broken
+snobo2,func_800B0748,BlinkAngerBubble,lets the bubble above the angry moogle blink
+snobo2,func_800B0788,SeatTableMoogle,lets the moogle sit at its table for 121 frames
+snobo2,func_800B0888,AngerTableMoogle,"lets the angry moogle stand, and sit down again after 61 frames"
+snobo2,func_800B0960,FadeTableMoogle,"lets the angry moogle and its bubble stand for 61 frames, flicker for 31 and go"
+snobo2,func_800B09B8,ThrowMoogleTable,"lets the table fly at the rider, turning over for 21 frames, until it is on the ground"
+snobo2,func_800B0AE4,ThrowMoogleCup,"lets the cup fly backwards, 4 pixels a frame, until it is on the ground"
+snobo2,func_800B0BA8,AddThrownDomeMoogle,"lets a moogle fly out of a dome that has broken, with the place and movement of the dome's first piece"
+snobo2,func_800B0CF0,AddRunningDomeMoogle,"lets a moogle fly out of a dome that has broken, which will run away in a curve"
+snobo2,func_800B0E54,LandDomeMoogle,"lets a moogle from a dome fly, turning over, until it stands on the ground"
+snobo2,func_800B0FE4,RunSlopeMoogle,"lets a moogle run away in a curve, 12 pixels a frame, after it has stood for 15 frames"
+snobo2,func_800B1248,PlaceRollingSnowball,puts a snowball with a moogle on it on a piece of the course
+snobo2,func_800B1588,GetRunningMoogleModel,"gives the model of a moogle's body while it runs, one of six"
+snobo2,func_800B15C8,RollSlopeSnowball,"lets a snowball roll to and fro, with a moogle running on it"
+snobo2,func_800B192C,ThrowSlopeSnowball,"lets the snowball or its moogle fly off, turning over"
+snobo2,func_800B19D4,PlaceSignMoogle,puts a moogle with an arrow on a piece of the course
+snobo2,func_800B1B60,UpdateSignMoogle,"lets the moogle with the arrow stand for 17 frames, and then hop"
+snobo2,func_800B1BEC,HopSignMoogle,"moves the moogle with the arrow through its hop, until it is on the ground again"
+snobo2,func_800B1C7C,KnockSignMoogle,throws the moogle with the arrow up with the rider's movement
+snobo2,func_800B1CD8,ThrowSignMoogle,"lets the moogle with the arrow fly off, turning over"
+snobo2,func_800B1D74,PlaceSlopeBalloon,"puts a balloon on a piece of the course, 192 pixels above its place"
+snobo2,func_800B1F34,UpdateSlopeBalloon,"lets a balloon float, and gives the rider what it is worth when he takes it"
+snobo2,func_800B2084,ReleaseSlopeBalloon,"lets a balloon fly away, faster and faster"
+snobo2,func_800B2110,ShowTimeAttackTitle,"brings up the title of the race against the clock, as an actor that has no model"
+snobo2,func_800B220C,UpdateTimeAttackTitle,draws the title of the race against the clock for 62 frames
+snobo2,func_800B2260,ShowBoostTitle,"brings up the title of the balloon that lets the rider gain speed faster, as an actor without a model"
+snobo2,func_800B235C,UpdateBoostTitle,draws the title of the balloon that lets the rider gain speed faster for 62 frames
+snobo2,func_800B23B0,PlaceCourse1Tree,puts a tree on a piece of the first course
+snobo2,func_800B25A0,FellCourse1Tree,"lets a tree of the first course fall, faster and faster, and then go"
+snobo2,func_800B2610,PlaceCourse2Tree,puts a tree on a piece of the second course
+snobo2,func_800B2800,FellCourse2Tree,"lets a tree of the second course fall, faster and faster, and then go"
+snobo2,func_800B2870,PlaceSlopeBanner,puts a banner across a piece of the course
+snobo2,func_800B29EC,PlaceRockSpire,puts a pointed rock on a piece of the course
+snobo2,func_800B2B60,PlaceIceRock,"puts a rock of ice on a piece of the course, a small one or a big one"
+snobo2,func_800B2D70,PlaceSlopeCactus,puts a cactus on a piece of the course
+snobo2,func_800B2EE4,UpdateSlopeCactus,waits until the rider hits the cactus
+snobo2,func_800B2F74,FellCactusBack,"lets a cactus fall to the one side, faster and faster, and then go"
+snobo2,func_800B2FB4,FellCactusOn,"lets a cactus fall to the other side, faster and faster, and then go"
+snobo2,func_800B2FF4,PlaceHangingIce,"hangs ice over a piece of the course, an icicle or a boulder"
+snobo2,func_800B31D8,WaitHangingIce,"lets the ice hang until the rider is near, and then fall"
+snobo2,func_800B32B0,DropHangingIce,lets the ice fall to the ground
+snobo2,func_800B33F8,PlaceCirclingCube,puts a cube that flies in a circle on a piece of the course
+snobo2,func_800B3598,MoveCirclingCube,lets a cube fly in a circle of 448 pixels
+snobo2,func_800B3664,CheckSlopeCubeHit,looks whether the rider has hit a cube
+snobo2,func_800B3738,RaiseSlopeCube,"lets a cube that was hit fly up, with the rider's movement and turning faster and faster, and go"
+snobo2,func_800B37E8,PlaceFloatingCube,puts a cube that floats up and down on a piece of the course
+snobo2,func_800B398C,MoveFloatingCube,"lets a cube float up and down by 32 pixels, turning"
+snobo2,func_800B3B14,ClearSlopePieces,"forgets which pieces of the course were drawn, for a new race"
+snobo2,func_800B3BB4,ClearSlopeActors,"takes all actors off the slope, for a new race"
+snobo2,func_800B3BEC,MoveSlopeActors,"moves the actors on the slope, lists them to be drawn, and finds out whether the rider hits one"
+snobo2,func_800B4414,PlaceSlopeTimeAttackBalloon,"puts the balloon that starts the race against the clock on piece 3, before the courses part, once 70 points were won on the third course"
+snobo2,func_800B4458,PlaceCourse1Start,"puts the banner at the start of the first course on piece 12, and starts the race when the rider is there"
+snobo2,func_800B4524,PlaceCourse1Piece18Balloon,puts a balloon worth three points on piece 18 of the course
+snobo2,func_800B4554,PlaceCourse1Piece22Balloon,puts a balloon worth one point on piece 22 of the course
+snobo2,func_800B4584,PlaceCourse1Piece29Balloon,puts a balloon worth one point on piece 29 of the course
+snobo2,func_800B45B4,PlaceCourse1Piece35Balloon,puts a balloon worth one point on piece 35 of the course
+snobo2,func_800B45E4,PlaceCourse1Piece40Balloon,puts a balloon worth one point on piece 40 of the course
+snobo2,func_800B4614,PlaceCourse1Piece48Balloon,puts a balloon worth one point on piece 48 of the course
+snobo2,func_800B4644,PlaceCourse1Piece53Balloon,puts a balloon worth one point on piece 53 of the course
+snobo2,func_800B4674,PlaceCourse1Piece56Balloon,puts a balloon worth one point on piece 56 of the course
+snobo2,func_800B46A4,PlaceCourse1Piece59Balloon,puts a balloon worth one point on piece 59 of the course
+snobo2,func_800B46D4,PlaceCourse1Piece66Balloon,puts a balloon worth one point on piece 66 of the course
+snobo2,func_800B4704,PlaceCourse1Piece70Balloon,puts a balloon worth one point on piece 70 of the course
+snobo2,func_800B4734,PlaceCourse1Piece76Balloon,puts a balloon worth one point on piece 76 of the course
+snobo2,func_800B4764,PlaceCourse1Piece82Balloon,puts a balloon worth one point on piece 82 of the course
+snobo2,func_800B4794,PlaceCourse1Piece90Balloon,puts a balloon worth one point on piece 90 of the course
+snobo2,func_800B47C4,PlaceCourse1Piece99Balloon,puts a balloon worth one point on piece 99 of the course
+snobo2,func_800B47F4,PlaceCourse1Piece106Balloon,puts a balloon worth one point on piece 106 of the course
+snobo2,func_800B4824,PlaceCourse1Piece108SignMoogle,puts a hopping moogle with an arrow to the left on piece 108 of the course
+snobo2,func_800B4854,PlaceCourse1Piece112Snowman,puts a moogle of snow on piece 112 of the course
+snobo2,func_800B4884,PlaceCourse1Piece113Snowmen,puts a balloon worth three points and two moogles of snow on piece 113 of the course
+snobo2,func_800B48E8,PlaceCourse1Piece119Balloon,puts a balloon worth one point on piece 119 of the course
+snobo2,func_800B4918,PlaceCourse1Piece125Balloon,puts a balloon worth one point on piece 125 of the course
+snobo2,func_800B4948,PlaceCourse1Piece137Balloon,puts a balloon worth one point on piece 137 of the course
+snobo2,func_800B4978,PlaceCourse1Piece140Balloon,puts a balloon worth three points on piece 140 of the course
+snobo2,func_800B4A54,PlaceCourse1Piece142CrossingMoogle,"puts a moogle that crosses on a snowboard and a tree on pieces 142, 144, 146, 155 and 161 of the course"
+snobo2,func_800B4AA0,PlaceCourse1Piece143CrossingMoogle,"puts a moogle that crosses on a snowboard and a tree on pieces 143, 145, 147, 158 and 163 of the course"
+snobo2,func_800B4AEC,PlaceCourse1Piece148Balloon,puts a balloon worth one point on piece 148 of the course
+snobo2,func_800B4B1C,PlaceCourse1Piece149SnowDome,puts an empty snow dome and a moogle that races on a snowboard on piece 149 of the course
+snobo2,func_800B4B68,PlaceCourse1Piece150SnowDome,puts an empty snow dome and a moogle that races on a snowboard on piece 150 of the course
+snobo2,func_800B4BB4,PlaceCourse1Piece154Balloon,puts a balloon worth one point on piece 154 of the course
+snobo2,func_800B4BE4,PlaceCourse1Piece159Balloon,puts a balloon worth one point on piece 159 of the course
+snobo2,func_800B4C14,PlaceCourse1Piece167Balloon,puts a balloon worth one point on piece 167 of the course
+snobo2,func_800B4C44,PlaceCourse1Piece168Trees,puts five trees on piece 168 of the course
+snobo2,func_800B4CA4,PlaceCourse1Piece169Trees,puts six trees on piece 169 of the course
+snobo2,func_800B4D04,PlaceCourse1Piece172CrossingSled,puts a moogle that crosses on a sled and a tree on pieces 172 and 175 of the course
+snobo2,func_800B4D50,PlaceCourse1Piece173CrossingSled,puts a moogle that crosses on a sled and a tree on pieces 173 and 176 of the course
+snobo2,func_800B4D9C,PlaceCourse1Piece174Balloon,puts a balloon worth one point on piece 174 of the course
+snobo2,func_800B4DCC,PlaceCourse1Piece178Balloon,puts a balloon worth one point on piece 178 of the course
+snobo2,func_800B4DFC,PlaceCourse1Piece179SnowDome,puts an empty snow dome and a moogle that races on a sled on piece 179 of the course
+snobo2,func_800B4E48,PlaceCourse1Piece180SnowDome,puts an empty snow dome and a moogle that races on a sled on piece 180 of the course
+snobo2,func_800B4E94,PlaceCourse1Piece181SnowDome,puts an empty snow dome and a moogle that races on a sled on piece 181 of the course
+snobo2,func_800B4EE0,PlaceCourse1Piece184Balloon,puts a balloon worth one point on piece 184 of the course
+snobo2,func_800B4F10,PlaceCourse1Piece194SnowDome,puts a snow dome with a moogle that runs away to the other side on piece 194 of the course
+snobo2,func_800B4F40,PlaceCourse1Piece195SnowDomes,puts a snow dome out of which a moogle is thrown and a snow dome with a moogle that runs away to one side on piece 195 of the course
+snobo2,func_800B4F94,PlaceCourse1Piece196SnowDomes,puts a snow dome with a moogle that runs away to the other side and a snow dome out of which a moogle is thrown on piece 196 of the course
+snobo2,func_800B4FE8,PlaceCourse1Piece197SnowDomes,puts a snow dome with a moogle at a table and a snow dome with a moogle that runs away to one side on piece 197 of the course
+snobo2,func_800B503C,PlaceCourse1Piece200Balloon,puts a balloon worth five points on piece 200 of the course
+snobo2,func_800B5118,PlaceCourse1Piece204Balloon,puts a balloon worth one point on piece 204 of the course
+snobo2,func_800B5148,PlaceCourse1Goal,"puts the banner of the goal on piece 205, the end of the first course"
+snobo2,func_800B5178,PlaceCourse2ClosedSign,"puts the sign that keeps out on piece 206, where the second course begins, while that course is closed"
+snobo2,func_800B51B8,PlaceCourse2Start,"puts the banner at the start of the second course, a balloon and a pointed rock on piece 219, and starts the race when the rider is there"
+snobo2,func_800B52A4,PlaceCourse2Piece221RockSpire,puts a pointed rock and a balloon worth one point on piece 221 of the course
+snobo2,func_800B52F0,PlaceCourse2Piece222RockSpire,puts a pointed rock on piece 222 of the course
+snobo2,func_800B5320,PlaceCourse2Piece224RockSpire,puts a pointed rock on piece 224 of the course
+snobo2,func_800B5350,PlaceCourse2Piece225RockSpire,puts a pointed rock on piece 225 of the course
+snobo2,func_800B5380,PlaceCourse2Piece226RockSpire,puts a pointed rock and a balloon worth one point on piece 226 of the course
+snobo2,func_800B53CC,PlaceCourse2Piece227RockSpire,puts a pointed rock on piece 227 of the course
+snobo2,func_800B53FC,PlaceCourse2Piece228RockSpire,puts a pointed rock on piece 228 of the course
+snobo2,func_800B542C,PlaceCourse2Piece229RockSpires,puts two pointed rocks on piece 229 of the course
+snobo2,func_800B5480,PlaceCourse2Piece233Balloon,puts a balloon worth one point on piece 233 of the course
+snobo2,func_800B54B0,PlaceCourse2Piece237Cactus,puts a cactus on piece 237 of the course
+snobo2,func_800B5544,PlaceCourse2Piece238Cactus,puts a cactus on piece 238 of the course
+snobo2,func_800B55D8,PlaceCourse2Piece239Cactus,puts a cactus on piece 239 of the course
+snobo2,func_800B566C,PlaceCourse2Piece240Cactus,puts a cactus on piece 240 of the course
+snobo2,func_800B5700,PlaceCourse2Piece241Cactus,puts a cactus on piece 241 of the course
+snobo2,func_800B5794,PlaceCourse2Piece242Cactus,puts a cactus and a balloon worth one point on piece 242 of the course
+snobo2,func_800B5844,PlaceCourse2Piece243Cactus,puts a cactus on piece 243 of the course
+snobo2,func_800B58D8,PlaceCourse2Piece244Cactus,puts a cactus on piece 244 of the course
+snobo2,func_800B596C,PlaceCourse2Piece245Cactus,puts a cactus on piece 245 of the course
+snobo2,func_800B5A00,PlaceCourse2Piece248Balloon,puts a balloon worth one point on piece 248 of the course
+snobo2,func_800B5A30,PlaceCourse2Piece252Cactus,puts a cactus on piece 252 of the course
+snobo2,func_800B5AC4,PlaceCourse2Piece253Cacti,puts two cacti on piece 253 of the course
+snobo2,func_800B5B7C,PlaceCourse2Piece254Balloon,puts a balloon worth one point on piece 254 of the course
+snobo2,func_800B5C10,PlaceCourse2Piece255Cacti,puts two cacti on piece 255 of the course
+snobo2,func_800B5CC8,PlaceCourse2Piece256Cactus,puts a cactus on piece 256 of the course
+snobo2,func_800B5D5C,PlaceCourse2Piece257Cacti,puts two cacti on piece 257 of the course
+snobo2,func_800B5E14,PlaceCourse2Piece258Cacti,puts two cacti on piece 258 of the course
+snobo2,func_800B5ECC,PlaceCourse2Piece259Cactus,puts a cactus on piece 259 of the course
+snobo2,func_800B5F60,PlaceCourse2Piece260Cacti,puts two cacti and a balloon worth one point on piece 260 of the course
+snobo2,func_800B6028,PlaceCourse2Piece261Cactus,puts a cactus on piece 261 of the course
+snobo2,func_800B60BC,PlaceCourse2Piece262Cactus,puts a cactus on piece 262 of the course
+snobo2,func_800B6150,PlaceCourse2Piece265Balloon,puts a balloon worth one point on piece 265 of the course
+snobo2,func_800B6180,PlaceCourse2Piece269Cacti,puts three cacti on piece 269 of the course
+snobo2,func_800B6244,CheckCourse2Piece270Ceiling,lets the rider hit the ceiling on piece 270 of the course
+snobo2,func_800B62AC,PlaceCourse2Piece271Balloon,puts a balloon worth one point on piece 271 of the course
+snobo2,func_800B6340,PlaceCourse2Piece272Cacti,puts three cacti on piece 272 of the course
+snobo2,func_800B6404,CheckCourse2Piece273Ceiling,lets the rider hit the ceiling on piece 273 of the course
+snobo2,func_800B646C,PlaceCourse2Piece274Balloon,puts a balloon worth one point on piece 274 of the course
+snobo2,func_800B6500,PlaceCourse2Piece275Cacti,puts three cacti on piece 275 of the course
+snobo2,func_800B65C4,PlaceCourse2Piece281Balloon,puts a balloon worth one point on piece 281 of the course
+snobo2,func_800B65F4,PlaceCourse2Piece286Balloon,puts a balloon worth one point on piece 286 of the course
+snobo2,func_800B6624,PlaceCourse2Piece295Balloon,puts a balloon worth one point on piece 295 of the course
+snobo2,func_800B6654,PlaceCourse2Piece301CirclingCubes,puts a balloon worth three points and two cubes that circle on piece 301 of the course
+snobo2,func_800B66B8,PlaceCourse2Piece302FloatingCubes,puts two cubes that float up and down on piece 302 of the course
+snobo2,func_800B670C,PlaceCourse2Piece303FloatingCubes,puts two cubes that float up and down on piece 303 of the course
+snobo2,func_800B6760,PlaceCourse2Piece304FloatingCubes,puts two cubes that float up and down on piece 304 of the course
+snobo2,func_800B67B4,PlaceCourse2Piece305FloatingCubes,puts two cubes that float up and down on piece 305 of the course
+snobo2,func_800B6808,PlaceCourse2Piece306FloatingCube,puts a cube that floats up and down on piece 306 of the course
+snobo2,func_800B6838,PlaceCourse2Piece307FloatingCubes,puts two cubes that float up and down on piece 307 of the course
+snobo2,func_800B688C,PlaceCourse2Piece309SignMoogle,"puts a hopping moogle with an arrow to the right, a balloon worth one point and two chocobos of snow on piece 309 of the course"
+snobo2,func_800B6900,PlaceCourse2Piece314BigSnowman,puts a big chocobo of snow on piece 314 of the course
+snobo2,func_800B6930,PlaceCourse2Piece317Snowman,puts a chocobo of snow on piece 317 of the course
+snobo2,func_800B6960,PlaceCourse2Piece318Balloon,puts a balloon worth one point on piece 318 of the course
+snobo2,func_800B6990,PlaceCourse2Piece319Snowman,puts a chocobo of snow on piece 319 of the course
+snobo2,func_800B69C0,PlaceCourse2Piece323Snowman,puts a balloon worth one point and a chocobo of snow on piece 323 of the course
+snobo2,func_800B6A0C,PlaceCourse2Piece326Snowman,puts a chocobo of snow on piece 326 of the course
+snobo2,func_800B6A3C,PlaceCourse2Piece328Snowmen,puts a balloon worth one point and two chocobos of snow on piece 328 of the course
+snobo2,func_800B6AA0,PlaceCourse2Piece332Tree,puts a tree on piece 332 of the course
+snobo2,func_800B6AD0,PlaceCourse2Piece333Tree,puts a tree on piece 333 of the course
+snobo2,func_800B6B00,PlaceCourse2Piece334Tree,puts a tree on piece 334 of the course
+snobo2,func_800B6B30,PlaceCourse2Piece335Tree,puts a tree on piece 335 of the course
+snobo2,func_800B6B60,PlaceCourse2Piece336Tree,puts a tree on piece 336 of the course
+snobo2,func_800B6B90,PlaceCourse2Piece337Tree,puts a tree on piece 337 of the course
+snobo2,func_800B6BC0,PlaceCourse2Piece338Tree,puts a tree on piece 338 of the course
+snobo2,func_800B6BF0,PlaceCourse2Piece339Trees,puts two trees on piece 339 of the course
+snobo2,func_800B6C44,PlaceCourse2Piece340Trees,puts two trees and a balloon worth three points on piece 340 of the course
+snobo2,func_800B6CA8,PlaceCourse2Piece341Tree,puts a tree on piece 341 of the course
+snobo2,func_800B6CD8,PlaceCourse2Piece342Tree,puts a tree on piece 342 of the course
+snobo2,func_800B6D08,PlaceCourse2Piece343Tree,puts a tree on piece 343 of the course
+snobo2,func_800B6D38,PlaceCourse2Piece344Tree,puts a tree on piece 344 of the course
+snobo2,func_800B6D68,PlaceCourse2Piece345Tree,puts a tree on piece 345 of the course
+snobo2,func_800B6D98,PlaceCourse2Piece346Trees,puts two trees on piece 346 of the course
+snobo2,func_800B6DEC,PlaceCourse2Piece347Tree,puts a tree on piece 347 of the course
+snobo2,func_800B6E1C,PlaceCourse2Piece348Tree,puts a tree on piece 348 of the course
+snobo2,func_800B6E4C,PlaceCourse2Piece349Tree,puts a tree on piece 349 of the course
+snobo2,func_800B6E7C,PlaceCourse2Piece350BigSnowman,puts a balloon worth five points and a big chocobo of snow on piece 350 of the course
+snobo2,func_800B6EC8,PlaceCourse2Piece355Balloon,puts a balloon worth one point on piece 355 of the course
+snobo2,func_800B6EF8,PlaceCourse2Piece356SignMoogle,puts a hopping moogle with an arrow to the left on piece 356 of the course
+snobo2,func_800B6F28,PlaceCourse2Piece360Balloon,puts a balloon worth one point on piece 360 of the course
+snobo2,func_800B6F58,PlaceCourse2Piece361SignMoogle,puts a hopping moogle with an arrow to the right on piece 361 of the course
+snobo2,func_800B6F88,PlaceCourse2Piece364BigSnowman,puts a big chocobo of snow on piece 364 of the course
+snobo2,func_800B6FB8,PlaceCourse2Piece366SignMoogle,puts a hopping moogle with an arrow to the left on piece 366 of the course
+snobo2,func_800B6FE8,PlaceCourse2Piece371Balloon,puts a balloon worth one point on piece 371 of the course
+snobo2,func_800B7018,PlaceCourse2Piece373SignMoogle,puts a hopping moogle with an arrow to the left on piece 373 of the course
+snobo2,func_800B7048,PlaceCourse2Piece378BigSnowman,puts a big chocobo of snow on piece 378 of the course
+snobo2,func_800B7078,PlaceCourse2Piece380SignMoogle,puts a hopping moogle with an arrow to the right on piece 380 of the course
+snobo2,func_800B70A8,PlaceCourse2Piece384Balloon,puts a balloon worth one point on piece 384 of the course
+snobo2,func_800B70D8,PlaceCourse2Piece385SignMoogle,puts a hopping moogle with an arrow to the left on piece 385 of the course
+snobo2,func_800B7108,PlaceCourse2Piece390Balloon,puts a balloon worth one point on piece 390 of the course
+snobo2,func_800B7138,PlaceCourse2Piece393Balloon,puts a balloon worth one point on piece 393 of the course
+snobo2,func_800B7168,PlaceCourse2Piece396Balloon,puts a balloon worth one point on piece 396 of the course
+snobo2,func_800B7198,PlaceCourse2Piece402Balloon,puts a balloon worth one point on piece 402 of the course
+snobo2,func_800B71C8,PlaceCourse2Piece407SignMoogle,puts a hopping moogle with an arrow to the left on piece 407 of the course
+snobo2,func_800B71F8,PlaceCourse2Piece410Snowman,puts a chocobo of snow on piece 410 of the course
+snobo2,func_800B7228,PlaceCourse2Piece416BigSnowmen,puts two big chocobos of snow on piece 416 of the course
+snobo2,func_800B727C,PlaceCourse2Piece418Balloon,puts a balloon worth one point on piece 418 of the course
+snobo2,func_800B72AC,PlaceCourse2Goal,"puts the banner of the goal on piece 420, the end of the second course"
+snobo2,func_800B72DC,PlaceCourse3ClosedSign,"puts the sign that keeps out on piece 421, where the third course begins, while that course is closed"
+snobo2,func_800B731C,PlaceCourse3Start,"puts the banner at the start of the third course on piece 425, and starts the race when the rider is there"
+snobo2,func_800B73E8,PlaceCourse3Piece431Balloons,puts two balloons worth one point on piece 431 of the course
+snobo2,func_800B743C,PlaceCourse3Piece432Balloons,puts two balloons worth one point on piece 432 of the course
+snobo2,func_800B7490,PlaceCourse3Piece433Balloons,puts two balloons worth one point on piece 433 of the course
+snobo2,func_800B74E4,PlaceCourse3Piece434Balloons,puts two balloons worth one point on piece 434 of the course
+snobo2,func_800B7538,PlaceCourse3Piece437Balloon,puts a balloon worth three points on piece 437 of the course
+snobo2,func_800B7568,PlaceCourse3Piece454Balloon,puts a balloon worth one point on piece 454 of the course
+snobo2,func_800B7598,PlaceCourse3Piece459Balloon,puts a balloon worth one point on piece 459 of the course
+snobo2,func_800B75C8,PlaceCourse3Piece463Balloon,puts a balloon worth one point on piece 463 of the course
+snobo2,func_800B75F8,PlaceCourse3Piece467Balloon,puts a balloon worth one point on piece 467 of the course
+snobo2,func_800B7628,PlaceCourse3Piece473Snowman,puts a snowman on piece 473 of the course
+snobo2,func_800B7658,PlaceCourse3Piece488Balloon,puts a balloon worth one point on piece 488 of the course
+snobo2,func_800B7688,PlaceCourse3Piece493Icicle,puts an icicle that hangs there on piece 493 of the course
+snobo2,func_800B76B8,PlaceCourse3Piece494Icicle,puts an icicle that hangs there on piece 494 of the course
+snobo2,func_800B76E8,PlaceCourse3Piece495Icicle,puts an icicle that hangs there on piece 495 of the course
+snobo2,func_800B7718,PlaceCourse3Piece496Icicle,puts an icicle that hangs there on piece 496 of the course
+snobo2,func_800B7748,PlaceCourse3Piece497Icicle,puts an icicle that hangs there on piece 497 of the course
+snobo2,func_800B7778,PlaceCourse3Piece498Icicle,puts an icicle that hangs there on piece 498 of the course
+snobo2,func_800B77A8,PlaceCourse3Piece499Icicle,puts an icicle that hangs there on piece 499 of the course
+snobo2,func_800B77D8,PlaceCourse3Piece500Icicle,puts an icicle that falls when the rider comes near on piece 500 of the course
+snobo2,func_800B7808,PlaceCourse3Piece501Icicle,puts an icicle that hangs there on piece 501 of the course
+snobo2,func_800B7838,PlaceCourse3Piece502Icicle,puts an icicle that falls when the rider comes near on piece 502 of the course
+snobo2,func_800B7868,PlaceCourse3Piece503Icicle,puts an icicle that falls when the rider comes near on piece 503 of the course
+snobo2,func_800B7898,PlaceCourse3Piece504Icicle,puts an icicle that hangs there on piece 504 of the course
+snobo2,func_800B78C8,PlaceCourse3Piece505Icicle,puts an icicle that falls when the rider comes near on piece 505 of the course
+snobo2,func_800B78F8,PlaceCourse3Piece506Icicle,puts an icicle that hangs there on piece 506 of the course
+snobo2,func_800B7928,PlaceCourse3Piece507Icicle,puts an icicle that hangs there on piece 507 of the course
+snobo2,func_800B7958,PlaceCourse3Piece508Icicle,puts an icicle that hangs there on piece 508 of the course
+snobo2,func_800B7988,PlaceCourse3Piece509Icicle,puts an icicle that falls when the rider comes near on piece 509 of the course
+snobo2,func_800B79B8,PlaceCourse3Piece510Icicle,puts an icicle that hangs there on piece 510 of the course
+snobo2,func_800B79E8,PlaceCourse3Piece513IceBoulder,puts a boulder of ice that falls when the rider comes near and a balloon worth one point on piece 513 of the course
+snobo2,func_800B7A34,PlaceCourse3Piece514Icicle,puts an icicle that hangs there on piece 514 of the course
+snobo2,func_800B7A64,PlaceCourse3Piece515Icicle,puts an icicle that falls when the rider comes near on piece 515 of the course
+snobo2,func_800B7A94,PlaceCourse3Piece516Icicle,puts an icicle that falls when the rider comes near on piece 516 of the course
+snobo2,func_800B7AC4,PlaceCourse3Piece519IceBoulder,puts a boulder of ice that falls when the rider comes near and a balloon worth one point on piece 519 of the course
+snobo2,func_800B7B10,PlaceCourse3Piece532Balloon,puts a balloon worth three points on piece 532 of the course
+snobo2,func_800B7B40,PlaceCourse3Piece537IceRock,puts a small rock of ice on piece 537 of the course
+snobo2,func_800B7B70,PlaceCourse3Piece539Nothing,nothing: piece 539 of the course has nothing on it
+snobo2,func_800B7B78,PlaceCourse3Piece540IceRock,puts a big rock of ice and a balloon worth one point on piece 540 of the course
+snobo2,func_800B7BC4,PlaceCourse3Piece543IceRock,puts a small rock of ice on piece 543 of the course
+snobo2,func_800B7BF4,PlaceCourse3Piece544IceRock,puts a big rock of ice on piece 544 of the course
+snobo2,func_800B7C24,PlaceCourse3Piece545IceRock,puts a small rock of ice on piece 545 of the course
+snobo2,func_800B7C54,PlaceCourse3Piece546Balloon,puts a balloon worth one point on piece 546 of the course
+snobo2,func_800B7C84,PlaceCourse3Piece547Nothing,nothing: piece 547 of the course has nothing on it
+snobo2,func_800B7C8C,PlaceCourse3Piece548Nothing,nothing: piece 548 of the course has nothing on it
+snobo2,func_800B7C94,PlaceCourse3Piece549IceRock,puts a big rock of ice on piece 549 of the course
+snobo2,func_800B7CC4,PlaceCourse3Piece550Nothing,nothing: piece 550 of the course has nothing on it
+snobo2,func_800B7CCC,PlaceCourse3Piece551Nothing,nothing: piece 551 of the course has nothing on it
+snobo2,func_800B7CD4,PlaceCourse3Piece552IceRock,puts a small rock of ice on piece 552 of the course
+snobo2,func_800B7D04,PlaceCourse3Piece553IceRock,puts a big rock of ice and a balloon worth one point on piece 553 of the course
+snobo2,func_800B7D50,PlaceCourse3Piece554Nothing,nothing: piece 554 of the course has nothing on it
+snobo2,func_800B7D58,PlaceCourse3Piece557Nothing,nothing: piece 557 of the course has nothing on it
+snobo2,func_800B7D60,PlaceCourse3Piece560IceRock,puts a small rock of ice on piece 560 of the course
+snobo2,func_800B7D90,PlaceCourse3Piece561IceRock,puts a small rock of ice and a balloon worth one point on piece 561 of the course
+snobo2,func_800B7DDC,PlaceCourse3Piece563IceRocks,puts two small rocks of ice on piece 563 of the course
+snobo2,func_800B7E30,PlaceCourse3Piece574Snowman,puts a snowman on piece 574 of the course
+snobo2,func_800B7E60,PlaceCourse3Piece575Balloon,puts a balloon worth one point on piece 575 of the course
+snobo2,func_800B7E90,PlaceCourse3Piece576Snowman,puts a snowman on piece 576 of the course
+snobo2,func_800B7EC0,PlaceCourse3Piece577Snowman,puts a snowman on piece 577 of the course
+snobo2,func_800B7EF0,PlaceCourse3Piece578Balloon,puts a balloon worth one point on piece 578 of the course
+snobo2,func_800B7F20,PlaceCourse3Piece579Snowman,puts a snowman on piece 579 of the course
+snobo2,func_800B7F50,PlaceCourse3Piece580Snowman,puts a snowman on piece 580 of the course
+snobo2,func_800B7F80,PlaceCourse3Piece581Balloon,puts a balloon worth one point on piece 581 of the course
+snobo2,func_800B7FB0,PlaceCourse3Piece582Snowman,puts a snowman on piece 582 of the course
+snobo2,func_800B7FE0,PlaceCourse3Piece589Balloon,puts a balloon worth one point on piece 589 of the course
+snobo2,func_800B8010,PlaceCourse3Piece603Snowball,puts a big snowball with a moogle on it and a balloon worth one point on piece 603 of the course
+snobo2,func_800B805C,PlaceCourse3Piece607Snowball,puts a small snowball with a moogle on it on piece 607 of the course
+snobo2,func_800B808C,PlaceCourse3Piece611Snowballs,puts two small snowballs with moogles on them and a balloon worth three points on piece 611 of the course
+snobo2,func_800B80F0,PlaceCourse3Piece616Snowball,puts a big snowball with a moogle on it on piece 616 of the course
+snobo2,func_800B8120,PlaceCourse3Piece620Snowballs,puts two small snowballs with moogles on them and a balloon worth five points on piece 620 of the course
+snobo2,func_800B8184,PlaceCourse3Piece627Snowball,puts a small snowball with a moogle on it and a balloon worth one point on piece 627 of the course
+snobo2,func_800B81D0,PlaceCourse3Piece631Snowball,puts a big snowball with a moogle on it on piece 631 of the course
+snobo2,func_800B8200,PlaceCourse3Piece634Balloon,puts a balloon worth one point on piece 634 of the course
+snobo2,func_800B8230,PlaceCourse3Goal,"puts the banner of the goal on piece 635, the end of the third course"
+snobo2,D_800C5A8C,saucer_piece_places,the places of the pieces of the course
+snobo2,D_800DF5DC,saucer_speed_text,the rider's speed as a text
+snobo2,D_800DF61C,saucer_menus,"each menu's place, size and lines"
+snobo2,D_800DF68C,saucer_result_pictures,"place, picture and size of each picture that tells how good the ride was"
+snobo2,D_800DF74C,saucer_score_line_names,the words before the points
+snobo2,D_800DF760,saucer_score_line_points,"the points as texts, one for each line of the panel"
+snobo2,D_800DF774,saucer_score_line_heights,where each line of the panel with the points stands
+snobo2,D_800DF780,saucer_record_heading,the heading of the panel with the best times; the course's letter is written into it
+snobo2,D_800DF790,saucer_ranked_time_text,one of the five best times as a text
+snobo2,D_800DF79C,saucer_empty_ranked_time_text,what stands there without a time
+snobo2,D_800DF7A8,saucer_rank_names,the words before the five best times
+snobo2,D_800DF7C4,saucer_panel_glyphs,picture and size of each letter in the panels
+snobo2,D_800DFA3C,saucer_spray_picture,counts the frames of the snow that flies up
+snobo2,D_800DFA50,saucer_title_template,what a title begins with
+snobo2,D_800DFA98,saucer_snowman_template,what a snowman begins with
+snobo2,D_800DFAE0,saucer_big_snowman_template,what a big snowman begins with
+snobo2,D_800DFB28,saucer_crossing_moogle_template,what a moogle that crosses the way on a snowboard begins with
+snobo2,D_800DFB70,saucer_stuck_moogle_template,what a moogle that sticks in the snow begins with
+snobo2,D_800DFBB8,saucer_stuck_moogle_models,the models of the legs of a moogle that sticks in the snow
+snobo2,D_800DFBC0,saucer_racing_moogle_template,what a moogle that races on a snowboard begins with
+snobo2,D_800DFC08,saucer_crossing_sled_template,what a moogle that crosses the way on a sled begins with
+snobo2,D_800DFC50,saucer_empty_sled_template,what a sled without its moogle begins with
+snobo2,D_800DFC98,saucer_racing_sled_template,what a moogle that races on a sled begins with
+snobo2,D_800DFCE0,saucer_dome_template,what a dome of snow begins with
+snobo2,D_800DFD28,saucer_table_moogle_template,what a moogle at a table and its things begin with
+snobo2,D_800DFD70,saucer_thrown_moogle_template,what a moogle that flies out of a dome begins with
+snobo2,D_800DFDB8,saucer_running_moogle_template,what a moogle that will run away begins with
+snobo2,D_800DFE00,saucer_snowball_template,what a rolling snowball begins with
+snobo2,D_800DFE48,saucer_snowball_moogle_template,what the moogle on a snowball begins with
+snobo2,D_800DFE90,saucer_running_moogle_models,the models of a moogle that runs
+snobo2,D_800DFE9C,saucer_sign_moogle_template,what a moogle with an arrow begins with
+snobo2,D_800DFEE4,saucer_balloon_template,what a balloon begins with
+snobo2,D_800DFF2C,saucer_balloon_points,the points for each kind of balloon
+snobo2,D_800DFF38,saucer_course_1_tree_template,what a tree of the first course begins with
+snobo2,D_800DFF80,saucer_course_2_tree_template,what a tree of the second course begins with
+snobo2,D_800DFFC8,saucer_banner_template,what a banner begins with
+snobo2,D_800E0010,saucer_rock_spire_template,what a pointed rock begins with
+snobo2,D_800E0058,saucer_ice_rock_template,what a rock of ice begins with
+snobo2,D_800E00A0,saucer_cactus_template,what a cactus begins with
+snobo2,D_800E00E8,saucer_hanging_ice_template,what hanging ice begins with
+snobo2,D_800E0130,saucer_circling_cube_template,what a cube that flies in a circle begins with
+snobo2,D_800E0178,saucer_floating_cube_template,what a cube that floats up and down begins with
+snobo2,D_800E01C0,saucer_time_attack_balloon,where the balloon hangs that starts the race against the clock
+snobo2,D_800E01CC,saucer_piece_12_banner,where the banner stands on piece 12
+snobo2,D_800E01D8,saucer_piece_12_balloon,where the balloon hangs on piece 12
+snobo2,D_800E01E4,saucer_piece_18_balloon,where the balloon hangs on piece 18
+snobo2,D_800E01F0,saucer_piece_22_balloon,where the balloon hangs on piece 22
+snobo2,D_800E01FC,saucer_piece_29_balloon,where the balloon hangs on piece 29
+snobo2,D_800E0208,saucer_piece_35_balloon,where the balloon hangs on piece 35
+snobo2,D_800E0214,saucer_piece_40_balloon,where the balloon hangs on piece 40
+snobo2,D_800E0220,saucer_piece_48_balloon,where the balloon hangs on piece 48
+snobo2,D_800E022C,saucer_piece_53_balloon,where the balloon hangs on piece 53
+snobo2,D_800E0238,saucer_piece_56_balloon,where the balloon hangs on piece 56
+snobo2,D_800E0244,saucer_piece_59_balloon,where the balloon hangs on piece 59
+snobo2,D_800E0250,saucer_piece_66_balloon,where the balloon hangs on piece 66
+snobo2,D_800E025C,saucer_piece_70_balloon,where the balloon hangs on piece 70
+snobo2,D_800E0268,saucer_piece_76_balloon,where the balloon hangs on piece 76
+snobo2,D_800E0274,saucer_piece_82_balloon,where the balloon hangs on piece 82
+snobo2,D_800E0280,saucer_piece_90_balloon,where the balloon hangs on piece 90
+snobo2,D_800E028C,saucer_piece_99_balloon,where the balloon hangs on piece 99
+snobo2,D_800E0298,saucer_piece_106_balloon,where the balloon hangs on piece 106
+snobo2,D_800E02A4,saucer_piece_108_sign_moogle,where the sign moogle stands on piece 108
+snobo2,D_800E02B0,saucer_piece_112_snowman,where the snowman stands on piece 112
+snobo2,D_800E02BC,saucer_piece_113_snowmen,where the snowmen stand on piece 113
+snobo2,D_800E02D0,saucer_piece_113_balloon,where the balloon hangs on piece 113
+snobo2,D_800E02DC,saucer_piece_119_balloon,where the balloon hangs on piece 119
+snobo2,D_800E02E8,saucer_piece_125_balloon,where the balloon hangs on piece 125
+snobo2,D_800E02F4,saucer_piece_137_balloon,where the balloon hangs on piece 137
+snobo2,D_800E0300,saucer_piece_140_balloon,where the balloon hangs on piece 140
+snobo2,D_800E030C,saucer_piece_142_crossing_moogle,"where the crossing moogle starts on pieces 142, 144, 146, 155 and 161"
+snobo2,D_800E0314,saucer_piece_142_tree,"where the tree stands on pieces 142, 144, 146, 155 and 161"
+snobo2,D_800E0320,saucer_piece_143_crossing_moogle,"where the crossing moogle starts on pieces 143, 145, 147, 158 and 163"
+snobo2,D_800E0328,saucer_piece_143_tree,"where the tree stands on pieces 143, 145, 147, 158 and 163"
+snobo2,D_800E0334,saucer_piece_148_balloon,where the balloon hangs on piece 148
+snobo2,D_800E0340,saucer_piece_149_dome,where the dome stands on piece 149
+snobo2,D_800E034C,saucer_piece_149_racing_moogle,where the racing moogle starts on piece 149
+snobo2,D_800E0358,saucer_piece_150_dome,where the dome stands on piece 150
+snobo2,D_800E0364,saucer_piece_150_racing_moogle,where the racing moogle starts on piece 150
+snobo2,D_800E0370,saucer_piece_154_balloon,where the balloon hangs on piece 154
+snobo2,D_800E037C,saucer_piece_159_balloon,where the balloon hangs on piece 159
+snobo2,D_800E0388,saucer_piece_167_balloon,where the balloon hangs on piece 167
+snobo2,D_800E0394,saucer_piece_168_trees,where the trees stand on piece 168
+snobo2,D_800E03C8,saucer_piece_169_trees,where the trees stand on piece 169
+snobo2,D_800E0404,saucer_piece_172_crossing_sled,where the crossing sled starts on pieces 172 and 175
+snobo2,D_800E040C,saucer_piece_172_tree,where the tree stands on pieces 172 and 175
+snobo2,D_800E0418,saucer_piece_173_crossing_sled,where the crossing sled starts on pieces 173 and 176
+snobo2,D_800E0420,saucer_piece_173_tree,where the tree stands on pieces 173 and 176
+snobo2,D_800E042C,saucer_piece_174_balloon,where the balloon hangs on piece 174
+snobo2,D_800E0438,saucer_piece_178_balloon,where the balloon hangs on piece 178
+snobo2,D_800E0444,saucer_piece_179_dome,where the dome stands on piece 179
+snobo2,D_800E0450,saucer_piece_179_racing_sled,where the racing sled starts on piece 179
+snobo2,D_800E045C,saucer_piece_180_dome,where the dome stands on piece 180
+snobo2,D_800E0468,saucer_piece_180_racing_sled,where the racing sled starts on piece 180
+snobo2,D_800E0474,saucer_piece_181_dome,where the dome stands on piece 181
+snobo2,D_800E0480,saucer_piece_181_racing_sled,where the racing sled starts on piece 181
+snobo2,D_800E048C,saucer_piece_184_balloon,where the balloon hangs on piece 184
+snobo2,D_800E0498,saucer_piece_194_dome,where the dome stands on piece 194
+snobo2,D_800E04A4,saucer_piece_195_domes,where the domes stand on piece 195
+snobo2,D_800E04B8,saucer_piece_196_domes,where the domes stand on piece 196
+snobo2,D_800E04CC,saucer_piece_197_domes,where the domes stand on piece 197
+snobo2,D_800E04E0,saucer_piece_200_balloon,where the balloon hangs on piece 200
+snobo2,D_800E04EC,saucer_piece_204_balloon,where the balloon hangs on piece 204
+snobo2,D_800E04F8,saucer_piece_205_banner,where the banner stands on piece 205
+snobo2,D_800E0504,saucer_piece_206_banner,where the banner stands on piece 206
+snobo2,D_800E0510,saucer_piece_219_banner,where the banner stands on piece 219
+snobo2,D_800E051C,saucer_piece_219_first_balloon,where the first balloon hangs on piece 219
+snobo2,D_800E0528,saucer_piece_219_rock_spire,where the rock spire stands on piece 219
+snobo2,D_800E0530,saucer_piece_219_second_balloon,where the second balloon hangs on piece 219
+snobo2,D_800E053C,saucer_piece_221_rock_spire,where the rock spire stands on piece 221
+snobo2,D_800E0544,saucer_piece_221_balloon,where the balloon hangs on piece 221
+snobo2,D_800E0550,saucer_piece_222_rock_spire,where the rock spire stands on piece 222
+snobo2,D_800E0558,saucer_piece_224_rock_spire,where the rock spire stands on piece 224
+snobo2,D_800E0560,saucer_piece_225_rock_spire,where the rock spire stands on piece 225
+snobo2,D_800E0568,saucer_piece_226_rock_spire,where the rock spire stands on piece 226
+snobo2,D_800E0570,saucer_piece_226_balloon,where the balloon hangs on piece 226
+snobo2,D_800E057C,saucer_piece_227_rock_spire,where the rock spire stands on piece 227
+snobo2,D_800E0584,saucer_piece_228_rock_spire,where the rock spire stands on piece 228
+snobo2,D_800E058C,saucer_piece_229_rock_spires,where the rock spires stand on piece 229
+snobo2,D_800E059C,saucer_piece_233_balloon,where the balloon hangs on piece 233
+snobo2,D_800E05A8,saucer_piece_237_cactus,where the cactus stands on piece 237
+snobo2,D_800E05B0,saucer_piece_238_cactus,where the cactus stands on piece 238
+snobo2,D_800E05B8,saucer_piece_239_cactus,where the cactus stands on piece 239
+snobo2,D_800E05C0,saucer_piece_240_cactus,where the cactus stands on piece 240
+snobo2,D_800E05C8,saucer_piece_241_cactus,where the cactus stands on piece 241
+snobo2,D_800E05D0,saucer_piece_242_balloon,where the balloon hangs on piece 242
+snobo2,D_800E05DC,saucer_piece_242_cactus,where the cactus stands on piece 242
+snobo2,D_800E05E4,saucer_piece_243_cactus,where the cactus stands on piece 243
+snobo2,D_800E05EC,saucer_piece_244_cactus,where the cactus stands on piece 244
+snobo2,D_800E05F4,saucer_piece_245_cactus,where the cactus stands on piece 245
+snobo2,D_800E05FC,saucer_piece_248_balloon,where the balloon hangs on piece 248
+snobo2,D_800E0608,saucer_piece_252_cactus,where the cactus stands on piece 252
+snobo2,D_800E0610,saucer_piece_253_cacti,where the cacti stand on piece 253
+snobo2,D_800E0620,saucer_piece_254_balloon,where the balloon hangs on piece 254
+snobo2,D_800E062C,saucer_piece_255_cacti,where the cacti stand on piece 255
+snobo2,D_800E063C,saucer_piece_256_cactus,where the cactus stands on piece 256
+snobo2,D_800E0644,saucer_piece_257_cacti,where the cacti stand on piece 257
+snobo2,D_800E0654,saucer_piece_258_cacti,where the cacti stand on piece 258
+snobo2,D_800E0664,saucer_piece_259_cactus,where the cactus stands on piece 259
+snobo2,D_800E066C,saucer_piece_260_cacti,where the cacti stand on piece 260
+snobo2,D_800E067C,saucer_piece_260_balloon,where the balloon hangs on piece 260
+snobo2,D_800E0688,saucer_piece_261_cactus,where the cactus stands on piece 261
+snobo2,D_800E0690,saucer_piece_262_cactus,where the cactus stands on piece 262
+snobo2,D_800E0698,saucer_piece_265_balloon,where the balloon hangs on piece 265
+snobo2,D_800E06A4,saucer_piece_269_cacti,where the cacti stand on piece 269
+snobo2,D_800E06BC,saucer_piece_271_balloon,where the balloon hangs on piece 271
+snobo2,D_800E06C8,saucer_piece_272_cacti,where the cacti stand on piece 272
+snobo2,D_800E06E0,saucer_piece_274_balloon,where the balloon hangs on piece 274
+snobo2,D_800E06EC,saucer_piece_275_cacti,where the cacti stand on piece 275
+snobo2,D_800E0704,saucer_piece_281_balloon,where the balloon hangs on piece 281
+snobo2,D_800E0710,saucer_piece_286_balloon,where the balloon hangs on piece 286
+snobo2,D_800E071C,saucer_piece_295_balloon,where the balloon hangs on piece 295
+snobo2,D_800E0728,saucer_piece_301_balloon,where the balloon hangs on piece 301
+snobo2,D_800E0734,saucer_piece_301_circling_cubes,where the circling cubes start on piece 301
+snobo2,D_800E0748,saucer_piece_302_floating_cubes,where the floating cubes start on piece 302
+snobo2,D_800E0764,saucer_piece_303_floating_cubes,where the floating cubes start on piece 303
+snobo2,D_800E0780,saucer_piece_304_floating_cubes,where the floating cubes start on piece 304
+snobo2,D_800E079C,saucer_piece_305_floating_cubes,where the floating cubes start on piece 305
+snobo2,D_800E07B8,saucer_piece_306_floating_cube,where the floating cube starts on piece 306
+snobo2,D_800E07C8,saucer_piece_307_floating_cubes,where the floating cubes start on piece 307
+snobo2,D_800E07E4,saucer_piece_309_sign_moogle,where the sign moogle stands on piece 309
+snobo2,D_800E07F0,saucer_piece_309_balloon,where the balloon hangs on piece 309
+snobo2,D_800E07FC,saucer_piece_309_snowmen,where the snowmen stand on piece 309
+snobo2,D_800E0810,saucer_piece_314_big_snowman,where the big snowman stands on piece 314
+snobo2,D_800E081C,saucer_piece_317_snowman,where the snowman stands on piece 317
+snobo2,D_800E0828,saucer_piece_318_balloon,where the balloon hangs on piece 318
+snobo2,D_800E0834,saucer_piece_319_snowman,where the snowman stands on piece 319
+snobo2,D_800E0840,saucer_piece_323_balloon,where the balloon hangs on piece 323
+snobo2,D_800E084C,saucer_piece_323_snowman,where the snowman stands on piece 323
+snobo2,D_800E0858,saucer_piece_326_snowman,where the snowman stands on piece 326
+snobo2,D_800E0864,saucer_piece_328_balloon,where the balloon hangs on piece 328
+snobo2,D_800E0870,saucer_piece_328_snowmen,where the snowmen stand on piece 328
+snobo2,D_800E0884,saucer_piece_332_tree,where the tree stands on piece 332
+snobo2,D_800E0890,saucer_piece_333_tree,where the tree stands on piece 333
+snobo2,D_800E089C,saucer_piece_334_tree,where the tree stands on piece 334
+snobo2,D_800E08A8,saucer_piece_335_tree,where the tree stands on piece 335
+snobo2,D_800E08B4,saucer_piece_336_tree,where the tree stands on piece 336
+snobo2,D_800E08C0,saucer_piece_337_tree,where the tree stands on piece 337
+snobo2,D_800E08CC,saucer_piece_338_tree,where the tree stands on piece 338
+snobo2,D_800E08D8,saucer_piece_339_trees,where the trees stand on piece 339
+snobo2,D_800E08EC,saucer_piece_340_trees,where the trees stand on piece 340
+snobo2,D_800E0900,saucer_piece_340_balloon,where the balloon hangs on piece 340
+snobo2,D_800E090C,saucer_piece_341_tree,where the tree stands on piece 341
+snobo2,D_800E0918,saucer_piece_342_tree,where the tree stands on piece 342
+snobo2,D_800E0924,saucer_piece_343_tree,where the tree stands on piece 343
+snobo2,D_800E0930,saucer_piece_344_tree,where the tree stands on piece 344
+snobo2,D_800E093C,saucer_piece_345_tree,where the tree stands on piece 345
+snobo2,D_800E0948,saucer_piece_346_trees,where the trees stand on piece 346
+snobo2,D_800E095C,saucer_piece_347_tree,where the tree stands on piece 347
+snobo2,D_800E0968,saucer_piece_348_tree,where the tree stands on piece 348
+snobo2,D_800E0974,saucer_piece_349_tree,where the tree stands on piece 349
+snobo2,D_800E0980,saucer_piece_350_balloon,where the balloon hangs on piece 350
+snobo2,D_800E098C,saucer_piece_350_big_snowman,where the big snowman stands on piece 350
+snobo2,D_800E0998,saucer_piece_355_balloon,where the balloon hangs on piece 355
+snobo2,D_800E09A4,saucer_piece_356_sign_moogle,where the sign moogle stands on piece 356
+snobo2,D_800E09B0,saucer_piece_360_balloon,where the balloon hangs on piece 360
+snobo2,D_800E09BC,saucer_piece_361_sign_moogle,where the sign moogle stands on piece 361
+snobo2,D_800E09C8,saucer_piece_364_big_snowman,where the big snowman stands on piece 364
+snobo2,D_800E09D4,saucer_piece_366_sign_moogle,where the sign moogle stands on piece 366
+snobo2,D_800E09E0,saucer_piece_371_balloon,where the balloon hangs on piece 371
+snobo2,D_800E09EC,saucer_piece_373_sign_moogle,where the sign moogle stands on piece 373
+snobo2,D_800E09F8,saucer_piece_378_big_snowman,where the big snowman stands on piece 378
+snobo2,D_800E0A04,saucer_piece_380_sign_moogle,where the sign moogle stands on piece 380
+snobo2,D_800E0A10,saucer_piece_384_balloon,where the balloon hangs on piece 384
+snobo2,D_800E0A1C,saucer_piece_385_sign_moogle,where the sign moogle stands on piece 385
+snobo2,D_800E0A28,saucer_piece_390_balloon,where the balloon hangs on piece 390
+snobo2,D_800E0A34,saucer_piece_393_balloon,where the balloon hangs on piece 393
+snobo2,D_800E0A40,saucer_piece_396_balloon,where the balloon hangs on piece 396
+snobo2,D_800E0A4C,saucer_piece_402_balloon,where the balloon hangs on piece 402
+snobo2,D_800E0A58,saucer_piece_407_sign_moogle,where the sign moogle stands on piece 407
+snobo2,D_800E0A64,saucer_piece_410_snowman,where the snowman stands on piece 410
+snobo2,D_800E0A70,saucer_piece_416_big_snowmen,where the big snowmen stand on piece 416
+snobo2,D_800E0A84,saucer_piece_418_balloon,where the balloon hangs on piece 418
+snobo2,D_800E0A90,saucer_piece_420_banner,where the banner stands on piece 420
+snobo2,D_800E0A9C,saucer_piece_421_banner,where the banner stands on piece 421
+snobo2,D_800E0AA8,saucer_piece_425_banner,where the banner stands on piece 425
+snobo2,D_800E0AB4,saucer_piece_425_balloon,where the balloon hangs on piece 425
+snobo2,D_800E0AC0,saucer_piece_431_balloons,where the balloons hang on piece 431
+snobo2,D_800E0AD4,saucer_piece_432_balloons,where the balloons hang on piece 432
+snobo2,D_800E0AE8,saucer_piece_433_balloons,where the balloons hang on piece 433
+snobo2,D_800E0AFC,saucer_piece_434_balloons,where the balloons hang on piece 434
+snobo2,D_800E0B10,saucer_piece_437_balloon,where the balloon hangs on piece 437
+snobo2,D_800E0B1C,saucer_piece_454_balloon,where the balloon hangs on piece 454
+snobo2,D_800E0B28,saucer_piece_459_balloon,where the balloon hangs on piece 459
+snobo2,D_800E0B34,saucer_piece_463_balloon,where the balloon hangs on piece 463
+snobo2,D_800E0B40,saucer_piece_467_balloon,where the balloon hangs on piece 467
+snobo2,D_800E0B4C,saucer_piece_473_snowman,where the snowman stands on piece 473
+snobo2,D_800E0B58,saucer_piece_488_balloon,where the balloon hangs on piece 488
+snobo2,D_800E0B64,saucer_piece_493_hanging_ice,where the hanging ice hangs on piece 493
+snobo2,D_800E0B74,saucer_piece_494_hanging_ice,where the hanging ice hangs on piece 494
+snobo2,D_800E0B84,saucer_piece_495_hanging_ice,where the hanging ice hangs on piece 495
+snobo2,D_800E0B94,saucer_piece_496_hanging_ice,where the hanging ice hangs on piece 496
+snobo2,D_800E0BA4,saucer_piece_497_hanging_ice,where the hanging ice hangs on piece 497
+snobo2,D_800E0BB4,saucer_piece_498_hanging_ice,where the hanging ice hangs on piece 498
+snobo2,D_800E0BC4,saucer_piece_499_hanging_ice,where the hanging ice hangs on piece 499
+snobo2,D_800E0BD4,saucer_piece_500_hanging_ice,where the hanging ice hangs on piece 500
+snobo2,D_800E0BE4,saucer_piece_501_hanging_ice,where the hanging ice hangs on piece 501
+snobo2,D_800E0BF4,saucer_piece_502_hanging_ice,where the hanging ice hangs on piece 502
+snobo2,D_800E0C04,saucer_piece_503_hanging_ice,where the hanging ice hangs on piece 503
+snobo2,D_800E0C14,saucer_piece_504_hanging_ice,where the hanging ice hangs on piece 504
+snobo2,D_800E0C24,saucer_piece_505_hanging_ice,where the hanging ice hangs on piece 505
+snobo2,D_800E0C34,saucer_piece_506_hanging_ice,where the hanging ice hangs on piece 506
+snobo2,D_800E0C44,saucer_piece_507_hanging_ice,where the hanging ice hangs on piece 507
+snobo2,D_800E0C54,saucer_piece_508_hanging_ice,where the hanging ice hangs on piece 508
+snobo2,D_800E0C64,saucer_piece_509_hanging_ice,where the hanging ice hangs on piece 509
+snobo2,D_800E0C74,saucer_piece_510_hanging_ice,where the hanging ice hangs on piece 510
+snobo2,D_800E0C84,saucer_piece_513_hanging_ice,where the hanging ice hangs on piece 513
+snobo2,D_800E0C94,saucer_piece_513_balloon,where the balloon hangs on piece 513
+snobo2,D_800E0CA0,saucer_piece_514_hanging_ice,where the hanging ice hangs on piece 514
+snobo2,D_800E0CB0,saucer_piece_515_hanging_ice,where the hanging ice hangs on piece 515
+snobo2,D_800E0CC0,saucer_piece_516_hanging_ice,where the hanging ice hangs on piece 516
+snobo2,D_800E0CD0,saucer_piece_519_hanging_ice,where the hanging ice hangs on piece 519
+snobo2,D_800E0CE0,saucer_piece_519_balloon,where the balloon hangs on piece 519
+snobo2,D_800E0CEC,saucer_piece_532_balloon,where the balloon hangs on piece 532
+snobo2,D_800E0CF8,saucer_piece_537_ice_rock,where the ice rock stands on piece 537
+snobo2,D_800E0D04,saucer_piece_540_ice_rock,where the ice rock stands on piece 540
+snobo2,D_800E0D10,saucer_piece_540_balloon,where the balloon hangs on piece 540
+snobo2,D_800E0D1C,saucer_piece_543_ice_rock,where the ice rock stands on piece 543
+snobo2,D_800E0D28,saucer_piece_544_ice_rock,where the ice rock stands on piece 544
+snobo2,D_800E0D34,saucer_piece_545_ice_rock,where the ice rock stands on piece 545
+snobo2,D_800E0D40,saucer_piece_546_balloon,where the balloon hangs on piece 546
+snobo2,D_800E0D4C,saucer_piece_549_ice_rock,where the ice rock stands on piece 549
+snobo2,D_800E0D58,saucer_piece_552_ice_rock,where the ice rock stands on piece 552
+snobo2,D_800E0D64,saucer_piece_553_ice_rock,where the ice rock stands on piece 553
+snobo2,D_800E0D70,saucer_piece_553_balloon,where the balloon hangs on piece 553
+snobo2,D_800E0D7C,saucer_piece_560_ice_rock,where the ice rock stands on piece 560
+snobo2,D_800E0D88,saucer_piece_561_ice_rock,where the ice rock stands on piece 561
+snobo2,D_800E0D94,saucer_piece_561_balloon,where the balloon hangs on piece 561
+snobo2,D_800E0DA0,saucer_piece_563_ice_rocks,where the ice rocks stand on piece 563
+snobo2,D_800E0DB4,saucer_piece_574_snowman,where the snowman stands on piece 574
+snobo2,D_800E0DC0,saucer_piece_575_balloon,where the balloon hangs on piece 575
+snobo2,D_800E0DCC,saucer_piece_576_snowman,where the snowman stands on piece 576
+snobo2,D_800E0DD8,saucer_piece_577_snowman,where the snowman stands on piece 577
+snobo2,D_800E0DE4,saucer_piece_578_balloon,where the balloon hangs on piece 578
+snobo2,D_800E0DF0,saucer_piece_579_snowman,where the snowman stands on piece 579
+snobo2,D_800E0DFC,saucer_piece_580_snowman,where the snowman stands on piece 580
+snobo2,D_800E0E08,saucer_piece_581_balloon,where the balloon hangs on piece 581
+snobo2,D_800E0E14,saucer_piece_582_snowman,where the snowman stands on piece 582
+snobo2,D_800E0E20,saucer_piece_589_balloon,where the balloon hangs on piece 589
+snobo2,D_800E0E2C,saucer_piece_603_snowball,where the snowball starts on piece 603
+snobo2,D_800E0E3C,saucer_piece_603_balloon,where the balloon hangs on piece 603
+snobo2,D_800E0E48,saucer_piece_607_snowball,where the snowball starts on piece 607
+snobo2,D_800E0E58,saucer_piece_611_snowballs,where the snowballs start on piece 611
+snobo2,D_800E0E78,saucer_piece_611_balloon,where the balloon hangs on piece 611
+snobo2,D_800E0E84,saucer_piece_616_snowball,where the snowball starts on piece 616
+snobo2,D_800E0E94,saucer_piece_620_snowballs,where the snowballs start on piece 620
+snobo2,D_800E0EB4,saucer_piece_620_balloon,where the balloon hangs on piece 620
+snobo2,D_800E0EC0,saucer_piece_627_snowball,where the snowball starts on piece 627
+snobo2,D_800E0ED0,saucer_piece_627_balloon,where the balloon hangs on piece 627
+snobo2,D_800E0EDC,saucer_piece_631_snowball,where the snowball starts on piece 631
+snobo2,D_800E0EEC,saucer_piece_634_balloon,where the balloon hangs on piece 634
+snobo2,D_800E0EF8,saucer_piece_635_banner,where the banner stands on piece 635
+snobo2,D_800E0F04,saucer_piece_routines,"the routine of each piece of the course, or none"
+snobo2,D_80103E60,saucer_panel_draw_mode,the packet that sets the page of the panels' letters
+snobo2,D_80103F70,saucer_actors,the 32 actors on the slope
+snobo2,D_801050F0,saucer_actor_slot,actor from which the search for a free one begins
+snobo2,D_801050F4,saucer_pieces_reached,whether each piece of the course was drawn already
+snobo2,D_80105374,saucer_hit_piece,the piece on which something was hit; balloons near it fly away

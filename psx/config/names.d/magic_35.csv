@@ -1,0 +1,94 @@
+segment,token,name,meaning
+m_satan,func_801B0540,DrawSatanSlamTriangles,draws the triangles of the ground in one piece
+m_satan,func_801B0818,DrawSatanSlamQuads,draws the quads of the ground in one piece
+m_satan,func_801B0B5C,DrawSatanSlamGround,draws the ground in one piece
+m_satan,func_801B0BF8,PrepareSatanSlamTrianglePieces,makes a piece ready for each triangle of the ground
+m_satan,func_801B0EA8,PrepareSatanSlamQuadPieces,makes a piece ready for each quad of the ground
+m_satan,func_801B1178,PrepareSatanSlamPieces,makes all pieces of the ground ready
+m_satan,func_801B11F8,DrawSatanSlamTrianglePieces,draws and moves the pieces that were triangles
+m_satan,func_801B1790,DrawSatanSlamQuadPieces,draws and moves the pieces that were quads
+m_satan,func_801B1DC0,DrawSatanSlamPieces,draws the broken ground and moves its pieces
+m_satan,func_801B1E60,SortSatanSlamTriangles,puts the triangles of the ground into the lists of their squares
+m_satan,func_801B2048,SortSatanSlamQuads,puts the quads of the ground into the lists of their squares
+m_satan,func_801B226C,BuildSatanSlamGrid,makes the lists of faces for all squares of the ground
+m_satan,func_801B2328,IsInSatanSlamTriangle,"tells whether a point lies in a triangle, seen from above"
+m_satan,func_801B23E0,FindSatanSlamGroundUnder,finds the highest face of the ground at a place
+m_satan,func_801B29CC,RunSatanSlamCamera,runs the camera script
+m_satan,func_801B3A78,WaitForSatanSlamHandCamera,counts frames until the camera moved by hand is over
+m_satan,func_801B3AD4,RunSatanSlamHandCamera,moves the camera by steps written in the code; nothing known reaches it
+m_satan,func_801B4350,ClearSatanSlamTrails,empties the trails of all ghosts
+m_satan,func_801B43B0,AddSatanSlamTrailPlace,adds a place to a ghost's trail
+m_satan,func_801B4424,ClearSatanSlamGhosts,takes all ghosts away
+m_satan,func_801B4454,MoveSatanSlamGhost,moves a ghost one frame on towards its target
+m_satan,func_801B46C0,UpdateSatanSlamGhost,shows one ghost with its trail
+m_satan,func_801B4B98,StartSatanSlamGhosts,"lets the ghosts out of the ground, each at its frame"
+m_satan,func_801B4F68,UpdateSatanSlamFlashes,shows two flashes over the ground
+m_satan,func_801B5388,CopyStageForSatanSlam,draws the stage's ground into the texture memory
+m_satan,func_801B5760,ResetSatanSlamPoints,gives the ground's points their places anew
+m_satan,func_801B57AC,FindSatanSlamPointMoves,finds how far each point goes from one shape to another
+m_satan,func_801B5804,DrawSatanSlamGroundModel,draws the ground with the battle's routine for models; nothing known reaches it
+m_satan,func_801B5884,DrawSatanSlamGroundPlain,fills in the work record and draws the ground; nothing known reaches it
+m_satan,func_801B58DC,LiftActorsOnSatanSlamGround,puts every actor on the ground as high as the mesh is there
+m_satan,func_801B5ACC,UpdateSatanSlamGround,shows the ground from the moment it rises until it has broken
+m_satan,func_801B6060,RunSatanSlam,leads the effect
+m_satan,func_801B639C,SetUpSatanSlam,makes the effect ready
+m_satan,func_801B65BC,WaitForSatanSlamPart,waits until a part of the effect is over
+m_satan,func_801B65FC,ChooseSatanSlamPackets,chooses where the packets of this frame go
+m_satan,func_801B664C,StartSatanSlamTasks,starts the effect
+m_satan,D_801B67C8,satan_textures,the textures
+m_satan,D_801BE990,satan_flash_model,the model of a flash
+m_satan,D_801BEF4C,satan_ghost_model,the model of a ghost
+m_satan,D_801BF980,satan_ground_mesh,the mesh of the ground that is drawn
+m_satan,D_801C2510,satan_loaded_shape,the points the ground has when the program is loaded
+m_satan,D_801C58C4,satan_second_shape,the shape the ground takes before it breaks
+m_satan,D_801C8454,satan_ghost_plans,when and where each ghost comes out and where it goes
+m_satan,D_801C8614,satan_ghost_front,which way the ghost's model looks
+m_satan,D_801C8624,satan_camera_script,the script of the camera
+m_satan,D_801C8690,satan_trail_sprite,the request for a sprite of a ghost's trail
+m_satan,D_801C869C,satan_ground_cover,a quad with a texture that goes over the picture of the ground
+m_satan,D_801C86C4,satan_ground_clear,a rectangle that clears the picture of the ground
+m_satan,D_801C86DC,satan_picture_area,where the picture of the ground lies in the texture memory
+m_satan,D_801C86E4,satan_palette,two colours that go into the texture memory
+m_satan,D_801C86E8,satan_palette_area,where the two colours go
+m_satan,D_801C86F0,satan_camera_eye,the eye of the script's camera
+m_satan,D_801C871C,satan_camera_aim,the point the script's camera looks at
+m_satan,D_801C8748,satan_camera_point,the one of the two that a command is for
+m_satan,D_801C874C,satan_camera_other_point,the other one of the two
+m_satan,D_801C8750,satan_draw_settings,the command that brings back the normal drawing settings
+m_satan,D_801C8790,satan_draw_area,the command that sets the area of the picture
+m_satan,D_801C879C,satan_draw_offset,the command that sets the corner of the picture
+m_satan,D_801C87A8,satan_draw_corner,the corner of the picture
+m_satan,D_801C87AC,satan_packets_a,the room for the packets of one picture
+m_satan,D_801D47AC,satan_packets_b,the room for the packets of the other picture
+m_satan,D_801E07AC,satan_packet_pointer,where the next packet goes
+m_satan,D_801E07B0,satan_packet_task,the task that chooses the room for the packets
+m_satan,D_801E07B4,satan_targets,"the targets, a bit for each"
+m_satan,D_801E07B8,satan_attacker,the attacker
+m_satan,D_801E07C4,satan_turned_round,1 when the ground is turned round
+m_satan,D_801E07C8,satan_actor_places,the actors' places before the effect
+m_satan,D_801E0818,satan_actor_flags,the actors' display flags before the effect
+m_satan,D_801E0824,satan_ground_space,place and turn of the ground
+m_satan,D_801E0844,satan_point_moves,how far each point of the ground goes when it changes its shape
+m_satan,D_801E11EC,satan_ghost_count,how many ghosts are out
+m_satan,D_801E11F0,satan_ghosts,the ghosts
+m_satan,D_801E16B0,satan_ghost_trails,the trails of the ghosts
+m_satan,D_801E1810,satan_trail_places,the places the trails point to
+m_satan,D_801E1A10,satan_state,bits that tell which parts of the effect are over
+m_satan,D_801E1A14,satan_hand_camera,the camera that is moved by hand
+m_satan,D_801E1A6C,satan_pieces,the pieces the ground breaks into
+m_satan,D_801E4B44,satan_squares,the list of faces of each square of the ground
+m_satan,D_801E4D3C,satan_square_face_count,how many places in those lists are used
+m_satan,D_801E4D40,satan_square_faces,the places in those lists
+m_scope,func_801B04D0,SetScorpionBillboardMatrix,"sets the view for something flat that faces the camera, turned and with a size; nothing known reaches it"
+m_scope,func_801B06D0,DrawScorpionLaserBeam,shows one of the four beams
+m_scope,func_801B0A48,RunScorpionLaser,leads the attack
+m_scope,func_801B0C94,StartScorpionLaserEffect,starts the attack
+m_scope,D_801B0DD8,scorpion_textures,the textures
+m_scope,D_801BCE38,scorpion_wide_beam_model,the model of the odd beams
+m_scope,D_801BD21C,scorpion_thin_beam_model,the model of the even beams
+m_scope,D_801BD91C,scorpion_beam_brightness,how bright the beams are
+m_scope,D_801BD920,scorpion_beam_request,the request for a beam's model
+m_scope,D_801BD938,scorpion_beam_way,the way from the tail to the targets
+m_scope,D_801BD940,scorpion_beam_space,the matrix that turns towards the targets
+m_scope,D_801BD960,scorpion_targets,"the targets, a bit for each"
+m_scope,D_801D5964,scorpion_packet_pointer,where the next packet goes

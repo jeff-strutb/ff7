@@ -1,0 +1,202 @@
+segment,token,name,meaning
+m_wpsi,func_801B0054,StartSpearThrow,starts the throw of the weapon Spear
+m_wpsi,D_801B2564,spear_model,model of the weapon Spear
+m_wpsi,func_801B008C,StartSlashLanceThrow,starts the throw of the weapon Slash Lance
+m_wpsi,D_801B28E8,slash_lance_model,model of the weapon Slash Lance
+m_wpsi,func_801B00C4,StartTridentThrow,starts the throw of the weapon Trident
+m_wpsi,D_801B30CC,trident_model,model of the weapon Trident
+m_wpsi,func_801B00FC,StartMastAxThrow,starts the throw of the weapon Mast Ax
+m_wpsi,D_801B3B48,mast_ax_model,model of the weapon Mast Ax
+m_wpsi,func_801B0138,StartPartisanThrow,starts the throw of the weapon Partisan
+m_wpsi,D_801B466C,partisan_model,model of the weapon Partisan
+m_wpsi,func_801B0170,StartViperHalberdThrow,starts the throw of the weapon Viper Halberd
+m_wpsi,D_801B5020,viper_halberd_model,model of the weapon Viper Halberd
+m_wpsi,func_801B01AC,StartJavelinThrow,starts the throw of the weapon Javelin
+m_wpsi,D_801B5B44,javelin_model,model of the weapon Javelin
+m_wpsi,func_801B01E4,StartGrowLanceThrow,starts the throw of the weapon Grow Lance
+m_wpsi,D_801B63C8,grow_lance_model,model of the weapon Grow Lance
+m_wpsi,func_801B021C,StartMopThrow,starts the throw of the weapon Mop
+m_wpsi,D_801B6CBC,mop_model,model of the weapon Mop
+m_wpsi,func_801B0254,StartDragoonLanceThrow,starts the throw of the weapon Dragoon Lance
+m_wpsi,D_801B7748,dragoon_lance_model,model of the weapon Dragoon Lance
+m_wpsi,func_801B028C,StartScimitarThrow,starts the throw of the weapon Scimitar
+m_wpsi,D_801B814C,scimitar_model,model of the weapon Scimitar
+m_wpsi,func_801B02C8,StartFlayerThrow,starts the throw of the weapon Flayer
+m_wpsi,D_801B8BF0,flayer_model,model of the weapon Flayer
+m_wpsi,func_801B0300,StartSpiritLanceThrow,starts the throw of the weapon Spirit Lance
+m_wpsi,D_801B95A8,spirit_lance_model,model of the weapon Spirit Lance
+m_wpsi,func_801B033C,StartVenusGospelThrow,starts the throw of the weapon Venus Gospel
+m_wpsi,D_801BA12C,venus_gospel_model,model of the weapon Venus Gospel
+m_wpyu,func_801B0054,StartFourPointShurikenThrow,starts the throw of the weapon Four Point Shuriken
+m_wpyu,D_801B265C,four_point_shuriken_model,model of the weapon Four Point Shuriken
+m_wpyu,func_801B008C,StartBoomerangThrow,starts the throw of the weapon Boomerang
+m_wpyu,D_801B2E40,boomerang_model,model of the weapon Boomerang
+m_wpyu,func_801B00C8,StartPinwheelThrow,starts the throw of the weapon Pinwheel
+m_wpyu,D_801B3774,pinwheel_model,model of the weapon Pinwheel
+m_wpyu,func_801B0100,StartRazorRingThrow,starts the throw of the weapon Razor Ring
+m_wpyu,D_801B4178,razor_ring_model,model of the weapon Razor Ring
+m_wpyu,func_801B013C,StartHawkeyeThrow,starts the throw of the weapon Hawkeye
+m_wpyu,D_801B4B8C,hawkeye_model,model of the weapon Hawkeye
+m_wpyu,func_801B0174,StartCrystalCrossThrow,starts the throw of the weapon Crystal Cross
+m_wpyu,D_801B5420,crystal_cross_model,model of the weapon Crystal Cross
+m_wpyu,func_801B01AC,StartWindSlashThrow,starts the throw of the weapon Wind Slash
+m_wpyu,D_801B6134,wind_slash_model,model of the weapon Wind Slash
+m_wpyu,func_801B01E4,StartTwinViperThrow,starts the throw of the weapon Twin Viper
+m_wpyu,D_801B6B30,twin_viper_model,model of the weapon Twin Viper
+m_wpyu,func_801B021C,StartSpiralShurikenThrow,starts the throw of the weapon Spiral Shuriken
+m_wpyu,D_801B7554,spiral_shuriken_model,model of the weapon Spiral Shuriken
+m_wpyu,func_801B0258,StartSuperballThrow,starts the throw of the weapon Superball
+m_wpyu,D_801B8038,superball_model,model of the weapon Superball
+m_wpyu,func_801B0294,StartMagicShurikenThrow,starts the throw of the weapon Magic Shuriken
+m_wpyu,D_801B871C,magic_shuriken_model,model of the weapon Magic Shuriken
+m_wpyu,func_801B02D0,StartRisingSunThrow,starts the throw of the weapon Rising Sun
+m_wpyu,D_801B9288,rising_sun_model,model of the weapon Rising Sun
+m_wpyu,func_801B030C,StartOritsuruThrow,starts the throw of the weapon Oritsuru
+m_wpyu,D_801B9DDC,oritsuru_model,model of the weapon Oritsuru
+m_wpyu,func_801B0344,StartConformerThrow,starts the throw of the weapon Conformer
+m_wpyu,D_801BA410,conformer_model,model of the weapon Conformer
+m_wpsi,func_801B0000,GiveCidPacketBuffer,gives the effect its buffer for drawing commands
+m_wpsi,func_801B0374,FindAngleForCidWeapon,finds the axis and the angle that turn one direction into another
+m_wpsi,func_801B0450,MakeTurnForCidWeapon,makes the matrix that turns by an angle round any axis
+m_wpsi,func_801B05CC,PutPointOnCidPlane,puts a point onto a plane; not used
+m_wpsi,func_801B06A8,GetCidPlaneHeight,tells how far a point must go straight up to reach a plane; not used
+m_wpsi,D_801BABE0,cid_throw_model_axis,the direction a weapon model points to
+m_wpsi,D_801BABF0,cid_first_packet_buffer,one of the two buffers for drawing commands
+m_wpsi,D_801C6BF0,cid_second_packet_buffer,the other buffer for drawing commands
+m_wpsi,D_801D2BF0,cid_packet_pointer,where the next drawing command of the throw goes
+m_wpsi,D_801D2BF4,cid_packet_task,task that changes the buffers for drawing commands
+m_wpsi,D_801D2BF8,cid_throw_target_mask,the actors that are aimed at
+m_wpsi,D_801D2BFC,cid_throw_target,the actor the weapon is thrown at
+m_wpsi,D_801D2C00,cid_throw_thrower,the actor that throws
+m_wpsi,D_801D2C04,cid_throw_target_place,middle of the target
+m_wpsi,D_801D2C0C,cid_throw_start_place,"middle of the thrower, and its turn behind it"
+m_wpsi,D_801D2C14,cid_throw_facing,the direction the thrower faces
+m_wpsi,D_801D2C24,cid_throw_direction,the direction from thrower to target
+m_wpsi,D_801D2C34,cid_throw_model,the model of the weapon
+m_wpsi,D_801D2C38,cid_throw_motion,"the way the weapon flies: 0 in a bow, 1 straight, 2 with two trails"
+m_wpsi,D_801D2C3C,spirit_lance_place,where the lance is now
+m_wpsi,D_801D2C44,cid_throw_last_place,where the weapon was a frame ago
+m_wpsi,D_801D2C4C,spirit_lance_trail_rings,"the last points of the two trails, in the order they came"
+m_wpsi,D_801D2D24,spirit_lance_trail_points,the places of the points of the two trails
+m_wpsi,D_801D2EA4,spirit_lance_trail_looks,"colours, turn and width of the two trails"
+m_wpsi,func_801B078C,DrawSpiritLanceTrailSection,draws one piece of a band of light
+m_wpsi,func_801B08B4,ProjectSpiritLanceTrailEdge,brings both ends of an edge of the band to the screen
+m_wpsi,func_801B0A2C,ClearSpiritLanceTrails,empties the two trails of light
+m_wpsi,func_801B0A8C,AddSpiritLanceTrailPoint,puts a point into the ring of a trail
+m_wpsi,func_801B0B00,DrawSpiritLanceTrail,draws one of the two bands of light behind the lance
+m_wpsi,func_801B1274,DrawCidArcWeapon,moves and draws a spear that flies in a bow
+m_wpsi,func_801B15DC,DrawCidStraightWeapon,moves and draws a weapon that flies straight
+m_wpsi,func_801B1834,DrawSpiritLance,moves and draws the Spirit Lance
+m_wpsi,func_801B1ADC,RunCidArcFlight,runs the throw of a spear that flies in a bow
+m_wpsi,func_801B1D20,RunCidStraightFlight,runs the throw of a weapon that flies straight
+m_wpsi,func_801B1F10,RunSpiritLanceFlight,runs the throw of the Spirit Lance
+m_wpsi,func_801B22E4,BeginCidWeaponFlight,takes the places and starts the flight of the weapon
+m_wpsi,func_801B24B0,StartCidWeaponThrow,starts the throw of the chosen weapon
+m_wpyu,func_801B0000,GiveYuffiePacketBuffer,gives the effect its buffer for drawing commands
+m_wpyu,func_801B037C,StartCoinThrowEffect,starts the effect of the command Coin
+m_wpyu,func_801B03B8,FindAngleForYuffieWeapon,finds the axis and the angle that turn one direction into another
+m_wpyu,func_801B0494,MakeTurnForYuffieWeapon,makes the matrix that turns by an angle round any axis
+m_wpyu,func_801B0610,PutPointOnYuffiePlane,puts a point onto a plane; not used
+m_wpyu,func_801B06EC,GetYuffiePlaneHeight,tells how far a point must go straight up to reach a plane; not used
+m_wpyu,func_801B07D0,DrawYuffieThroughWeapon,moves and draws a weapon that flies through the target
+m_wpyu,func_801B0A24,DrawYuffieReturnWeapon,moves and draws a weapon that flies out and back
+m_wpyu,func_801B0CD0,DrawYuffieSwarmWeapon,moves and draws the weapon that vanishes after the throw
+m_wpyu,func_801B0F20,DrawYuffieSwarmBlade,moves and draws one of the seven blades
+m_wpyu,func_801B11F8,DrawThrownCoin,moves and draws one coin
+m_wpyu,func_801B14A4,RunYuffieThroughFlight,runs the throw of a weapon that flies through the target
+m_wpyu,func_801B169C,RunYuffieReturnFlight,runs the throw of a weapon that comes back
+m_wpyu,func_801B1878,RunYuffieSwarmFlight,runs the throw of a weapon that comes again as seven blades
+m_wpyu,func_801B1D00,RunCoinThrow,runs the command Coin
+m_wpyu,func_801B23C8,BeginYuffieWeaponFlight,takes the places and starts the flight of the weapon
+m_wpyu,func_801B25A8,StartYuffieWeaponThrow,starts the throw of the chosen weapon
+m_wpyu,D_801BB390,coin_model,model of a coin
+m_wpyu,D_801BBBA4,yuffie_throw_model_axis,the direction a weapon model points to
+m_wpyu,D_801BBBB4,yuffie_first_packet_buffer,one of the two buffers for drawing commands
+m_wpyu,D_801C7BB4,yuffie_second_packet_buffer,the other buffer for drawing commands
+m_wpyu,D_801D3BB4,yuffie_packet_pointer,where the next drawing command of the throw goes
+m_wpyu,D_801D3BB8,yuffie_packet_task,task that changes the buffers for drawing commands
+m_wpyu,D_801D3BBC,coin_throw_target_count,number of targets the coins are thrown at
+m_wpyu,D_801D3BC0,yuffie_throw_target_mask,the actors that are aimed at
+m_wpyu,D_801D3BC4,yuffie_throw_target,the actor the weapon is thrown at
+m_wpyu,D_801D3BC8,yuffie_throw_thrower,the actor that throws
+m_wpyu,D_801D3BCC,yuffie_throw_target_place,middle of the target
+m_wpyu,D_801D3BD4,yuffie_throw_start_place,"middle of the thrower, and its turn behind it"
+m_wpyu,D_801D3BDC,yuffie_throw_facing,the direction the thrower faces; not used
+m_wpyu,D_801D3BEC,yuffie_throw_direction,the direction from thrower to target
+m_wpyu,D_801D3BFC,yuffie_throw_model,the model of the weapon
+m_wpyu,D_801D3C00,yuffie_throw_motion,"the way the weapon flies: 0 through the target, 1 there and back, 2 as seven blades, 3 coins"
+m_wpyu,D_801D3C04,coin_throw_targets,"the targets of the coins with place, size and coins so far"
+m_wpyu,D_801D3C7C,coin_throw_order,the targets in the order of this round
+m_wpyu,D_801D3C94,coin_throw_turn,how many targets had their coins in this round
+m_wpyu,D_801D3C98,coin_throw_step,"step of the coin throw: 1 mix the order, 0 throw, 2 all coins are thrown"
+m_wpyu,D_801D3C9C,coin_throw_share,"coins for each target, 24 shared out"
+m_w_wind,func_801B0010,DrawWhiteWindPicture,moves and draws one picture of the wind
+m_w_wind,func_801B0208,RunWhiteWind,sends out the pictures and shows the hits
+m_w_wind,func_801B0460,GiveWhiteWindPacketBuffer,"gives the effect its buffer for drawing commands, one of two by turns"
+m_w_wind,func_801B04C0,StartWhiteWindEffect,starts the enemy skill White Wind
+m_w_wind,D_801B061C,white_wind_textures,the pictures for the texture memory
+m_w_wind,D_801B483C,white_wind_angles,the way the next picture flies
+m_w_wind,D_801B484C,white_wind_pictures_per_frame,"six with one target, three with several"
+m_w_wind,D_801B4850,white_wind_targets,the targets as bits
+m_w_wind,D_801B4854,white_wind_packet_buffers,the two buffers for drawing commands
+m_w_wind,D_801D4854,white_wind_packet_pointer,where the next drawing command of the wind goes
+m_yami,func_801B0000,StartConfuMissileEffect,the way into the program
+m_yami,func_801B0020,GiveConfuMissilePacketBuffer,"gives the effect its buffer for drawing commands, one of two by turns"
+m_yami,func_801B008C,DrawConfuMissileHitMark,draws one of the marks at the target
+m_yami,func_801B0144,DrawConfuMissileExplosion,draws one explosion that flies off the target
+m_yami,func_801B0264,RunFlyingConfuMissile,"moves and draws the missile with its jet, smoke and sparks"
+m_yami,func_801B0878,RunConfuMissile,runs the attack on one target
+m_yami,func_801B0C9C,FireConfuMissileAtTarget,starts the attack on one target
+m_yami,func_801B0D5C,StartConfuMissileOnTargets,starts the attack on all targets
+m_yami,D_801B0DD8,confu_missile_textures,the pictures for the texture memory
+m_yami,D_801D5A24,confu_missile_jet_frames,number of pictures of the jet
+m_yami,D_801D5B0C,confu_missile_explosion_frames,number of pictures of the explosion
+m_yami,D_801D5C94,confu_missile_hit_mark_frames,number of pictures of the hit mark
+m_yami,D_801D5D58,confu_missile_hit_mark_request,how the hit mark is drawn
+m_yami,D_801D5D64,confu_missile_explosion_request,how the explosion is drawn
+m_yami,D_801D5D70,confu_missile_scale,size of the missile
+m_yami,D_801D5D80,confu_missile_model_request,how the missile is drawn
+m_yami,D_801D5D90,confu_missile_jet_request,how the jet is drawn
+m_yami,D_801D5D9C,confu_missile_smoke_request,how a puff of smoke is drawn
+m_yami,D_801D5DA8,confu_missile_models,the ten forms of the missile
+m_yami,D_801D5DD4,confu_missile_packet_buffers,the two buffers for drawing commands
+m_yami,D_801EDDD4,confu_missile_packet_pointer,where the next drawing command of the missile goes
+m_yu_waku,func_801B0000,StartFascinationEffect,the way into the program
+m_yu_waku,func_801B0020,GiveFascinationPacketBuffer,gives the effect its buffer for drawing commands and gives the stage its light back at the end
+m_yu_waku,func_801B00B0,DrawFascinationHitMark,draws one mark that flies off the target
+m_yu_waku,func_801B01EC,DrawFascinationGlitter,draws one piece of glitter that floats behind the heart
+m_yu_waku,func_801B0370,DrawFascinationFallingGlitter,draws one piece of glitter that falls from the heart
+m_yu_waku,func_801B046C,RunFascinationHeart,moves and draws the heart and strews the glitter
+m_yu_waku,func_801B0A48,RunFascination,runs the attack on one target
+m_yu_waku,func_801B0D08,StartFascinationAtTarget,starts the attack on one target
+m_yu_waku,func_801B0DC8,StartFascinationOnTargets,starts the attack on all targets
+m_yu_waku,D_801B0E74,fascination_textures,the pictures for the texture memory
+m_yu_waku,D_801CCF74,fascination_halo_model,model of the halo round the heart
+m_yu_waku,D_801D0588,fascination_hit_mark_frames,number of pictures of the hit mark
+m_yu_waku,D_801D070C,fascination_hit_mark_request,how the hit mark is drawn
+m_yu_waku,D_801D0718,fascination_glitter_request,how the floating glitter is drawn
+m_yu_waku,D_801D0724,fascination_glitter_animations,the four kinds of floating glitter
+m_yu_waku,D_801D0734,fascination_falling_glitter_request,how the falling glitter is drawn
+m_yu_waku,D_801D0740,fascination_falling_glitter_animations,the four kinds of falling glitter
+m_yu_waku,D_801D0750,fascination_heart_request,how the heart and its halo are drawn
+m_yu_waku,D_801D0760,fascination_heart_models,the seven forms of the heart
+m_yu_waku,D_801D077C,fascination_unused_level,goes up and down again during the attack; nothing reads it
+m_yu_waku,D_801D0780,fascination_glitter_angle,where at the edge of the heart the next glitter falls
+m_yu_waku,D_801D0784,fascination_packet_buffers,the two buffers for drawing commands
+m_yu_waku,D_801E8784,fascination_packet_pointer,where the next drawing command of the effect goes
+m_zenbaku,func_801B0000,GiveFullBlastPacketBuffer,gives the effect its buffer for drawing commands
+m_zenbaku,func_801B0054,StartFullBlastEffect,the way into the program
+m_zenbaku,func_801B0074,DrawFullBlastExplosion,draws one explosion
+m_zenbaku,func_801B018C,DrawFullBlastSmoke,draws one cloud of smoke
+m_zenbaku,func_801B02A4,RunFullBlast,"runs the explosions, their sounds and the hits"
+m_zenbaku,func_801B07A4,PrepareFullBlast,works out the field of the explosions
+m_zenbaku,func_801B0860,StartFullBlastTasks,starts the tasks of the effect
+m_zenbaku,D_801C10F8,full_blast_explosion_request,how an explosion is drawn
+m_zenbaku,D_801C1104,full_blast_smoke_request,how a cloud of smoke is drawn
+m_zenbaku,D_801C1110,full_blast_first_packet_buffer,one of the two buffers for drawing commands
+m_zenbaku,D_801CD110,full_blast_second_packet_buffer,the other buffer for drawing commands
+m_zenbaku,D_801D9110,full_blast_packet_pointer,where the next drawing command of the effect goes
+m_zenbaku,D_801D9114,full_blast_packet_task,task that changes the buffers for drawing commands
+m_zenbaku,D_801D9118,full_blast_targets,the targets as bits
+m_zenbaku,D_801D911C,full_blast_next_place,number of the place that is set next
+m_zenbaku,D_801D9120,full_blast_places,"a ring of places for the pictures, with their sizes"

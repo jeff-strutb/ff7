@@ -1,0 +1,137 @@
+segment,token,name,meaning
+m_jammer,func_801B0000,StartJammerEffect,the way into the effect: starts it on the targets
+m_jammer,func_801B0B44,StartJammerTargets,"starts the effect: its packets, its textures and one task for each target, four frames apart"
+m_jammer,D_801D126C,jammer_spark_request,how a spark at the target is drawn
+m_jammer,D_801D1284,jammer_burst_request,how the light that opens at the target is drawn
+m_jammer2,D_801D50B0,jammer2_burst_request,how the light that opens at a target is drawn
+m_jibaku1,D_801B857C,jibaku1_blast_request,how a burst of fire is drawn
+m_jibaku2,func_801B0000,StartJibaku2Effect,the way into the effect: starts it on the targets
+m_jibasiri,func_801B0000,StartJibasiriEffect,the way into the attack: starts it on the targets
+m_jibasiri,func_801B1094,StartJibasiriTargets,"starts the attack: its packets, its textures and one task for each target, four frames apart"
+m_jibasiri,D_801C189C,jibasiri_whirl_request,how the whirl at the ground is drawn
+m_jibasiri,D_801C18AC,jibasiri_dust_request,how a burst of dust on the way of the wave is drawn
+m_jibasiri,D_801C18B8,jibasiri_stone_request,how a glowing piece that is thrown up is drawn
+m_jibasiri,D_801C18CC,jibasiri_burst_request,how a flare of the wave is drawn
+m_jinrai,D_801B5220,greased_lightning_cut_request,how a flash at the target is drawn
+m_joker1,func_801B0000,Joker1PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_joker1,D_801B799C,joker1_first_packet_buffer,one of the two buffers for drawing commands
+m_joker1,D_801C399C,joker1_second_packet_buffer,the other buffer for drawing commands
+m_joker1,func_801B02D4,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_joker1,func_801B03B0,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_joker2,func_801B0000,Joker2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_joker2,D_801C0254,joker2_first_packet_buffer,one of the two buffers for drawing commands
+m_joker2,D_801CC254,joker2_second_packet_buffer,the other buffer for drawing commands
+m_joker2,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_joker2,func_801B03A8,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_joker2,func_801B0054,StartJoker2Effect,the way into the attack: starts it on the targets
+m_kaen,func_801B0010,StartKaenEffect,the way into the attack: starts it on the targets
+m_kaen,func_801B0EAC,StartKaenOnTarget,"starts the attack on one target, with its way from the attacker to the middle of the target"
+m_kaen,D_801D3EE0,kaen_stone_request,how a glowing piece of the burst ball of fire is drawn
+m_kaen2,func_801B0000,StartKaen2Effect,the way into the attack: starts it on the targets
+m_kaen2,func_801B10BC,StartKaen2Targets,"starts the attack: its packets, its textures and one task for each target, four frames apart"
+m_kaen2,D_801D40E0,kaen2_stone_request,how a glowing piece of a burst ball of fire is drawn
+m_kaeru,func_801B0000,FrogSongPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kaeru,D_801BD290,frog_song_first_packet_buffer,one of the two buffers for drawing commands
+m_kaeru,D_801C9290,frog_song_second_packet_buffer,the other buffer for drawing commands
+m_kaeru,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_kaeru,func_801B03A8,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_kaeru,func_801B0054,StartFrogSongEffect,the way into the enemy skill Frog Song
+m_kafun,D_801D16AC,kahun_puff_request,how a puff at the target is drawn
+m_kafun,D_801D16C8,kahun_cone_scale,the length and the width of the swirl that lies between the two actors
+m_kafun,D_801D16D8,kahun_cone_request,how the swirl between the two actors is drawn
+m_kakusan,func_801B0000,StartKakusanEffect,the way into the attack: starts it on the targets
+m_kakusan,D_801D1804,kakusan_spark_request,how a burst at a target is drawn
+m_kama2,D_801D12F4,kama2_spark_request,how a spark at the target is drawn
+m_kama2,D_801D1314,kama2_puff_request,how a puff at the attacker is drawn
+m_kien,D_801C20D4,kiengiri_spark_request,how a spark at the target is drawn
+m_knights,D_801EC370,knight_table_colours,"a colour for each knight, the same light blue for all; it is put in the knight's record, where nothing known reads it"
+m_knights,Knight.unkBAC,tableColour,the colour the table has for the knight; nothing known reads it
+m_korosi,func_801B0000,KorosiPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_korosi,D_801D11D0,korosi_first_packet_buffer,one of the two buffers for drawing commands
+m_korosi,D_801DD1D0,korosi_second_packet_buffer,the other buffer for drawing commands
+m_korosi,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_korosi,func_801B03A8,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_korosi,func_801B0054,StartKorosiEffect,the way into the attack: starts it on the targets
+m_korosi,D_801D11C4,korosi_strike_request,how one of the three flashes is drawn
+m_koudan1,func_801B0030,StartKoudan1Effect,the way into the attack with the ball of light
+m_koudan2,D_801CBA40,koudan2_flash_request,how the flash where the balls burst is drawn
+m_kujata,D_801EFCE0,kjata_billboard_matrix,size and place of the last picture that faces the camera
+m_kujata,D_801F04B4,kjata_unused_number_a,set to 0 when the lightning is cut into triangles; nothing known reads it
+m_kujata,D_801F04B6,kjata_unused_number_b,set to -600 when the lightning is cut into triangles; nothing known reads it
+m_kujata,D_801F04B8,kjata_unused_number_c,set to 0 when the lightning is cut into triangles; nothing known reads it
+m_kujata,D_801F04BA,kjata_unused_number_d,set to 600 when the lightning is cut into triangles; nothing known reads it
+m_kujata,D_801F04BC,kjata_unused_number_e,set to -1000 when the lightning is cut into triangles; nothing known reads it
+m_kujata,D_801F04BE,kjata_unused_number_f,set to -500 when the lightning is cut into triangles; nothing known reads it
+m_kujata,D_801F04C0,kjata_unused_number_g,set to 0 when the lightning is cut into triangles; nothing known reads it
+m_kujata,D_801F04C2,kjata_unused_number_h,set to -500 when the lightning is cut into triangles; nothing known reads it
+m_kujata,BattleFrame.unk4070,layers,"the short lists of drawing commands beside the one that is ordered by depth, four bytes for each list; the third is drawn before what has a depth"
+m_kusai,func_801B0000,BadBreathPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kusai,D_801B698C,bad_breath_first_packet_buffer,one of the two buffers for drawing commands
+m_kusai,D_801C298C,bad_breath_second_packet_buffer,the other buffer for drawing commands
+m_lasboss,D_801D6AC4,lasboss1_hit_picture_request,how a hit picture at the edge of the orb is drawn
+m_lasboss2,func_801B0000,StartSuperNovaEffect,the way into the attack: starts it on the targets
+m_laser,func_801B0000,StartShortLaserEffect,the way into the effect: starts it on the targets
+m_laser2,D_801B3060,blue_laser_spark_request,how a spark at the target is drawn
+m_lgirl,func_801B0000,LuckyGirlPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_lgirl,D_801D0EBC,lucky_girl_first_packet_buffer,one of the two buffers for drawing commands
+m_lgirl,D_801DCEBC,lucky_girl_second_packet_buffer,the other buffer for drawing commands
+m_lunatic,func_801B0000,LunaticHighPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_lunatic,D_801CA3D8,lunatic_high_first_packet_buffer,one of the two buffers for drawing commands
+m_lunatic,D_801D63D8,lunatic_high_second_packet_buffer,the other buffer for drawing commands
+m_lv4jibak,func_801B001C,Level4SuicidePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_lv4jibak,D_801B7D2C,level4_suicide_first_packet_buffer,one of the two buffers for drawing commands
+m_lv4jibak,D_801C3D2C,level4_suicide_second_packet_buffer,the other buffer for drawing commands
+m_lv4jibak,func_801B02E8,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_lv4jibak,func_801B03C4,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_lv4jibak,func_801B0070,StartLevel4SuicideEffect,the way into the enemy skill Level 4 Suicide
+m_lv5deth,func_801B0000,Level5DeathPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_lv5deth,D_801C0E50,level5_death_first_packet_buffer,one of the two buffers for drawing commands
+m_lv5deth,D_801CCE50,level5_death_second_packet_buffer,the other buffer for drawing commands
+m_magend,func_801B0000,StartMagendEffect,the way into the effect: starts it on the targets
+m_magend,func_801B0448,StartMagendTargets,"starts the effect: its packets, its textures and one task for each target, four frames apart"
+m_magikal,func_801B0000,MagicBreathPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_magikal,D_801C09AC,magic_breath_first_packet_buffer,one of the two buffers for drawing commands
+m_magikal,D_801CC9AC,magic_breath_second_packet_buffer,the other buffer for drawing commands
+m_magikal,D_801C09A0,magic_breath_cloud_request,how a ball of light is drawn
+m_matra,func_801B001C,MatraMagicPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_matra,D_801B8890,matra_magic_first_packet_buffer,one of the two buffers for drawing commands
+m_matra,D_801CA890,matra_magic_second_packet_buffer,the other buffer for drawing commands
+m_matra,func_801B02E8,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_matra,func_801B03C4,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_matra,func_801B0070,StartMatraMagicEffect,the way into the enemy skill Matra Magic
+m_matra,D_801B8864,matra_magic_forward,"the way straight ahead, turned with the attacker at the start; nothing known reads it after that"
+m_matra,D_801B8884,matra_magic_blast_request,how the blast of a missile is drawn
+m_matra,D_801DC8B4,matra_magic_spare_a,set to 0 at the start; nothing known reads it
+m_matra,D_801DC8B8,matra_magic_spare_b,set to 0 at the start; nothing known reads it
+m_matra,Missile.unk18,passFrames,set to 0 when the missile leaves; nothing known reads it. The name is that of the PC version
+m_mdance,func_801B0000,MogDancePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_mdance,D_801B6290,mog_dance_first_packet_buffer,one of the two buffers for drawing commands
+m_mdance,D_801C2290,mog_dance_second_packet_buffer,the other buffer for drawing commands
+m_mgbeam,D_801B3C5C,mgbeam_flash_animation,the animated sprite of the flame at the muzzle
+m_mgbeam,D_801B3CC4,mgbeam_flash_request,how the flame at the muzzle is drawn
+m_minimam,func_801B0000,MiniPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_minimam,D_801B48AC,mini_first_packet_buffer,one of the two buffers for drawing commands
+m_minimam,D_801C08AC,mini_second_packet_buffer,the other buffer for drawing commands
+m_missile,D_801C99A0,misairu_blast_request,how an explosion at the target is drawn
+m_mizu,func_801B0000,StartMizuEffect,the way into the attack: starts it on the targets
+m_mizufuki,D_801D1910,mizufuki_puff_animation,the animated sprite of a puff that flies out of the fountain
+m_mizufuki,D_801D1D44,mizufuki_burst_request,how the burst at the attacker is drawn
+m_mizufuki,D_801D1D50,mizufuki_puff_request,how a puff that flies out of the fountain is drawn
+m_mrain,func_801B0000,MeteorainPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_mrain,D_801D5820,meteorain_first_packet_buffer,one of the two buffers for drawing commands
+m_mrain,D_801E1820,meteorain_second_packet_buffer,the other buffer for drawing commands
+m_mrain,func_801B02D4,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_mrain,func_801B03B0,DistanceDownToPlane,tells how far a point is from a plane measured straight up or down; nothing here is known to call it
+m_mrain,D_801D2A28,meteorain_still_smoke_animation,the animated sprite of a puff of smoke that does not move
+m_mrain,D_801D57F8,meteorain_still_smoke_request,how a puff of smoke that does not move is drawn; nothing known starts the task that uses it
+m_mrain,FaceOrder.unk03,alwaysZero,"set to 0 for every face; nothing reads it by itself, it moves with its neighbours when two entries change places"
+m_mrain,BattleFrame.unk4070,layers,"the short lists of drawing commands beside the one that is ordered by depth, four bytes for each list; the third is drawn before what has a depth"
+m_mytyg,func_801B0000,BigGuardPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_mytyg,D_801C196C,big_guard_first_packet_buffer,one of the two buffers for drawing commands
+m_mytyg,D_801CD96C,big_guard_second_packet_buffer,the other buffer for drawing commands
+m_nadare,func_801B0000,StartNadareEffect,the way into the avalanche
+m_nadare,D_801D534C,nadare_spark_request,how a burst at a target is drawn
+m_nanntoka,func_801B0018,PandorasBoxPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_nanntoka,D_801C3EF0,pandoras_box_first_packet_buffer,one of the two buffers for drawing commands
+m_nanntoka,D_801CFEF0,pandoras_box_second_packet_buffer,the other buffer for drawing commands
+m_nanntoka,D_801E2DE8,pandoras_box_started,set to 1 at the start; nothing known reads it

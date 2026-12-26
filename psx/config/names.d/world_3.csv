@@ -1,0 +1,139 @@
+segment,token,name,meaning
+world,func_800AF0A0,SetMeteorShown,shows or hides Meteor in the sky
+world,func_800AF0B0,WorldPointsInit,turns all special places off and sets the usual light
+world,func_800AF110,WorldLightReset,sets the usual light of the map
+world,func_800AF1A8,SelectWorldPoint,chooses the special place the next settings are for
+world,func_800AF1E8,SetWorldPointMesh,sets the mesh the chosen place lies in
+world,func_800AF24C,SetWorldPointOffset,sets where in its mesh the chosen place lies
+world,func_800AF2A4,SetWorldPointLight,sets the colour of the light at the chosen place
+world,func_800AF2E4,SetWorldPointFadeRange,sets over what distance the chosen place's colours fade in
+world,func_800AF304,SetWorldPointRadius,sets the distance within which the chosen place's colours are full
+world,func_800AF324,SetWorldPointSkyTop,sets the upper colour of the sky at the chosen place
+world,func_800AF364,SetWorldPointSkyBottom,sets the lower colour of the sky at the chosen place
+world,func_800AF3A4,WorldPointsApply,mixes light and sky by the special places nearby
+world,func_800AF96C,GetSelectedPointDistance,gives the distance to the chosen place
+world,func_800AF9A0,GetSelectedPointAngle,gives the angle to the chosen place
+world,func_800AF9DC,WorldFadeInit,makes the three layers over the picture
+world,func_800AFCC8,WorldFadeFrame,moves the three layers on and draws them
+world,func_800AFFBC,StartWorldFadeIn,starts to brighten the picture
+world,func_800B0098,StartWorldFadeOut,starts to darken the picture
+world,func_800B017C,WorldFadeLayerRise,has a layer come up
+world,func_800B01C4,WorldFadeLayerFall,has a layer go away
+world,func_800B0200,WorldFadeLayerShow,shows a layer for 100 frames
+world,func_800B0240,WorldFadeHasEnded,says whether the fade of the picture has ended
+world,func_800B0250,WaterFogReadColours,reads the colours the tables of the ground are made from
+world,func_800B0334,WaterFogMakeTable,makes the colour table of one step of distance
+world,func_800B04AC,MidgarZolomInit,makes the pieces of the snake
+world,func_800B0670,MidgarZolomReset,puts the whole snake at one end of the swamp
+world,func_800B075C,StartMidgarZolom,"puts the snake into the swamp, unless it is there"
+world,func_800B0794,MidgarZolomIsNear,says whether the snake is there and the player is by the swamp
+world,func_800B0800,GetSwampEntrySide,gives the side from which the player came into the swamp
+world,func_800B0810,MidgarZolomSwim,moves the snake's head on by one step
+world,func_800B0BF4,MidgarZolomDraw,draws the snake
+world,func_800B0D98,PlaceMidgarZolom,finds the ground below the snake's head
+world,func_800B0E84,MidgarZolomFrame,one frame of the snake
+world,func_800B104C,ChocoboPathInit,sets the paths of chocobos up
+world,func_800B10AC,ChocoboPathAddMesh,gets a mesh ready for the search
+world,func_800B11C4,ChocoboPathCrossEdge,takes the path over an edge of its last triangle
+world,func_800B1650,ChocoboPathFirstIsBetter,says which of two edges the path should cross
+world,func_800B190C,ChocoboPathSearchStep,one step of the search for the path
+world,func_800B1C80,ExtendChocoboPath,continues the path in the next mesh
+world,func_800B21E4,StartChocoboPath,starts the search for a path
+world,func_800B2304,ChocoboPathFirstEdge,chooses the edge over which the path leaves its first triangle
+world,func_800B2638,ChocoboPathGetPlace,gives the middle of a triangle of the path
+world,func_800B271C,PlaceChocoboOnPath,puts a chocobo on the path that was found
+world,func_800B28CC,ChocoboWalkEnd,ends the walk of a chocobo at the end of its path
+world,func_800B29CC,ChocoboWalkMove,moves the chocobos on their path by one frame
+world,func_800B2E90,ChocoboWalkFrame,one frame of the chocobos that walk by themselves
+world,func_800B2F94,SetChocoboPathStep,sets the way the chocobos walk the path
+world,func_800B2FA4,GetChocoboPathResult,tells how the search for the path ended
+world,func_800B2FD0,IsChocoboWalking,tells whether a chocobo is on its way
+world,func_800B3018,ChocoboWalkAskFollow,has the end of the search start what follows it
+world,func_800B3044,ResetSnowfield,starts the snowfield anew
+world,func_800B307C,SnowfieldFrame,one frame of the gusts and the markers
+world,func_800B32F0,GetSnowMarker,gives the number of the marker that is set next
+world,func_800B3300,SetRopeBridges,puts back the state of the rope bridges
+world,func_800B3350,GetRopeBridges,gives the state of the rope bridges
+world,func_800B338C,RopeBridgeFind,gives the rope bridge in a mesh
+world,func_800B3418,SwingRopeBridge,lets the rope bridge in a mesh swing
+world,func_800B37E0,RopeBridgeAddShift,adds the movement of the bridge to a step of the player
+world,func_800B3828,RopeBridgesFrame,one frame of the strength with which the bridges swing
+world,func_800B392C,WorldEffectsInit,sets the pictures on the map up
+world,func_800B39B4,WorldEffectAdd,puts a picture on the map
+world,func_800B3C40,WorldEffectDraw,draws one picture on the map
+world,func_800B40B4,WorldEffectsDraw,draws all pictures on the map
+world,func_800B4244,WorldEffectsMove,moves all pictures on the map on by one frame
+world,func_800B45DC,AddWorldEntityEffects,"adds the dust, wake and exhaust of a model for this frame"
+world,func_800B5274,StartHighwindBoardEffect,starts the picture shown when the player goes aboard the airship
+world,func_800B5314,StartWorldEntityEffect,starts an effect at a model
+world,func_800B579C,SetWorldEffectTimer,starts an effect timer
+world,func_800B57C0,StopWorldEffectTimer,stops an effect timer
+world,func_800B57DC,WorldEffectsFrame,one frame of the pictures on the map
+world,func_800B58F8,GroundPictureMakeShadow,makes the shadow of a model for both picture buffers
+world,func_800B59F4,GroundPictureDraw,draws a picture flat on the ground
+world,D_800BD144,world_path_triangle,the triangle the search for a path reached last
+world,D_800C6808,world_light_directions,the usual directions of the light
+world,D_800C6828,water_light_directions,the directions of the light under water
+world,D_800C6848,world_light_colours,the usual colours of the light
+world,D_800C6868,water_fog_added,"what is added to the blue, for each of the sixteen steps"
+world,D_800C68A8,water_fog_scale,"what the colours are scaled by, for each of the sixteen steps"
+world,D_800C68E8,rope_bridges,"place, turn, swing and corners of the three bridges"
+world,D_800C6924,world_effect_kinds,the first frame of each kind of picture and whether it lies flat
+world,D_800C6A10,world_effect_frames,"time, look, size and texture of each frame"
+world,D_8010AE4C,swamp_last_ground,the ground below the player in the last frame
+world,D_8010AE50,swamp_last_kind,what func_800A9174 gave in the last frame
+world,D_8010B178,world_points,the sixteen special places
+world,D_8010B3B8,world_point_chosen,the special place the settings are for
+world,D_8010B3BC,fade_layer_sprites,three layers for each picture buffer
+world,D_8010B434,fade_layer_modes,the draw modes of the layers
+world,D_8010B47C,fade_layer_steps,what each layer changes by in a frame
+world,D_8010B488,fade_layer_levels,the strength of each layer
+world,D_8010B494,fade_layer_most,the greatest strength of each layer
+world,D_8010B4A0,fade_layer_hold_times,frames each layer of the fade waits
+world,D_8010B4AC,water_fog_colours,the 256 colours as vectors
+world,D_8010BCAC,water_fog_noise,"a random part for each colour, so that the tables do not band"
+world,D_8010C0AC,water_fog_table,the colours read from and written to the video memory
+world,D_8010C2AC,zolom_trail,where the snake's head was in the last 48 frames
+world,D_8010C42C,zolom_head,the entry of the trail the head is at
+world,D_8010C430,zolom_polys,twelve pieces for each picture buffer
+world,D_8010C7F0,zolom_turn,the direction the snake swims in
+world,D_8010C7F4,zolom_turn_time,frames until it chooses another turn
+world,D_8010C7F8,zolom_turn_step,what the direction changes by in a frame
+world,D_8010C800,zolom_has_ground,there is ground below the head
+world,D_8010C804,zolom_is_there,the snake is in the swamp
+world,D_8010C808,swamp_entry_side,1 when the player came in from the side of the greater x
+world,D_8010C80C,zolom_kept_ground,"six places on the ground, kept to find the next one faster"
+world,D_8010C83C,chocobo_path,the forty triangles of the path
+world,D_8010CA1C,chocobo_path_last,the last step of the path while the search runs
+world,D_8010CA20,chocobo_path_end,the last step of the path that was found
+world,D_8010CA24,chocobo_path_meshes,the twenty meshes the search has been in
+world,D_8010CA74,chocobo_path_meshes_end,the end of the list of meshes
+world,D_8010CA78,chocobo_path_crossing,"the side of the mesh the path leaves over, 1 to 4; -1 when it has to go back"
+world,D_8010CA7C,chocobo_path_next_column,the column of the mesh the search waits for
+world,D_8010CA80,chocobo_path_next_row,the row of the mesh the search waits for
+world,D_8010CA84,chocobo_path_entry,where the path comes into the next mesh
+world,D_8010CA8C,chocobo_path_state,"0 idle, 1 searching, 2 found, 3 not found"
+world,D_8010CA90,chocobo_walk_aims,where each walker goes to now
+world,D_8010CAC0,chocobo_walk_steps,the step of the path each walker is at
+world,D_8010CACC,chocobo_walk_marks,"what each walker does, 0 for nothing"
+world,D_8010CAD8,chocobo_walk_angles,the direction of each walker
+world,D_8010CAE4,chocobo_walk_distances,how far each walker was from its aim in the last frame
+world,D_8010CAF0,chocobo_walk_way,"1 to the player, 2 away with its rider, 3 away and gone"
+world,D_8010CAF4,chocobo_walk_follow,the end of the search is to start what follows it
+world,D_8010CAF8,chocobo_path_by_farm,the path leads to the gate of the farm
+world,D_8010CAFC,snow_marker,the number of the marker that is set next
+world,D_8010CB00,snow_gust_turn,what the view turns by in a frame of the gust
+world,D_8010CB04,snow_gust_time,frames until the gust has ended
+world,D_8010CB08,snow_gust_length,the time at which the gust begins
+world,D_8010CB0C,snow_gust_first_time,what the time was set to last
+world,D_8010CB10,snow_gust_angle,the way the model looked when the gust began
+world,D_8010CB14,rope_bridge_time,the time of the swinging
+world,D_8010CB18,rope_bridge_shift_x,what the player is moved by in x
+world,D_8010CB1C,rope_bridge_shift_z,what the player is moved by in z
+world,D_8010CB24,world_effects,the 32 records of pictures
+world,D_8010D9A4,world_effects_free,the records not in use
+world,D_8010D9A8,world_effects_active,the pictures on the map
+world,D_8010D9AC,world_effects_ended,the pictures that ended in this frame
+world,D_8010D9B0,world_effects_ended_last,the last of them
+world,D_8010D9B4,world_effects_time,counts the frames
+world,D_8010D9B8,world_effect_timers,two effects that start again and again

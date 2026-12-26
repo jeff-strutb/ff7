@@ -1,0 +1,101 @@
+segment,token,name,meaning
+field,func_800CD0C4,OpcodeGatewaysOff,"opcode D2: shuts the lines that lead to other fields, or opens them"
+field,func_800CD16C,OpcodeScrollSet,opcode 64: puts the view at a point at once
+field,func_800CD214,OpcodeScrollToPlayer,opcode 62: moves the view to the player's model
+field,func_800CD2E8,OpcodeScrollToEntity,opcode 63: moves the view to the model of an entity
+field,func_800CD3F0,OpcodeScrollToMember,opcode 6F: moves the view to the model of a member of the party
+field,func_800CD554,OpcodeScrollFollow,opcode 65: lets the view follow the player's model again
+field,func_800CD5F0,OpcodeScrollSmooth,"opcode 66: moves the view to a point, slow at both ends"
+field,func_800CD6B0,OpcodeScrollEven,opcode 68: moves the view to a point in even steps
+field,func_800CD770,OpcodeScrollWait,opcode 67: waits until the view has arrived
+field,func_800CD834,OpcodePaletteRead,opcode E5: reads a palette of the field into a stored row
+field,func_800CD91C,OpcodePaletteReadPart,opcode EB: reads a part of a palette of the field into a stored row
+field,func_800CDA24,OpcodePaletteWrite,opcode E6: writes a stored row to a palette of the field
+field,func_800CDB0C,OpcodePaletteWritePart,opcode EC: writes a part of a stored row to a palette of the field
+field,func_800CDC14,RectClear,clears a rectangle
+field,func_800CDC28,OpcodePaletteCopy,opcode E7: copies the first colours of a stored row to another
+field,func_800CDD40,OpcodePaletteCopyPart,opcode ED: copies a part of a stored row to any place in another
+field,func_800CDE8C,OpcodePaletteRotate,"opcode E8: copies a stored row to another, turned round by some places"
+field,func_800CE054,OpcodePaletteRotatePart,opcode EE: the same for a part of a row
+field,func_800CE214,OpcodePaletteAdd,opcode E9: adds a colour to the first colours of a stored row
+field,func_800CE480,OpcodePaletteAddPart,opcode EF: adds a colour to a part of a stored row
+field,func_800CE6F4,OpcodePaletteMultiply,opcode EA: multiplies the first colours of a stored row by a colour
+field,func_800CE904,OpcodePaletteMultiplyPart,opcode DF: multiplies a part of a stored row by a colour
+field,func_800CEB20,PlayerModelFromParty,gives the player the model of the party's first member
+field,func_800CEB94,OpcodeCharacterEntity,opcode A0: says which character the entity is
+field,func_800CEE44,OpcodePartyAdd,opcode C8: takes a character into the party
+field,func_800CF028,OpcodePartyRemove,opcode C9: takes a character out of the party
+field,func_800CF140,OpcodePartySet,opcode CA: sets the whole party
+field,func_800CF200,OpcodePartySetFromVars,opcode 0A: sets the whole party from variables
+field,func_800CF2BC,OpcodePartyGet,opcode 0B: puts the members of the party into three variables
+field,func_800CF368,FieldPartySet,sets the whole party of the field from a list
+field,func_800CF4CC,PartyCompare,finds who is new in a party and who has left it
+field,func_800CF5A0,MenuPartySync,makes the party of the menu the same as the party of the field
+field,func_800CF60C,SyncFieldParty,makes the party of the field the same as the party of the menu
+field,func_800CF66C,PartyTakeOut,takes characters out of a party
+field,func_800CF6C0,PartyFillEmpty,puts characters into the empty places of a party
+field,func_800CF718,OpcodeIfInParty,opcode CB: skips a part of the script unless a character is in the party
+field,func_800CF874,OpcodeIfAvailable,opcode CC: skips a part of the script unless a character is available
+field,func_800CF9B8,OpcodeCharacterAvailable,"opcode CD: makes a character available, or takes that back"
+field,func_800CFAF0,OpcodeCharacterLock,"opcode CE: locks a character, so the player cannot move him in or out of the party"
+field,func_800CFB84,OpcodeCharacterUnlock,opcode CF: unlocks a character
+field,func_800CFC1C,OpcodeModelSolid,opcode C7: says whether others can walk through the entity's model
+field,func_800CFCE4,OpcodeViewHeight,opcode 6A: changes the height above a model that the view looks at
+field,func_800CFE78,OpcodePartyJoin,opcode 08: lets the party walk into its first member
+field,func_800D0180,OpcodePartySplit,opcode 09: lets the party walk out of its first member
+field,func_800D0518,MemberJoinStep,moves one member of the party a step on his way to the first one
+field,func_800D0938,MemberSplitStep,moves one member of the party a step on his way out of the first one
+field,func_800D0B4C,MemberWalkStart,"sends a member of the party to a place, in a given time"
+field,func_800D1200,MemberWalkIsOver,"tells whether a member of the party has reached his place, and ends the walk"
+field,func_800D1350,ModelTurnStart,starts a smooth turn of an entity's model
+field,func_800D152C,ModelTurnIsOver,"tells whether an entity's model has finished its turn, and ends the turn"
+field,func_800D1654,OpcodeFade,opcode 6B: starts a fade of the picture
+field,func_800D184C,OpcodeFadeToColour,opcode 25: starts a fade to a colour in a number of steps
+field,func_800D195C,OpcodeFadeWait,opcode 6C: waits until the fade is over
+field,func_800D1A80,OpcodeTriangleLock,"opcode 6D: locks a triangle of the ground, or opens it"
+field,func_800D1B94,OpcodeWindowColourGet,opcode 56: puts the colour of a corner of the windows into three variables
+field,func_800D1C68,OpcodeWindowColourSet,opcode 57: sets the colour of a corner of the windows
+field,func_800D1D3C,OpcodePreviousField,opcode 6E: puts the field the player came from into a variable
+field,func_800D1DB8,OpcodeShake,"opcode 5E: shakes the picture, or lets it rest"
+field,func_800D1F20,OpcodeItemAdd,opcode 58: puts a number of one item into the stock
+field,func_800D1FDC,OpcodeItemTake,opcode 59: takes a number of one item out of the stock
+field,func_800D2098,OpcodeItemCount,opcode 5A: puts into a variable how many of an item there are
+field,func_800D2164,OpcodeSpecial,opcode 0F: does one of eleven rarer actions
+field,func_800D2794,OpcodeLayerScroll,opcode 2D: lets a far layer of the background move by itself
+field,func_800D28A8,OpcodeLayerDepth,opcode 2C: sets the depth of a far layer of the background
+field,func_800D298C,OpcodeMateriaAdd,opcode 5B: puts a piece of materia into the stock
+field,func_800D2A70,OpcodeMateriaTake,opcode 5C: is meant to take a piece of materia out of the stock
+field,func_800D2B60,OpcodeMateriaCount,opcode 5D: is meant to count a kind of materia in the stock
+field,func_800D2C60,OpcodeMenuOpen,opcode 49: opens a menu and waits until it is left
+field,func_800D2E94,OpcodeMenuOff,"opcode 4A: keeps the player from opening the menu, or lets him"
+field,func_800D2F3C,OpcodeMemberGet,opcode 74: puts a member of the party into a variable
+field,func_800D3004,OpcodeMessageVarByte,opcode 41: names a variable of one byte for a number in a window's text
+field,func_800D3124,OpcodeMessageVarWord,"opcode 42: names a variable for a number in a window's text, its place two bytes long"
+field,func_800D3264,OpcodeSine,opcode D4: works out a sine
+field,func_800D3330,OpcodeCosine,opcode D5: works out a cosine
+field,func_800D33FC,PartyComputeStats,"works out the values of all members of the party from their level, equipment and materia"
+field,func_800D348C,PartyHealAll,"heals the whole party: hit points, magic points, sadness and fury"
+field,func_800D3548,OpcodeHealEverybody,opcode 3E: heals all nine characters
+field,func_800D368C,OpcodeHealParty,opcode 3C: fills up the hit points and magic points of the party
+field,func_800D3728,OpcodeMpAdd,opcode 45: gives magic points to a member of the party
+field,func_800D3840,OpcodeMpTake,opcode 47: takes magic points from a member of the party
+field,func_800D3958,OpcodeHpAdd,opcode 4D: gives hit points to a member of the party
+field,func_800D3A70,OpcodeHpTake,opcode 4F: takes hit points from a member of the party
+field,func_800D3B88,OpcodeGilAdd,opcode 39: gives money to the party
+field,func_800D3C18,OpcodeGilTake,opcode 3A: takes money from the party
+field,func_800D3CA8,OpcodeGilGet,opcode 3B: puts the party's money into two variables
+field,func_800D3D40,OpcodeMusicPlace,opcode F7: puts into two variables how far the music is
+field,func_800D3DCC,OpcodeSoundPlays,opcode FE: puts into a variable whether something is to be heard
+field,func_800D3E64,OpcodeCountdownSet,opcode 38: sets the countdown
+field,func_800D3F30,OpcodeWindowExtra,opcode 36: gives a window a clock or a number
+field,func_800D4038,OpcodeWindowNumber,opcode 37: sets the number a window shows
+field,func_800D4160,OpcodeBattleMode,opcode 72: sets how the battles of the field go
+field,func_800D4214,OpcodeBattleModeLong,"opcode 22: sets how the battles of the field go, with two bytes for each number"
+field,func_800D4300,OpcodeBattleResult,opcode 23: puts into a variable how the last battle ended
+field,func_800D4378,OpcodeEncounterTable,opcode 4B: chooses the table of battles of the field
+field,func_800D4420,OpcodeBlinkOff,opcode 26: says whether the entity's model blinks
+field,func_800D44E8,OpcodeModelEffect,opcode 28: starts a drawing effect on the entity's model
+main,D_800491D0,characterRecordNumbers,the record in the saved game that belongs to each character; young Cloud and Sephiroth share two
+main,D_80049209,chosenWindowGreen,"green of the four window colours the player chose, three bytes per corner"
+main,D_8004920A,chosenWindowBlue,"blue of the four window colours the player chose, three bytes per corner"
+field,D_800E42A8,walkSpeedKept,usual walking speed of each model while it walks to or from the party

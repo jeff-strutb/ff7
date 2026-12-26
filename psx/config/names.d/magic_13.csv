@@ -1,0 +1,149 @@
+segment,token,name,meaning
+m_esna,func_801B0020,DrawEsunaSpark,draws one spark of Esuna and moves it on
+m_esna,func_801B01E0,RunEsuna,sends out the sparks from one target and tells the battle of the hit
+m_esna,func_801B0404,StartEsunaOnTarget,starts Esuna at one target
+m_esna,func_801B051C,StartEsunaOnTargets,starts the spell Esuna
+m_esna,D_801B05F4,esuna_textures,the pictures for the texture memory
+m_esna,D_801B4814,esuna_spark_request,how a spark is drawn
+m_esna,D_801B4824,esuna_spark_turn,the way the next spark flies
+m_esna,D_801B4834,esuna_sparks_per_frame,how many sparks start in each frame
+m_esna,D_801B4838,esuna_target_count,how many targets the spell has
+m_esna,D_801D483C,esuna_packet_pointer,where the next drawing command of the sparks goes
+m_faiga,func_801B00A4,DrawFire3InnerFlames,draws the inner flames
+m_faiga,func_801B0284,DrawFire3OuterFlames,draws the outer flames
+m_faiga,func_801B0458,DrawFire3SlowFlames,draws the flames that turn and grow at a speed of their own
+m_faiga,func_801B062C,RunFire3Flames,runs the flames and the dark stage and the hit
+m_faiga,func_801B0914,DrawFire3Flash,draws the flash at the start and makes the screen flash white twice
+m_faiga,func_801B0A38,DrawFire3Explosion,draws one explosion
+m_faiga,func_801B0B04,RunFire3Explosions,starts the explosions around the target
+m_faiga,func_801B0D48,PlaceFire3,finds the place and the size of the spell and starts its parts
+m_faiga,func_801B0F28,StartFire3OnTargets,starts the spell Fire 3
+m_faiga,D_801B0FC0,fire3_textures,the pictures for the texture memory
+m_faiga,D_801C9364,fire3_inner_flames_model,the model of the inner flames
+m_faiga,D_801C9D88,fire3_outer_flames_model,the model of the outer and the slow flames
+m_faiga,D_801CAFAC,fire3_flash_request,how the flash is drawn
+m_faiga,D_801CAFB8,fire3_explosion_request,how an explosion is drawn
+m_faiga,D_801E2FC4,fire3_packet_pointer,where the next drawing command goes
+m_faiga,D_801E2FC8,fire3_packet_task,the task that changes the packet buffers
+m_faiga,D_801E2FCC,fire3_targets,the targets as bits
+m_faiga2,func_801B00A4,DrawFire3AllTexturedTriangles,draws the triangles with a texture of the blast
+m_faiga2,func_801B0308,DrawFire3AllTexturedQuads,draws the quads with a texture of the blast
+m_faiga2,func_801B05CC,DrawFire3AllShadedTriangles,draws the triangles with colours of the blast
+m_faiga2,func_801B082C,DrawFire3AllShadedQuads,draws the quads with colours of the blast
+m_faiga2,func_801B0B08,DrawFire3AllModel,draws all faces of the blast
+m_faiga2,func_801B0BD0,DrawFire3AllBlast,places the blast and draws it
+m_faiga2,func_801B0D0C,DrawFire3AllGroundLight,draws the light of the blast on the ground
+m_faiga2,func_801B0EF4,RunFire3AllBlast,runs the blast and the dark stage and the hit
+m_faiga2,func_801B1128,DrawFire3AllFlash,draws the flash at the start and makes the screen flash white twice
+m_faiga2,func_801B128C,DrawFire3AllLight,draws one of the lights around the targets
+m_faiga2,func_801B13C4,RunFire3AllLights,starts the lights around the targets
+m_faiga2,func_801B162C,PlaceFire3All,finds the place of the spell and starts its parts
+m_faiga2,func_801B1770,StartFire3AllOnTargets,starts the spell Fire 3 on all targets
+m_faiga2,D_801B1808,fire3_all_textures,the pictures for the texture memory
+m_faiga2,D_801C1928,fire3_all_blast_model,the model of the blast
+m_faiga2,D_801C2D04,fire3_all_light_model,the model of the flash and the lights
+m_faiga2,D_801C32E0,fire3_all_ground_light_model,the model of the light on the ground
+m_faiga2,D_801DBABC,fire3_all_packet_pointer,where the next drawing command goes
+m_faiga2,D_801DBAC0,fire3_all_packet_task,the task that changes the packet buffers
+m_faiga2,D_801DBAC4,fire3_all_targets,the targets as bits
+m_faira,func_801B0020,DrawFire2Flames,draws the flames on one target
+m_faira,func_801B020C,StartFire2OnTarget,starts the flames on one target and tells the battle of the hit
+m_faira,func_801B031C,StartFire2OnTargets,starts the spell Fire 2
+m_faira,D_801B03A4,fire2_textures,the pictures for the texture memory
+m_faira,D_801BD3E4,fire2_flames_model,the model of the flames
+m_faira,D_801BD7B8,fire2_flames_turn,the turn the flames stand in
+m_faira,D_801BD7C0,fire2_texture_scrolls,how far the texture is moved in each of four frames
+m_faira,D_801BD7C8,fire2_flames_matrix,the place and the size of the flames
+m_faira,D_801DD7E8,fire2_packet_pointer,where the next drawing command goes
+m_fire,func_801B0000,DrawFireFlame,draws one flame
+m_fire,func_801B00B8,RunFire,starts the flames on one target and tells the battle of the hit
+m_fire,func_801B0210,StartFireOnTarget,starts Fire on one target
+m_fire,func_801B0294,ChooseFirePacketBuffer,gives the spell the buffer for its drawing commands in each frame
+m_fire,func_801B02EC,StartFireOnTargets,starts the spell Fire
+m_fire,D_801B039C,fire_textures,the pictures for the texture memory
+m_fire,D_801C05F8,fire_flame_request,how a flame is drawn
+m_fire,D_801C0604,fire_packet_buffers,room for the drawing commands of two pictures
+m_fire,D_801C8604,fire_packet_pointer,where the next drawing command goes
+m_flame,func_801B0000,StartPlainFlameThrower,starts a plain stream of fire
+m_flame,func_801B0048,StartSecondFlameThrower,starts a stream of fire in the second colours
+m_flame,func_801B009C,StartSecondFlameThrowerOtherPart,starts a stream in the second colours from another body part
+m_flame,func_801B00F0,StartPlainTwinFlames,starts two plain streams from two body parts
+m_flame,func_801B0164,StartMixedTwinFlames,starts two streams in both colours from two body parts
+m_flame,func_801B01B4,StartPlainBoneFlames,starts two plain streams from two points of one body part
+m_flame,func_801B01FC,DrawFlameThrowerBit,draws one bit of fire and moves it on
+m_flame,func_801B03C0,UpdateFlameThrower,draws all the bits of fire in each frame
+m_flame,func_801B0484,ClearFlameThrower,makes all bits of fire free
+m_flame,func_801B04B0,TakeFlameThrowerBit,takes a free bit of fire
+m_flame,func_801B0514,EmitFlameThrower,adds bits of fire to a stream
+m_flame,func_801B082C,RunFlameThrower,runs one stream on one target
+m_flame,func_801B0908,RunTwinFlames,runs two streams from two body parts
+m_flame,func_801B0B38,RunBoneFlames,runs two streams from two points of one body part
+m_flame,func_801B0DBC,StartFlameStream,starts a stream from the attacker to one target
+m_flame,func_801B0EB8,StartFlameStreamOtherPart,starts a stream from another body part to one target
+m_flame,func_801B10F4,StartTwinFlames,starts two streams from two body parts to the middle of all targets
+m_flame,func_801B1220,StartBoneFlames,starts two streams from two points of one part to the middle of all targets
+m_flame,D_801B134C,flame_thrower_textures,the pictures for the texture memory
+m_flame,D_801BD83C,flame_bit_request,how a bit of fire is drawn
+m_flame,D_801BD848,flame_bit_place,where a bit of fire is drawn: in the fast RAM
+m_flame,D_801BD84C,mixed_flame_palette,the palette of the mixed flames: it changes with every call
+m_flame,D_801BD850,twin_flames_work,what two streams from two body parts work with: in the fast RAM
+m_flame,D_801BD854,bone_flames_first_point,where the first of two streams leaves the body part
+m_flame,D_801BD85C,bone_flames_second_point,where the second of two streams leaves the body part
+m_flame,D_801BD864,bone_flames_work,what two streams from one body part work with: in the fast RAM
+m_flame,D_801DD868,flame_thrower_packet_pointer,where the next drawing command goes
+m_flame,D_801DD86C,flame_thrower_targets,the targets as bits
+m_flame,D_801DD870,flame_thrower_kind,the kind of the flames: 0 plain and 1 the second colours and 2 both by turns
+m_flame,D_801DD874,flame_thrower_bits,all bits of fire
+m_flea,func_801B0074,DrawFlareShell,draws a shell of fire round the blast
+m_flea,func_801B0234,DrawFlareGroundFire,draws the ring of fire on the ground
+m_flea,func_801B03EC,DrawFlareGroundFireSlow,draws the slower ring of fire on the ground
+m_flea,func_801B05A4,DrawFlareBall,draws the ball of fire in the middle
+m_flea,func_801B06F8,DrawFlareRing,draws the wave of light on the ground
+m_flea,func_801B0880,DrawFlareFlicker,draws a spark near the target
+m_flea,func_801B094C,DrawFlareLight,draws one light and moves it on
+m_flea,func_801B0ACC,RunFlareBlast,starts all parts of the blast
+m_flea,func_801B0E34,RunFlareLights,runs the lights and the sounds and the dark stage and the hit
+m_flea,func_801B147C,PlaceFlare,finds the place and the size of the spell and starts its parts
+m_flea,func_801B15CC,StartFlareOnTarget,starts the spell Flare on the first of the targets
+m_flea,D_801B1698,flare_textures,the pictures for the texture memory
+m_flea,D_801D2058,flare_shell_model,the model of a shell of fire
+m_flea,D_801D327C,flare_ground_fire_model,the model of the ring of fire on the ground
+m_flea,D_801D34D0,flare_flicker_pictures,which picture a spark shows in each frame
+m_flea,D_801D34E8,flare_ball_request,how the ball of fire is drawn
+m_flea,D_801D34F4,flare_ring_request,how the wave on the ground is drawn
+m_flea,D_801D3500,flare_flicker_request,how a spark is drawn
+m_flea,D_801D350C,flare_light_request,how a light is drawn
+m_flea,D_801D3518,flare_light_pitches,the angles up and down the lights come from
+m_flea,D_801D3578,flare_light_directions,the angles around the target the lights come from
+m_flea,D_801EB5D8,flare_packet_pointer,where the next drawing command goes
+m_flea,D_801EB5DC,flare_packet_task,the task that changes the packet buffers
+m_flea,D_801EB5E0,flare_target,the target
+m_freeze,func_801B0020,DrawFreezeSnowflake,draws one snowflake and moves it on
+m_freeze,func_801B026C,StartFreezeSnow,starts the snow round the target
+m_freeze,func_801B04B8,DrawFreezeIceBlock,draws the block of ice the target is in
+m_freeze,func_801B067C,DrawFreezeFlash,draws the light behind the ice when it appears
+m_freeze,func_801B0828,DrawFreezeBreeze,draws the cold breeze that comes out of the ice
+m_freeze,func_801B09D4,StartFreezeBreeze,starts the breeze
+m_freeze,func_801B0AC0,DrawFreezeIceBase,draws the ice on the ground
+m_freeze,func_801B0CA8,DrawFreezeRing,draws one of the rings when the ice breaks
+m_freeze,func_801B0E44,StartFreezeRings,starts the rings when the ice breaks
+m_freeze,func_801B0FC4,DrawFreezeMistPuff,draws one puff of mist and moves it on
+m_freeze,func_801B10B0,StartFreezeMist,starts the mist round the ice
+m_freeze,func_801B13A8,RunFreeze,runs the whole spell
+m_freeze,func_801B16BC,StartFreezeOnTarget,starts the spell Freeze on one target
+m_freeze,D_801D5110,freeze_mist_puff_animation,the pictures of a puff of mist
+m_freeze,D_801D5E28,freeze_snowflake_request,how a snowflake is drawn
+m_freeze,D_801D5E34,freeze_ice_block_request,how the block of ice is drawn
+m_freeze,D_801D5E44,freeze_ice_block_matrix,the place of the block of ice
+m_freeze,D_801D5E64,freeze_flash_request,how the light behind the ice is drawn
+m_freeze,D_801D5E74,freeze_flash_matrix,the place and the size of that light
+m_freeze,D_801D5E94,freeze_breeze_request,how the breeze is drawn
+m_freeze,D_801D5EA4,freeze_breeze_matrix,the place and the size of the breeze
+m_freeze,D_801D5EC4,freeze_ice_base_request,how the ice on the ground is drawn
+m_freeze,D_801D5ED4,freeze_ice_base_matrix,the place and the size of the ice on the ground
+m_freeze,D_801D5EF4,freeze_ring_request,how a ring is drawn
+m_freeze,D_801D5F04,freeze_ring_matrix,the place and the size of a ring
+m_freeze,D_801D5F24,freeze_mist_puff_request,how a puff of mist is drawn
+m_freeze,D_801E5F30,freeze_packet_pointer,where the next drawing command goes
+m_freeze,D_801E5F34,freeze_target,the target
+m_freeze,D_801E5F38,freeze_target_place,the place of the target's middle part

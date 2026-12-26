@@ -1,0 +1,134 @@
+segment,token,name,meaning
+m_tifa,func_801B0020,TifaPacketBufferTask,"gives the limit breaks their buffer for drawing commands, one of two by turns"
+m_tifa,func_801B00B0,BeatRushStart,starts Beat Rush
+m_tifa,func_801B00D0,SomersaultStart,starts Somersault
+m_tifa,func_801B00F0,WaterkickStart,starts Waterkick
+m_tifa,func_801B0110,MeteodriveStart,starts Meteodrive
+m_tifa,func_801B0130,DolphinBlowStart,starts Dolphin Blow
+m_tifa,func_801B0150,MeteorStrikeStart,starts Meteor Strike
+m_tifa,func_801B0170,FinalHeavenStart,starts Final Heaven
+m_tifa,func_801B05A8,DolphinFacesDraw,draws the faces of the dolphin with the points of one of its shapes
+m_tifa,func_801B0750,DolphinShapeDraw,draws one shape of the dolphin
+m_tifa,func_801B07C8,TifaMeshTrianglesDraw,draws the textured triangles of a mesh
+m_tifa,func_801B09FC,TifaMeshQuadsDraw,draws the textured quads of a mesh
+m_tifa,func_801B0CA4,TifaMeshDraw,draws a mesh of textured triangles and quads
+m_tifa,func_801B0D40,TrailStepDraw,draws one step of a trail: two quads that meet in the middle line
+m_tifa,func_801B0F3C,TrailFlatStepDraw,draws one step of a trail that has only its two sides
+m_tifa,func_801B1180,TrailStepProject,puts the three points of a trail's step on the screen
+m_tifa,func_801B135C,TifaGroundPictureDraw,draws the ground round a place into the texture memory
+m_tifa,func_801B17C0,ActorHighestLowestPoint,gives the highest and the lowest point of an actor's body
+m_tifa,func_801B18C4,LightDiscDraw,draws a disc of light with one colour in the middle and one at the edge
+m_tifa,func_801B1A38,LightRingDraw,draws a ring of light with a colour for each edge
+m_tifa,func_801B1BEC,LightDiscPointsMake,works out the points of the disc
+m_tifa,func_801B1CD8,LightRingPointsMake,works out the points of one edge of the ring
+m_tifa,func_801B1DB0,SomersaultTrailPointAdd,adds a point to a trail and the points between when the foot has gone far round its middle
+m_tifa,func_801B2094,WaterkickTrailPointAdd,the same as for the somersault with an own way of measuring
+m_tifa,func_801B2378,TifaFootDust,lets dust rise at one of Tifa's feet
+m_tifa,func_801B24A8,HitPictureTask,draws the picture of a hit
+m_tifa,func_801B258C,SplashPictureTask,draws the picture of a splash
+m_tifa,func_801B2670,SplashLongPictureTask,draws the picture of a splash up to a given frame
+m_tifa,func_801B2758,HitFlashTask,draws the flash of a hit for five frames
+m_tifa,func_801B286C,HitShortFlashTask,draws a flash for three frames
+m_tifa,func_801B2980,LightRingTask,draws a ring of light that grows ever slower and fades
+m_tifa,func_801B2B10,GroundWaveEvenTask,draws a wave over the ground that grows evenly
+m_tifa,func_801B2CEC,GroundWaveSlowingTask,draws a wave over the ground that grows ever slower
+m_tifa,func_801B2F08,HitSparksTask,sends out the sparks of a hit and draws them
+m_tifa,func_801B3354,FistRayTask,draws one ray of light from the middle of the rays
+m_tifa,func_801B36F4,BeatRushTrailTask,makes and draws the trails of Beat Rush
+m_tifa,func_801B3B84,BeatRushTask,the timetable of Beat Rush
+m_tifa,func_801B416C,SomersaultTrailTask,makes and draws the trail of Somersault
+m_tifa,func_801B4798,SomersaultTask,the timetable of Somersault
+m_tifa,func_801B4F70,WaterkickTrailTask,makes and draws the trail of Waterkick
+m_tifa,func_801B54E8,WaterkickTask,the timetable of Waterkick
+m_tifa,func_801B5C74,MeteodriveCarryTask,carries the target of Meteodrive and turns it over
+m_tifa,func_801B6938,MeteodriveTask,the timetable of Meteodrive
+m_tifa,func_801B6D34,DolphinSprayTask,draws and moves one piece of spray
+m_tifa,func_801B6EA4,DolphinPoolTask,draws the pool the dolphin comes out of
+m_tifa,func_801B7090,DolphinWaterColumnTask,draws the column of water round the dolphin
+m_tifa,func_801B7294,DolphinTask,moves the dolphin and draws it
+m_tifa,func_801B7574,DolphinBlowTask,the timetable of Dolphin Blow
+m_tifa,func_801B7F28,MeteorStrikePoolTask,draws the pool of light where the target lands
+m_tifa,func_801B8128,MeteorStrikeWaveTask,draws one of the two waves that turn over the ground
+m_tifa,func_801B8380,MeteorStrikeFlameTask,draws the flame round the falling target
+m_tifa,func_801B872C,MeteorStrikeMoveTask,moves the target and Tifa through the blow
+m_tifa,func_801B96B4,MeteorStrikeTask,the timetable of Meteor Strike
+m_tifa,func_801B9D18,FinalHeavenTrailTask,makes and draws the trail of Tifa's hand
+m_tifa,func_801BA1A8,FinalHeavenThrowTask,throws the target up into the air and lets it fall
+m_tifa,func_801BADB8,FinalHeavenRockTask,draws a rock that flies out of the ground and its shadow
+m_tifa,func_801BB144,FinalHeavenRingTask,draws a ring that goes out from the target
+m_tifa,func_801BB364,FinalHeavenBlastTask,draws the blast on the ground under the target
+m_tifa,func_801BB568,FinalHeavenBallTask,draws the ball of light at Tifa's fist
+m_tifa,func_801BB734,FinalHeavenStreakTask,draws a streak of light that flies to Tifa's fist
+m_tifa,func_801BBA30,FinalHeavenTask,the timetable of Final Heaven
+m_tifa,func_801BCCD4,TifaBufferMessageTask,sends the battle a message with the big buffer five frames after its start
+m_tifa,func_801BCD54,TargetFirst,gives the first of the targets
+m_tifa,func_801BCD98,TifaEffectsPrepare,makes everything ready that all of the blows use
+m_tifa,func_801BCE2C,TifaLimitStart,starts one of the seven blows
+m_tifa,D_801BD138,dolphin_model,the faces of the dolphin
+m_tifa,D_801C76EC,meteor_strike_wave_model,the wave where the target of Meteor Strike lands
+m_tifa,D_801C83D8,hit_flash_model,the flat model of a flash
+m_tifa,D_801C8C94,meteor_strike_flame_model,the flame round the falling target
+m_tifa,D_801CA730,ground_wave_model,the wave a blow sends over the ground
+m_tifa,D_801CAD44,meteor_strike_pool_model,the pool of light of Meteor Strike
+m_tifa,D_801CB0D8,dolphin_water_column_model,the column of water round the dolphin
+m_tifa,D_801CB46C,dolphin_pool_model,the pool the dolphin comes out of
+m_tifa,D_801CBB20,final_heaven_blast_model,the blast of Final Heaven
+m_tifa,D_801CC2B4,final_heaven_ring_model,the ring of Final Heaven
+m_tifa,D_801D3900,tifa_big_buffer,the pictures at first and then sparks and drawing commands
+m_tifa,D_801F3B00,dolphin_shapes,the points of each shape of the dolphin
+m_tifa,D_801F3B34,tifa_ground_picture_cover,the quad that covers the ground's picture
+m_tifa,D_801F3B5C,tifa_ground_picture_clear,the quad that clears the place of the ground's picture
+m_tifa,D_801F3B74,hit_picture_request,what the picture of a hit is drawn with
+m_tifa,D_801F3B80,splash_picture_request,what the picture of a splash is drawn with
+m_tifa,D_801F3B8C,splash_long_picture_request,what the long picture of a splash is drawn with
+m_tifa,D_801F3B98,hit_flash_sizes,size of the flash in each of its five frames
+m_tifa,D_801F3BAC,hit_short_flash_sizes,size of the short flash in each of its three frames
+m_tifa,D_801F3BB8,dolphin_spray_request,what a piece of spray is drawn with
+m_tifa,D_801F3BC4,dolphin_flash_frames,the frames at which the six flashes of Dolphin Blow come
+m_tifa,D_801F3BDC,dolphin_flash_heights,the heights of the six flashes of Dolphin Blow
+m_tifa,D_801F3BF4,meteor_strike_up,the direction straight up that the flame's turn is measured from
+m_tifa,D_801F3C04,rock_models,the models of the kinds of rock
+m_tifa,D_801F3C10,tifa_ground_picture_area,where the ground's picture is in the texture memory
+m_tifa,D_801F3C18,rock_model_sizes,how large the model of each kind of rock is
+m_tifa,D_801F3C24,rock_sizes,how large each kind of rock is drawn
+m_tifa,D_801F3C90,single_pixels,two pixels that are sent to the video memory
+m_tifa,D_801F3C94,single_pixels_area,where the two pixels go
+m_tifa,D_801F3C9C,ground_picture_environment,the drawing settings for the ground's picture
+m_tifa,D_801F3CDC,ground_picture_area_command,the command that sets the area of the ground's picture
+m_tifa,D_801F3CE8,ground_picture_offset_command,the command that sets the offset of the ground's picture
+m_tifa,D_801F3CF4,tifa_ground_picture_offset,the offset of the ground's picture
+m_tifa,D_801F3CF8,meteodrive_upright,the upright direction
+m_tifa,D_801F3D08,meteodrive_way_to_tifa,the way from the target to Tifa
+m_tifa,D_801F3D18,meteodrive_direction_to_tifa,that way with length 1
+m_tifa,D_801F3D28,meteodrive_way_to_grip,the way from the target to the part it is held by
+m_tifa,D_801F3D38,meteodrive_direction_to_grip,that way with length 1
+m_tifa,D_801F3D48,hit_sparks,the hundred sparks
+m_tifa,D_801F3D4C,tifa_buffer_address,the address of the big buffer
+m_tifa,D_801F3D50,tifa_next_packet,where the next drawing command goes
+m_tifa,D_801F3D54,tifa_packet_buffer_task,the task that sets the buffer
+m_tifa,D_801F3D58,tifa_targets,the targets as bits
+m_tifa,D_801F3D5C,tifa_actor,Tifa's place among the actors
+m_tifa,D_801F3D60,rays_middle,the middle of the rays; also a place a blow works with
+m_tifa,D_801F3D68,tifa_place,where Tifa's body is
+m_tifa,D_801F3D70,trail_next_line,the line of points that is used next
+m_tifa,D_801F3D74,trail_lines,the eight lines of points
+m_tifa,D_801F4434,trail_line_points,the points of the eight lines
+m_tifa,D_801F5034,light_disc_points,the points of the disc
+m_tifa,D_801F5134,light_ring_outer_points,the points of the ring's outer edge
+m_tifa,D_801F5234,light_ring_inner_points,the points of the ring's inner edge
+m_tifa,D_801F5334,target_own_place,where the target stood before the blow
+m_tifa,D_801F533C,target_own_turn,how the target was turned before the blow
+m_tifa,D_801F5344,target_own_display_flags,the target's display flags before the blow
+m_tifa,D_801F5348,target_top,vy is the highest point of the target; Meteodrive keeps the place of the part it is held by here
+m_tifa,D_801F5350,target_bottom,vy is the lowest point of the target
+m_tifa,D_801F5358,target_center,the middle of the target's body
+m_tifa,D_801F5360,tifa_fist,where Tifa's fist is
+m_tifa,D_801F5368,target_step,how far the target is moved
+m_tifa,D_801F5370,tifa_step,how far Tifa goes to the target in each frame
+m_tifa,D_801F5378,meteodrive_axis,the axis the target is turned round
+m_tifa,D_801F5388,follower_actors,the actors that stand at the target's place and move with it
+m_tifa,D_801F53B0,follower_count,how many they are
+m_tifa,D_801F53B4,follower_display_flags,the display flags of each actor before the blow
+battle,func_800D3E8C,ActorFootDust,lets dust rise at an actor's feet
+battle,func_800D3F0C,DustPuffStart,starts a puff of dust at a place
+battle,func_800D574C,TargetsSoundPan,gives the side a sound for all targets comes from

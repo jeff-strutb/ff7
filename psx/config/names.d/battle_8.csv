@@ -1,0 +1,180 @@
+segment,token,name,meaning
+battle,func_800DDE90,DrawBattleWindowsLow,draws every open window of the battle menu
+battle,func_800DDFEC,GiveBattleCommand,"puts the chosen command, with its action and targets, in the line of commands that wait, and closes the menu"
+battle,func_800DE2B4,GiveDoubleBattleCommand,"gives both commands of W-Magic, W-Summon or W-Item, one after the other"
+battle,func_800DE3CC,StartManipulateWindow,prepares the window with the commands of a manipulated enemy
+battle,func_800DE46C,RunManipulateWindow,lets the player choose what a manipulated enemy does
+battle,func_800DE5D8,EndManipulateWindow,"does nothing when the window of a manipulated enemy closes"
+battle,func_800DE5E0,StartPlainWindow,"does nothing when a window opens that needs no preparation"
+battle,func_800DE5E8,EndPlainWindow,"does nothing when a window without input closes"
+battle,func_800DE5F0,RunPlainWindow,"does nothing on each step of a window that takes no input"
+battle,func_800DE5F8,StartTargetInfoWindow,"does nothing when the window opens that shows HP, MP or status while a target is chosen"
+battle,func_800DE600,RunTargetInfoWindow,"does nothing on each step of the window that shows HP, MP or status while a target is chosen"
+battle,func_800DE608,EndTargetInfoWindow,"does nothing when the window closes that shows HP, MP or status while a target is chosen"
+battle,func_800DE610,StartStatusWindow,"does nothing when the window with the party's HP, MP and gauges opens"
+battle,func_800DE618,RunStatusWindow,runs the window that is always there: it opens the command window for the next unit in line and closes the windows of a unit that lost its turn
+battle,func_800DE910,EndStatusWindow,"does nothing when the party's window closes"
+battle,func_800DE918,StartCoinWindow,prepares the window in which the player chooses how much gil to throw
+battle,func_800DE94C,RunCoinWindow,lets the player set the amount of gil to throw
+battle,func_800DEB10,EndCoinWindow,"does nothing when the coin window closes"
+battle,func_800DEB18,StartCommandWindow,prepares the command window of a party member
+battle,func_800DEC10,RunCommandWindow,lets the player choose the command of a party member
+battle,func_800DF244,EndCommandWindow,"does nothing when the command window closes"
+battle,func_800DF24C,StartItemWindow,prepares the item list of the battle
+battle,func_800DF2CC,RunItemWindow,lets the player choose an item to use or to throw
+battle,func_800DF528,EndItemWindow,"does nothing when the item window closes"
+battle,func_800DF530,StartMagicWindow,prepares the magic list of a party member
+battle,func_800DF5C8,RunMagicWindow,lets the player choose a spell
+battle,func_800DF7BC,EndMagicWindow,"does nothing when the magic window closes"
+battle,func_800DF7C4,StartChangeWindow,"does nothing when the Change window opens"
+battle,func_800DF7CC,RunChangeWindow,"runs the window of the Change command, which moves a member to the other row"
+battle,func_800DF8F0,EndChangeWindow,"does nothing when the Change window closes"
+battle,func_800DF8F8,StartDefendWindow,"does nothing when the Defend window opens"
+battle,func_800DF900,RunDefendWindow,runs the window of the Defend command
+battle,func_800DF9F0,EndDefendWindow,"does nothing when the Defend window closes"
+battle,func_800DF9F8,StartSummonWindow,prepares the summon list of a party member
+battle,func_800DFA94,RunSummonWindow,lets the player choose a summon
+battle,func_800DFC38,EndSummonWindow,"does nothing when the summon window closes"
+battle,func_800DFC40,StartEnemySkillWindow,prepares the enemy skill list of a party member
+battle,func_800DFE34,RunEnemySkillWindow,lets the player choose an enemy skill
+battle,func_800DFFDC,EndEnemySkillWindow,"does nothing when the enemy skill window closes"
+battle,func_800DFFE4,StartLimitWindow,prepares the window with the limit breaks of a party member
+battle,func_800E010C,RunLimitWindow,lets the player choose a limit break
+battle,func_800E026C,EndLimitWindow,"does nothing when the limit window closes"
+battle,func_800E0294,RunTifaReelWindow,runs the window of Tifa's reels: gives the limit command when all have stopped
+battle,func_800E03C8,EndTifaReelWindow,"does nothing when the window of Tifa's reels closes"
+battle,func_800E03F0,RunCaitSlotWindow,runs the window of Cait Sith's slots: gives the limit command when all reels have stopped
+battle,func_800E0528,EndCaitSlotWindow,"does nothing when the window of Cait Sith's slots closes"
+battle,func_800E0530,StartArenaWindow,prepares the window of the Battle Square that comes up between two fights
+battle,func_800E05E4,RunArenaWindow,"runs the window of the Battle Square between two fights: go on or stop, and the reel with the handicap"
+battle,func_800E078C,EndArenaWindow,"does nothing when the window of the Battle Square closes"
+battle,func_800E0794,StartWorryWindow,prepares the window that asks whether the player is worried about the other members
+battle,func_800E084C,RunWorryWindow,lets the player answer whether he is worried about the other members
+battle,func_800E08C4,GrowBattleWindow,lets a window that opens grow by one step
+battle,func_800E0BE0,ShrinkBattleWindow,lets a window that closes shrink by one step
+battle,func_800E0DF4,ClearBattleWindows,marks all windows of the battle menu as closed
+battle,func_800E0E34,UpdateBattleMenu,"runs the windows of the battle menu for one step, and the choice of a target while no window takes the input"
+battle,func_800E15D8,InitBattleMenu,sets the start values of the battle menu for a new battle
+battle,func_800E16B8,DrawBattleTimer,"draws a time in seconds as minutes and seconds, in the battle"
+battle,func_800E1938,DrawBattleItemIconLow,draws the small picture for the kind of an item
+battle,func_800E1A2C,GetCloudHpRatio,gives Cloud's hit points as a part of 65535
+battle,func_800E1AC0,DrawMemberGaugesLow,draws the thin gauges under the HP and MP numbers of one party member
+battle,func_800E1C40,StepShownHpAndMp,"moves the shown HP and MP of the party towards the real ones, and the pulse of a full time gauge"
+battle,func_800E2054,DrawStatusName,draws the name of a status in the place of the HP numbers
+battle,func_800E2098,DrawBattleStatusWindowLow,"draws the window with name, barriers, HP, MP, limit and time gauge of the party"
+battle,func_800E2C6C,DrawBattleCommandsLow,draws the commands of the member that has the turn
+battle,func_800E3088,DrawBattleItemsLow,draws the item list
+battle,func_800E33A0,DrawBattleLimitsLow,draws the limit breaks of a member in their window
+battle,func_800E368C,DrawBattleMpCostLow,"draws what the line under the cursor costs, beside a list of spells"
+battle,func_800E3B64,DrawBattleMagicLow,draws the magic list of the member that has the turn
+battle,func_800E3E10,DrawBattleSummonsLow,draws the summon list of the member that has the turn
+battle,func_800E3FB4,DrawBattleEnemySkillsLow,draws the enemy skill list of the member that has the turn
+battle,func_800E4180,DrawBattleCoinWindowLow,draws the window in which gil to throw is counted
+battle,func_800E4394,DrawTargetInfoWindowLow,"draws the window that shows HP, MP or statuses of the party while a target is chosen"
+battle,func_800E4A64,DrawManipulateCommandsLow,draws the commands of a manipulated enemy
+battle,func_800E4B88,StartCaitSlots,sets Cait Sith's three reels turning
+battle,func_800E4BCC,GetCaitSlotState,tells how far Cait Sith's slots are
+battle,func_800E4C08,DrawCaitSlotsLow,"turns, stops and draws Cait Sith's three reels"
+battle,func_800E5358,StoreCaitSlotResults,"keeps the pictures on which Cait Sith's reels have stopped, for the limit break"
+battle,func_800E53C8,StartTifaReels,"sets Tifa's reels turning, one for each limit break she has learned"
+battle,func_800E54EC,GetTifaReelState,tells how far Tifa's reels are
+battle,func_800E5530,DrawTifaReelsLow,"turns, stops and draws Tifa's reels"
+battle,func_800E5814,StoreTifaReelResults,"keeps the pictures on which Tifa's reels have stopped, for the limit break"
+battle,func_800E58B0,StartArenaReel,lets the newest reel of the Battle Square turn
+battle,func_800E58CC,LoadArenaReel,takes the three handicaps for the next reel of the Battle Square
+battle,func_800E593C,IsArenaReelStopped,tells whether the newest reel of the Battle Square is stopped
+main,D_80062D99,isBattlePaused,set while the battle is paused
+battle,D_800F1998,battleMenuFrame,counts the pictures of the battle menu; blinking and changing colours follow it
+battle,D_800F1E54,battleWindows,"the windows of the battle menu: place, size and the part that is seen while they open"
+battle,D_800F300C,battleWindowRunners,what each window does on every step; three routines a window
+battle,D_800F310E,targetNotAllowed,set while the unit under the pointer cannot be chosen
+battle,D_800F3110,battleMenuStarting,set while the battle menu is prepared
+battle,D_800F3120,pointerNeedsErase,set when the pointer has to go from the screen
+battle,D_800F314E,firstChoiceAction,the spell or item of the first choice of a double command
+battle,D_800F3150,limitReadyBefore,"the members whose limit break was ready in the step before, a bit each"
+battle,D_800F3164,commandWindowWidths,the width of the command window by its columns
+battle,D_800F3168,limitWindowHeights,the height of the limit window by its lines
+battle,D_800F316C,battleTimerDivisors,the seconds that a step of each digit of the clock stands for
+battle,D_800F3184,battleStatusNames,the names of the statuses that the window can show
+battle,D_800F32C4,timePulse,the changing colour of a full time gauge
+battle,D_800F32C6,timePulseStep,how fast and which way that colour changes
+battle,D_800F32C8,shownHpReady,set when the shown HP and MP have been filled in for the first time
+battle,D_800F32CC,limitBarColours,the colours of the limit gauge; it runs through them when it is full
+battle,D_800F32E4,shownStatusNumbers,the status that is just named for each member
+battle,D_800F32EF,limitGlowHeights,the height of the red shade behind the limits by their number
+battle,D_800F32F3,limitLevelPictures,where the pictures of the limit levels are on the sheet
+battle,D_800F32F8,coinWindowTitle,the title of the coin window
+battle,D_800F3314,coinThrownText,the word beside the gil to throw
+battle,D_800F3318,coinLeftText,the word beside the gil that is left
+battle,D_800F3320,coinOwnedText,the word beside the gil of the party
+battle,D_800F332C,caitReelPictures,the sixteen pictures on each of Cait Sith's reels
+battle,D_800F335C,caitPicturePlaces,where the pictures of the slots are on the sheet for each reel
+battle,D_800F338C,reelPositions,how many steps each reel has turned
+battle,D_800F33A0,reelsStopped,a mark for each reel that is stopped
+battle,D_800F33AA,stoppedReelCount,how many reels are stopped
+battle,D_800F33AC,reelStepsPerPicture,the steps that a picture takes by the speed
+battle,D_800F33B0,tifaReelPictures,the sixteen pictures on the reel of each of Tifa's limits
+battle,D_800F3468,arenaReelCleared,cleared when an arena reel starts; nothing reads it
+battle,D_800F381C,arenaReelsStopped,a mark for each arena reel that is stopped
+battle,D_800F3894,targetReturnWindow,the window that gets the input back after the choice of a target
+battle,D_800F389C,chosenCommand,the command the player has chosen
+battle,D_800F389D,commandMenuKind,what the line of that command opened
+battle,D_800F389E,chosenAction,"the spell, item or amount that goes with the command"
+battle,D_800F38A1,limitMember,the member whose limit window is open
+battle,D_800F38A2,chosenTargetFlags,the targeting flags of the chosen action
+battle,D_800F38A4,doubleChoiceStep,"1 at the first, 2 at the second choice of a double command"
+battle,D_800F38A5,ignoresCover,set when only targets that nobody covers can be chosen
+battle,D_800F38A6,targetMode,"how the target is chosen: one, all or a side"
+battle,D_800F38A7,chosenTarget,the unit the pointer stands on
+battle,D_800F38A9,pointedActor,the unit that the pointer is drawn at
+battle,D_800F514C,battleWindowStates,"the state of each battle window: closed, opening, open or closing"
+battle,D_800F514D,commandWindowState,the state of the command window
+battle,D_800F5150,enemySkillWindowState,the state of the enemy skill window
+battle,D_800F5151,itemWindowState,the state of the item window
+battle,D_800F5152,magicWindowState,the state of the magic window
+battle,D_800F5153,summonWindowState,the state of the summon window
+battle,D_800F515F,manipulateWindowState,the state of the window with an enemy's commands
+battle,D_800F5160,coinWindowState,the state of the coin window
+battle,D_800F5161,targetInfoWindowState,the state of the window beside the choice of a target
+battle,D_800F5166,caitSlotWindowState,the state of the window with Cait Sith's slots
+battle,D_800F5167,tifaReelWindowState,the state of the window with Tifa's reels
+battle,D_800F5168,arenaWindowState,the state of the arena's window
+battle,D_800F5628,drawnWindowCount,how many windows are drawn in this picture
+battle,D_800F562C,firstChoiceEntry,the line of the list that the first choice of a double command took
+battle,D_800F5630,firstChoiceMode,how the target of the first choice was chosen
+battle,D_800F5634,firstChoiceMask,the units that could be chosen at the first choice
+battle,D_800F5638,firstChoiceTarget,the target of the first choice
+battle,D_800F563C,firstChoiceGroup,the target group of the first choice
+battle,D_800F5740,limitGlowBoxes,the red shade behind the limits; one for each picture
+battle,D_800F5760,reelButtonDelay,the steps for which the button does not stop a reel
+battle,D_800F5764,reelSpeedShift,the speed of the reels as a shift
+battle,D_800F5768,caitTripleAllowed,set when Cait Sith's slots can bring three of a kind
+battle,D_800F576C,caitMiddlePictures,the pictures in the middle row of the slots
+battle,D_800F5770,caitReelSlips,how many pictures the second and the third slot can still slip on
+battle,D_800F5774,tifaReelCount,how many reels Tifa has
+battle,D_800F5778,arenaReels,the three handicaps on each of the arena's seven reels
+battle,D_800F57CC,cursorRemembered,the option that the cursors keep their place
+battle,D_800F57D4,arenaStep,what the arena's window is showing
+battle,D_800F90B4,battleMenuCursors,"the 32 cursors of each member, one for each kind of list"
+battle,D_800F977C,commandSoundPlayed,set when the sound of the opened command window has been played
+battle,D_800F99E4,battleButtonUsed,"set when a button was used in this step, so that no other window takes it"
+battle,D_800FAFD4,chosenEntry,the line of the list the player has chosen
+battle,D_801031F4,hpGaugeChange,"whether the HP gauge of a member rests, rises or falls"
+battle,D_80151688,mpGaugeChange,"whether the MP gauge of a member rests, rises or falls"
+battle,D_80151698,chosenTargetGroup,the group of units that is aimed at
+battle,D_801516A4,displayedHp,"the HP of the members as shown, times 256"
+battle,D_801516CC,displayedMp,"the MP of the members as shown, times 256"
+battle,D_801516F8,selectableTargets,"the units that the pointer can stand on, a bit each"
+battle,D_8015174C,hpGaugeLower,the lower end of the changing part of the HP gauge
+battle,D_8015178C,mpGaugeLower,the lower end of the changing part of the MP gauge
+battle,D_801517C8,hpGaugeUpper,the upper end of the changing part of the HP gauge
+battle,D_80151840,gilToThrow,the gil that the coin command is to throw
+battle,D_8015187C,mpGaugeUpper,the upper end of the changing part of the MP gauge
+battle,D_8016208C,targetInfoKind,"what the window beside the choice of a target shows: 0 HP, 1 MP, 2 statuses"
+battle,D_80162970,limitBreakCount,how many limits the limit window shows
+battle,D_80163600,arenaReelRow,the row of the arena's data that the reels are taken from
+battle,D_80163604,arenaFightsWon,how many fights of this visit to the arena are won
+battle,D_80163774,slotResults,the pictures on which the slots stopped
+battle,D_80163778,tifaReelResults,the pictures on which Tifa's reels stopped
+battle,D_80163B70,tifaReelLimits,the limit break of each of Tifa's reels
+battle,D_80166F78,enemyCommandLists,the commands that a manipulated enemy can be given

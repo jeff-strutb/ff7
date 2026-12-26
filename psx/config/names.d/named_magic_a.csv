@@ -1,0 +1,109 @@
+segment,token,name,meaning
+m_aeroga,func_801B0000,PlayAeroga,the way into the program: calls AerogaStart
+m_alex,D_801B6BEC,alexander_textures,the textures of the scene; loaded at the start and again before the picture of the explosion
+m_alex,D_801BEC4C,alexander_light_textures,"the textures that take their place while the rays, the flash and the blast are shown"
+m_alex,D_801EDDEC,alexander_billboard_matrix,size and place of the last picture that faces the camera
+m_altema,D_801C1EB0,ultima_first_packet_buffer,one of the two buffers for drawing commands
+m_altema,D_801CDEB0,ultima_second_packet_buffer,the other buffer for drawing commands
+m_altema,LightTask.unk16,alwaysZero,"set to 0 when the light starts; nothing reads it, its purpose is not known"
+m_altema,func_801B0000,UltimaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_antlion,func_801B0040,PlayWhirlsand,the way into the program: calls StartWhirlsand
+m_aqua,D_801C0998,aqualung_first_packet_buffer,one of the two buffers for drawing commands
+m_aqua,D_801CC998,aqualung_second_packet_buffer,the other buffer for drawing commands
+m_aqua,func_801B0000,AqualungPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_awa,func_801B0000,PlayFoamJet,the way into the program: calls StartFoamJet
+m_ayasii,D_801B698C,eerie_first_packet_buffer,one of the two buffers for drawing commands
+m_ayasii,D_801C298C,eerie_second_packet_buffer,the other buffer for drawing commands
+m_ayasii,func_801B0000,EerieCloudPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_bacume,func_801B0000,PlayVacuum,the way into the program: calls StartVacuum
+m_beam,D_801C7A00,emerald_first_packet_buffer,one of the two buffers for drawing commands
+m_beam,D_801D3A00,emerald_second_packet_buffer,the other buffer for drawing commands
+m_beam,func_801B0000,EmeraldLaserPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_beast,D_801C34B0,beast_flare_first_packet_buffer,one of the two buffers for drawing commands
+m_beast,D_801CF4B0,beast_flare_second_packet_buffer,the other buffer for drawing commands
+m_beast,func_801B0000,BeastFlarePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_beata,BetaEmber.unk0C,alwaysZero,"four numbers set to 0 when an ember is placed; nothing reads them, their purpose is not known"
+m_beata,D_801C2D30,beta_first_packet_buffer,one of the two buffers for drawing commands
+m_beata,D_801CED30,beta_second_packet_buffer,the other buffer for drawing commands
+m_beata,func_801B0000,BetaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_berserk,func_801B0018,PlayBerserk,the way into the program: calls StartBerserkEffect
+m_bioga1,D_801E1CE8,bio3_fume_request,how a cloud of fumes is drawn
+m_bioga1,func_801B0000,PlayBio3,the way into the program: calls StartBio3Effect
+m_bioga2,D_801E37DC,bio3_all_bubble_request,how a bubble is drawn
+m_bioga2,func_801B0000,PlayBio3All,the way into the program: calls StartBio3AllEffect
+m_biora,D_801CCC60,bio2_bubble_request,how a bubble is drawn
+m_biora,D_801CCC6C,bio2_fume_request,how a cloud of fumes is drawn
+m_biora,func_801B0000,PlayBio2,the way into the program: calls StartBio2
+m_brizag,D_801BF5B0,ice3_sine_less_three_quarters,"the quarter wave, moved back so that an angle in the last quarter of a turn is the index"
+m_brizag,D_801BFDB0,ice3_sine_less_half,"the quarter wave, moved back so that an angle in the third quarter of a turn is the index"
+m_brizag,D_801C05B0,ice3_sine_less_quarter,"the quarter wave, moved back so that an angle in the second quarter of a turn is the index"
+m_brizag,D_801C15FC,ice3_first_packet_buffer,one of the two buffers for drawing commands
+m_brizag,D_801CD5FC,ice3_second_packet_buffer,the other buffer for drawing commands
+m_brizag,func_801B0000,Ice3PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_brizag2,D_801EA278,ice3_all_cleared_at_start,"set to 0 when the spell starts; nothing reads it, its purpose is not known"
+m_brizag2,IceWork.unk10,alwaysZero,"set to 0 before the ground ice and the block are drawn; nothing reads it, its purpose is not known"
+m_brizag2,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_brizag2,func_801B03A8,DistanceDownToPlane,"tells how far straight up a point must go to reach a plane, less than 0 for down; nothing here is known to call it"
+m_bushin2,BattleFrame.unk4070,layers,"the short drawing lists before and after what has a depth, as in the battle; here counted in bytes, four for each list"
+m_carel,func_801B0000,PlayEnemySparklesOnAll,the way into the program: calls StartEnemySparklesOnAll
+m_cbreath,D_801C1A98,snow_breath_hit_request,how a splash on the target is drawn
+m_chi,D_801B802C,bloodfest_burst_request,how the explosion of a hit is drawn
+m_cho_kyu,D_801D738C,ultima_beam_muzzle_flash_request,how the flash at the muzzle is drawn
+m_cho_kyu,func_801B0000,PlayUltimaBeam,the way into the program: calls AimUltimaBeam
+m_choco0,D_801E5898,chocobo_billboard_matrix,size and place of the last picture that faces the camera
+m_club1,D_801CD6BC,club_quake_first_packet_buffer,one of the two buffers for drawing commands
+m_club1,D_801D96BC,club_quake_second_packet_buffer,the other buffer for drawing commands
+m_club1,func_801B0000,ClubQuakePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_club1,func_801B0054,PlayClubQuake,the way into the program: calls StartClubQuake
+m_club1,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_club1,func_801B03A8,DistanceDownToPlane,"tells how far straight up a point must go to reach a plane, less than 0 for down; nothing here is known to call it"
+m_club2,D_801D880C,club_beam_first_packet_buffer,one of the two buffers for drawing commands
+m_club2,D_801E480C,club_beam_second_packet_buffer,the other buffer for drawing commands
+m_club2,func_801B0000,ClubBeamPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_club2,func_801B0054,PlayClubBeam,the way into the program: calls StartClubBeam
+m_club2,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_club2,func_801B03A8,DistanceDownToPlane,"tells how far straight up a point must go to reach a plane, less than 0 for down; nothing here is known to call it"
+m_comet,func_801B0000,PlayComet,the way into the program: calls StartCometOnTargets
+m_cometeo,D_801D4214,comet2_stone_shadow_matrix,the place of a stone's shadow
+m_conf,func_801B02D8,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_conf,func_801B03B4,DistanceDownToPlane,"tells how far straight up a point must go to reach a plane, less than 0 for down; nothing here is known to call it"
+m_daisenp,D_801B72EC,whirlwind_first_packet_buffer,one of the two buffers for drawing commands
+m_daisenp,D_801C32EC,whirlwind_second_packet_buffer,the other buffer for drawing commands
+m_daisenp,func_801B0000,GreatWhirlwindPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_debaria,D_801B0AEC,debarrier_sine_less_three_quarters,"the quarter wave, moved back so that an angle in the last quarter of a turn is the index"
+m_debaria,D_801B12EC,debarrier_sine_less_half,"the quarter wave, moved back so that an angle in the third quarter of a turn is the index"
+m_debaria,D_801B1AEC,debarrier_sine_less_quarter,"the quarter wave, moved back so that an angle in the second quarter of a turn is the index"
+m_debucho,BattleFrame.unk4070,layers,"the short drawing lists before and after what has a depth, as in the battle; here counted in bytes, four for each list"
+m_dejon,func_801B0000,PlayRemove,the way into the program: calls StartRemove
+m_dethfo,D_801B7004,death_force_sine_less_half,"the quarter wave, moved back so that an angle in the third quarter of a turn is the index"
+m_dethfo,D_801B8818,death_force_first_packet_buffer,one of the two buffers for drawing commands
+m_dethfo,D_801C4818,death_force_second_packet_buffer,the other buffer for drawing commands
+m_dethfo,func_801B0000,DeathForcePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_dethper,D_801B70E4,despell_first_packet_buffer,one of the two buffers for drawing commands
+m_dethper,D_801C30E4,despell_second_packet_buffer,the other buffer for drawing commands
+m_dethper,func_801B0000,DeSpellPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_dethper,func_801B0054,PlayDeSpell,the way into the program: calls StartDeSpellOnTargets
+m_dethper,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_dethper,func_801B03A8,DistanceDownToPlane,"tells how far straight up a point must go to reach a plane, less than 0 for down; nothing here is known to call it"
+m_dia,func_801B0000,PlayDiamondFlash,the way into the program: calls StartDiamondFlash
+m_dia1,D_801C6F94,diamond_coin_first_packet_buffer,one of the two buffers for drawing commands
+m_dia1,D_801D2F94,diamond_coin_second_packet_buffer,the other buffer for drawing commands
+m_dia1,func_801B0000,DiamondCoinPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_dia1,func_801B0054,PlayDiamondCoin,the way into the program: calls StartDiamondCoin
+m_dia1,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_dia1,func_801B03A8,DistanceDownToPlane,"tells how far straight up a point must go to reach a plane, less than 0 for down; nothing here is known to call it"
+m_dia2,D_801CDC50,diamond_silence_first_packet_buffer,one of the two buffers for drawing commands
+m_dia2,D_801D9C50,diamond_silence_second_packet_buffer,the other buffer for drawing commands
+m_dia2,func_801B0000,DiamondSilencePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_dia2,func_801B0054,PlayDiamondSilence,the way into the program: calls StartDiamondSilence
+m_dia2,func_801B02CC,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_dia2,func_801B03A8,DistanceDownToPlane,"tells how far straight up a point must go to reach a plane, less than 0 for down; nothing here is known to call it"
+m_dise,D_801B6140,dice_first_packet_buffer,one of the two buffers for drawing commands
+m_dise,D_801C2140,dice_second_packet_buffer,the other buffer for drawing commands
+m_dise,func_801B0000,DicePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_dise,func_801B02D4,ProjectPointOntoPlane,puts a point onto a plane; nothing here is known to call it
+m_dise,func_801B03B0,DistanceDownToPlane,"tells how far straight up a point must go to reach a plane, less than 0 for down; nothing here is known to call it"
+m_dokueki,func_801B0000,StartPoisonFluidEffect,the way into the program: calls PlayPoisonFluid
+m_dragonn,D_801C2954,dragon_force_first_packet_buffer,one of the two buffers for drawing commands
+m_dragonn,D_801CE954,dragon_force_second_packet_buffer,the other buffer for drawing commands
+m_dragonn,func_801B0000,DragonForcePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"

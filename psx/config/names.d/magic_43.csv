@@ -1,0 +1,195 @@
+segment,token,name,meaning
+m_to_seki,func_801B1158,PrepareRockTossPieces,gives the 20 pieces of the rock their start and a random way to fly
+m_to_seki,func_801B1214,MoveRockTossPieces,moves the pieces of the broken rock on by one frame
+m_to_seki,func_801B12E0,RockTossPacketBufferTask,"gives Rock Toss its buffer for drawing commands, one of two by turns"
+m_to_seki,func_801B1340,DrawRockTossPuff,draws one puff of dust and moves it on
+m_to_seki,func_801B1498,RunTossedRock,draws the thrown rock and moves it on; at the target it breaks
+m_to_seki,func_801B173C,RunRockToss,runs Rock Toss at one target
+m_to_seki,func_801B198C,TossRockAtTarget,starts the rock at one target
+m_to_seki,func_801B1A58,StartRockTossOnTargets,starts Rock Toss at all targets
+m_to_seki,D_801B1ADC,rock_toss_textures,the textures
+m_to_seki,D_801B9CF0,rock_toss_puff_animation,the animated sprite of the dust
+m_to_seki,D_801B9DB8,rock_toss_puff_request,how a puff is drawn
+m_to_seki,D_801B9DC4,rock_toss_rock_request,how the rock is drawn
+m_to_seki,D_801B9DD4,rock_toss_rock_scale,the size of the rock
+m_to_seki,D_801B9DE4,rock_toss_rock_turn,the turn of the rock
+m_to_seki,D_801B9DEC,rock_toss_piece_turn,the turn of every loose piece
+m_to_seki,D_801B9DF4,rock_toss_piece_places,how far each of the 20 pieces has flown
+m_to_seki,D_801B9E94,rock_toss_piece_steps,what each of the 20 pieces moves in a frame
+m_to_seki,D_801B9F34,rock_toss_packet_buffers,two buffers for drawing commands
+m_to_seki,D_801C1F34,rock_toss_packet_pointer,where the next drawing command of Rock Toss goes
+m_trainn,func_801B0074,RunTrineLargeModel,"draws the large model of Trine, darkens the stage and tells the battle of the hits"
+m_trainn,func_801B0354,DrawTrineSmallModel,draws the small model of Trine
+m_trainn,func_801B054C,SetUpTrine,starts the two models over the middle of the targets
+m_trainn,func_801B0658,BeginTrine,"begins Trine: textures, tasks and sound"
+m_trainn,D_801B06F0,trine_textures,the textures
+m_trainn,D_801C0810,trine_model,the model that is drawn large and small
+m_trainn,D_801D9134,trine_packet_pointer,where the next drawing command of Trine goes
+m_trainn,D_801D9138,trine_packet_buffer_task,the task that changes the packet buffer
+m_trainn,D_801D913C,trine_targets,the targets as bits
+m_triangle,func_801B008C,DrawTriangleAttackHit,draws one burst at the target
+m_triangle,func_801B01A8,DrawTriangleAttackLight,draws the light that spreads from the target when the attack hits
+m_triangle,func_801B0320,RunTriangleAttackPyramid,draws the pyramid and moves it to the target
+m_triangle,func_801B07A0,DrawTriangleAttackBolt,draws one bolt round the glow
+m_triangle,func_801B091C,DrawTriangleAttackGround,draws the light on the ground under the target
+m_triangle,func_801B0BDC,DrawTriangleAttackGlow,draws the glow round the target and sends out the bolts
+m_triangle,func_801B0DC4,RunTriangleAttack,runs Triangle Attack at one target
+m_triangle,func_801B1340,StartTriangleAttackOnTargets,starts Triangle Attack at all targets
+m_triangle,D_801B13BC,triangle_attack_textures,the textures
+m_triangle,D_801D30C0,triangle_attack_burst_request,how a burst is drawn
+m_triangle,D_801D30CC,triangle_attack_burst_animations,the five animations of the bursts
+m_triangle,D_801D30E0,triangle_attack_light_request,how the light of the hit is drawn
+m_triangle,D_801D30F0,triangle_attack_light_turn,the turn of the light of the hit
+m_triangle,D_801D30F8,triangle_attack_pyramid_brightness,how bright the pyramid is
+m_triangle,D_801D30FC,triangle_attack_pyramid_body_request,how the body of the pyramid is drawn
+m_triangle,D_801D310C,triangle_attack_pyramid_second_request,how the second model of the pyramid is drawn
+m_triangle,D_801D311C,triangle_attack_pyramid_body_models,the six models of the body
+m_triangle,D_801D3134,triangle_attack_pyramid_side_request,how a side of the pyramid is drawn
+m_triangle,D_801D3144,triangle_attack_bolt_request,how a bolt is drawn
+m_triangle,D_801D3150,triangle_attack_bolt_animations,the two animations of the bolts
+m_triangle,D_801D3158,triangle_attack_ground_brightness,how bright the light on the ground is
+m_triangle,D_801D315C,triangle_attack_ground_scale,the size of the light on the ground
+m_triangle,D_801D316C,triangle_attack_ground_request,how the light on the ground is drawn
+m_triangle,D_801D317C,triangle_attack_ground_models,the four models of the light on the ground
+m_triangle,D_801D318C,triangle_attack_glow_request,how the glow is drawn
+m_triangle,D_801D3198,triangle_attack_bolt_directions,the direction of each bolt in steps of 340
+m_triangle,D_801EB1C0,triangle_attack_packet_pointer,where the next drawing command of Triangle Attack goes
+m_tsol,func_801B007C,DrawToySoldierFlashes,draws the flashes of the guns
+m_tsol,func_801B02AC,RunToySoldiers,runs Toy Soldiers once their place is found
+m_tsol,func_801B04EC,PlaceToySoldiers,finds the place where the soldiers appear and the way they march
+m_tsol,D_801B5B4C,toy_soldiers_flash_request,how a flash is drawn
+m_tsol,D_801B5B5C,toy_soldiers_gun_states,"for each gun: waiting, the picture of its flash and its frame, or done"
+m_tsol,D_801B5B74,toy_soldiers_gun_places,how far to the side each gun is
+m_tsol,D_801B5B8C,toy_soldiers_gun_matrix,the place of the gun at hand among the soldiers
+m_tsol,D_801CDBAC,toy_soldiers_packet_pointer,where the next drawing command of Toy Soldiers goes
+m_tsol,D_801CDBB4,toy_soldiers_targets,the targets as bits
+m_tsol,D_801CDBB8,toy_soldiers_attacker,the actor who sends them
+m_tsol,D_801CDBBC,toy_soldiers_target_middle,the middle of the targets
+m_tsol,D_801CDBC4,toy_soldiers_attacker_middle,the middle of the attacker
+m_tsol,D_801CDBCC,toy_soldiers_matrix,the place and the turn of the soldiers
+m_tsol,D_801CDBEC,toy_soldiers_view_matrix,the same seen from the camera
+m_tsurara,func_801B00B0,PlaceIcicleSprite,prepares the drawing of a flat sprite that has a turn of its own
+m_tsurara,func_801B01A8,DrawIcicleSplinter,draws one splinter of ice and moves it on
+m_tsurara,func_801B0304,DrawIcicleCloud,draws one cloud of frost and moves it on
+m_tsurara,func_801B03F0,RunFallingIcicle,draws one icicle and lets it fall
+m_tsurara,func_801B058C,DrawIcicleGroundRing,draws the ring that spreads over the ground
+m_tsurara,func_801B06D0,RunIcicleDrop,runs Icicle at one target
+m_tsurara,func_801B0C38,StartIcicleOnTargets,starts Icicle at all targets
+m_tsurara,D_801B0CDC,icicle_textures,the textures
+m_tsurara,D_801D18C0,icicle_cloud_animation,the animated sprite of a cloud of frost
+m_tsurara,D_801D1A88,icicle_splinter_request,how a splinter is drawn
+m_tsurara,D_801D1A94,icicle_splinter_animations,the sprites of the splinters
+m_tsurara,D_801D1A9C,icicle_cloud_request,how a cloud is drawn
+m_tsurara,D_801D1AAC,icicle_scale,the size of an icicle
+m_tsurara,D_801D1ABC,icicle_request,how an icicle is drawn
+m_tsurara,D_801D1ACC,icicle_models,the models of the icicles
+m_tsurara,D_801D1ADC,icicle_ring_matrix,the size and the place of the ring
+m_tsurara,D_801D1AFC,icicle_ring_request,how the ring is drawn
+m_tsurara,D_801D1B0C,icicle_sprite_matrix,the matrix a splinter is drawn with
+m_tsurara,D_801E9B4C,icicle_packet_pointer,where the next drawing command of Icicle goes
+m_utagoe,func_801B0074,DrawSongNote,draws one note and moves it on
+m_utagoe,func_801B0218,RunSong,"sends out the notes, darkens the stage and tells the battle of the hits"
+m_utagoe,func_801B05EC,PrepareSong,finds the singer and the targets
+m_utagoe,func_801B06EC,StartSongNotes,"begins the song: textures, tasks and sound"
+m_utagoe,D_801B0794,song_textures,the textures
+m_utagoe,D_801B4830,song_note_request,how a note is drawn
+m_utagoe,D_801CC83C,song_packet_pointer,where the next drawing command of the song goes
+m_utagoe,D_801CC840,song_packet_buffer_task,the task that changes the packet buffer
+m_utagoe,D_801CC844,song_targets,the targets as bits
+m_utagoe,D_801CC848,song_singer,the actor who sings
+m_utagoe,D_801CC84C,song_singer_middle,the middle of the singer
+m_tupon,func_801B1E40,TakeTyphonPiece,starts a piece of ground or smoke in the list of the summon
+m_tupon,func_801B1EB8,RunTyphonPieces,runs all pieces once in each frame
+m_tupon,func_801B20CC,DrawTyphonWhite,keeps a white cover on the picture and changes how bright it is
+m_tupon,func_801B21C8,StartTyphonWhite,turns the screen white over some frames
+m_tupon,func_801B22B4,CycleTyphonStageColour,takes the stage through six colours
+m_tupon,func_801B2460,DrawTyphonWind,draws one streak of the wind and moves it on
+m_tupon,func_801B2760,StartTyphonWind,sends out the streaks of the wind
+m_tupon,func_801B2A50,DrawTyphonWindRing,draws one ring of the wind and turns it
+m_tupon,func_801B2CD0,StartTyphonWindRings,sends out the rings of the wind
+m_tupon,func_801B2F4C,DrawTyphonEyes,lets the two eyes light up
+m_tupon,func_801B30D8,DrawTyphonBreath,draws one puff of the breath on its way
+m_tupon,func_801B32B8,StartTyphonBreath,lets Typhon blow for 40 frames
+m_tupon,func_801B3464,InitTyphonFunnelPackets,sets up the drawing commands of the funnel and its rings
+m_tupon,func_801B3668,DrawTyphonFunnel,draws the funnel band by band
+m_tupon,func_801B3A08,MoveTyphonFunnel,lets the funnel sway and places its rings
+m_tupon,func_801B3E90,RunTyphonFunnel,runs the whirlwind from its rise to its end
+m_tupon,func_801B4194,DrawTyphonGroundPiece,draws a piece of ground with the picture of the ground on it
+m_tupon,func_801B421C,DrawTyphonShard,draws a shard of the ground and moves it on
+m_tupon,func_801B4378,StartTyphonShards,tears shards out of the ground
+m_tupon,func_801B45C0,DrawTyphonSky,draws the turning sky behind everything
+m_tupon,func_801B46B4,TurnTyphonWorldOver,turns the camera so that the world is upside down
+m_tupon,func_801B4A6C,DrawTyphonImpactSmoke,draws the smoke where a piece of ground strikes
+m_tupon,func_801B4B1C,DrawTyphonTargetSmoke,draws the smoke where a target strikes
+m_tupon,func_801B4BCC,DrawTyphonFallingPiece,draws a piece of ground that falls into the sky and moves it on
+m_tupon,func_801B4E00,DrawTyphonHoles,draws the black holes in the ground
+m_tupon,func_801B5050,DrawTyphonCrumb,draws a crumb of ground as one dot that falls into the sky; no code calls it
+m_tupon,func_801B51E0,StartTyphonGroundPieces,lets pieces of the ground break away
+m_tupon,func_801B550C,DropTyphonTarget,lets a target fall into the sky
+m_tupon,func_801B575C,StartTyphonTargetFall,starts the fall of one target
+m_tupon,func_801B57A8,ShowTyphon,brings Typhon into sight
+m_tupon,func_801B592C,DrawTyphonBody,draws the body part by part into an order table of its own
+m_tupon,func_801B5AB0,MoveTyphonBody,moves Typhon by way of three places and draws him; no code calls it
+m_tupon,func_801B5D00,DrawTyphonBackdrop,lays a cover over the stage that goes over to white
+m_tupon,func_801B5E5C,FlashTyphonWhite,lets the screen flash white
+m_tupon,func_801B5EE8,RunTyphonScene,the timetable of the summon
+m_tupon,func_801B64C8,StartTyphonScene,sets the summon up
+m_tupon,D_801B6660,typhon_textures,the textures; the unused drawing of the body has its order tables here
+m_tupon,D_801D83EC,typhon_smoke_animation,the animated sprite of the smoke
+m_tupon,D_801D84B4,typhon_unused_movement,the movement that goes with the unused drawing of the body
+m_tupon,D_801ED8B8,typhon_scene_matrix,where the scene stands
+m_tupon,D_801ED8D8,typhon_scene_turn,the turn of the scene
+m_tupon,D_801ED928,typhon_camera_script,the script of the camera
+m_tupon,D_801EDA8C,typhon_white_task,the task of the white cover or 0
+m_tupon,D_801EDA90,typhon_white_packets,the two drawing commands of the white cover
+m_tupon,D_801EDAB0,typhon_white_packet_set,which of the two is next
+m_tupon,D_801EDAB4,typhon_stage_colours,the six colours of the stage
+m_tupon,D_801EDACC,typhon_wind_request,how a streak of the wind is drawn
+m_tupon,D_801EDADC,typhon_wind_work,working memory for a streak in the fast RAM
+m_tupon,D_801EDAE0,typhon_wind_ring_request,how a ring of the wind is drawn
+m_tupon,D_801EDAF0,typhon_wind_ring_work,working memory for a ring in the fast RAM
+m_tupon,D_801EDAF4,typhon_eyes_request,how the light in the eyes is drawn
+m_tupon,D_801EDB04,typhon_breath_animations,the sprite of a puff for each of its 16 frames
+m_tupon,D_801EDB44,typhon_breath_request,how a puff of the breath is drawn
+m_tupon,D_801EDB50,typhon_breath_place,the place of the puff at hand in the fast RAM
+m_tupon,D_801EDB54,typhon_breath_start,where the breath starts
+m_tupon,D_801EDB60,typhon_funnel_packet_set,which set of the drawing commands of the funnel is next
+m_tupon,D_801EDB64,typhon_funnel_draw_work,working memory for drawing the funnel in the fast RAM
+m_tupon,D_801EDB68,typhon_funnel_drift,the angles of the lowest ring of the funnel
+m_tupon,D_801EDB70,typhon_funnel_drift_course,the angles whose sines move those
+m_tupon,D_801EDB80,typhon_funnel_move_work,working memory for moving the funnel in the fast RAM
+m_tupon,D_801EDBD0,typhon_ground_piece_request,how a piece of ground is drawn
+m_tupon,D_801EDBE0,typhon_ground_piece_models,the three models of a piece of ground
+m_tupon,D_801EDBEC,typhon_shard_work,working memory for a shard in the fast RAM
+m_tupon,D_801EDBF0,typhon_sky_request,how the sky is drawn
+m_tupon,D_801EDC00,typhon_sky_matrix,the turn of the sky
+m_tupon,D_801EDC20,typhon_sky_view_matrix,the same seen from the camera in the fast RAM
+m_tupon,D_801EDC24,typhon_world_turn_work,working memory for turning the world in the fast RAM
+m_tupon,D_801EDC28,typhon_impact_smoke_request,how the smoke of a piece is drawn
+m_tupon,D_801EDC34,typhon_target_smoke_request,how the smoke of a target is drawn
+m_tupon,D_801EDC40,typhon_falling_piece_work,working memory for a falling piece in the fast RAM
+m_tupon,D_801EDC44,typhon_hole_count,how many holes there are
+m_tupon,D_801EDC48,typhon_holes_work,working memory for the holes in the fast RAM
+m_tupon,D_801EDC4C,typhon_crumb_work,working memory for a crumb in the fast RAM
+m_tupon,D_801EDC58,typhon_body_request,how a part of the body is drawn
+m_tupon,D_801EDC68,typhon_body_order_set,which of the two order tables of the body is next
+m_tupon,D_801EDC6C,typhon_body_work_matrix,the matrix of the part at hand in the fast RAM
+m_tupon,D_801EDC70,typhon_body_turn,the turn of the body in its unused movement
+m_tupon,D_801EDC78,typhon_body_movement_place,how far the unused movement has been read
+m_tupon,D_801EDC7C,typhon_body_first_place,where the unused movement starts
+m_tupon,D_801EDC84,typhon_body_second_place,where it stays for ten frames
+m_tupon,D_801EDC8C,typhon_body_third_place,where it ends
+m_tupon,D_801EDC94,typhon_backdrop_packets,the two drawing commands of the cover over the stage
+m_tupon,D_801EDCB4,typhon_backdrop_colour,the colour the cover starts with
+m_tupon,D_801EDCB8,typhon_backdrop_packet_set,which of the two is next
+m_tupon,D_801EDCBC,typhon_first_eye_place,the place of one eye
+m_tupon,D_801EDCC4,typhon_second_eye_place,the place of the other eye
+m_tupon,D_801EDDF0,typhon_kept_place,the place of the figure before the world turns
+m_tupon,D_801EDDF8,typhon_scene_view_matrix,the scene seen from the camera
+m_tupon,D_801EDE18,typhon_targets,the targets as bits
+m_tupon,D_801EDE1C,typhon_actor_heights,the heights of all actors before the fall
+m_tupon,D_801EDE44,typhon_pieces,the 300 pieces of ground and smoke
+m_tupon,D_801EFF14,typhon_piece_routines,the routine of each piece; 0 for a free place
+m_tupon,D_801F03C4,typhon_funnel_rings,the 16 rings of the funnel
+m_tupon,D_801F0504,typhon_funnel_packets,the drawing commands of the funnel in two sets
+m_tupon,D_801F5004,typhon_holes,the six corners of each hole

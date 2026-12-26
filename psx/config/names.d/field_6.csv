@@ -1,0 +1,99 @@
+segment,token,name,meaning
+field,func_800C5E80,OpcodeAnimationHeld,opcodes AF and BA: plays an animation once and leaves the model in its last frame
+field,func_800C5FF4,OpcodeAnimationPart,opcodes B0 and BB: plays a part of an animation once
+field,func_800C63CC,OpcodeAnimationPartHeld,opcodes B1 and BC: plays a part of an animation once and leaves the model in its last frame
+field,func_800C6748,OpcodeAnimationWait,opcode AC: waits until the animation of the entity's model has played
+field,func_800C684C,OpcodeAnimationStop,opcode DD: holds the entity's model in the frame it shows
+field,func_800C6924,OpcodeMove,opcode A8: walks the entity's model to a place
+field,func_800C6D64,OpcodeMoveUnanimated,opcode AD: moves the entity's model to a place and leaves its animation as it is
+field,func_800C6FD8,OpcodeMoveUnturned,opcode A9: moves the entity's model to a place without turning it
+field,func_800C728C,OpcodeKeepFacing,opcode DB: says whether the entity's model keeps its facing while it moves
+field,func_800C7354,OpcodeJump,opcode C0: lets the entity's model jump to a place
+field,func_800C75F0,OpcodeLadder,opcode C2: puts the entity's model on a ladder
+field,func_800C7C3C,OpcodeMoveToMember,opcode 2A: walks the entity's model to a member of the party
+field,func_800C7CE8,OpcodeMoveToEntity,opcode AA: walks the entity's model to another entity's
+field,func_800C7D5C,ScriptMoveToEntity,walks the running entity's model to another entity's for an opcode
+field,func_800C814C,OpcodeFaceEntity,opcode B6: turns the entity's model toward another entity's at once
+field,func_800C81C0,OpcodeFaceMember,opcode 34: turns the entity's model toward a member of the party at once
+field,func_800C826C,ScriptFaceEntity,turns the running entity's model toward another entity's at once
+field,func_800C8514,OpcodeTurnToEntity,opcode AB: turns the entity's model toward another entity's step by step
+field,func_800C8588,OpcodeTurnToMember,opcode 35: turns the entity's model toward a member of the party step by step
+field,func_800C8634,ScriptTurnToEntity,turns the running entity's model toward another entity's step by step
+field,func_800C8B98,OpcodeOffset,opcode C3: shifts the drawn model of the entity to an offset
+field,func_800C8F64,OpcodeOffsetWait,opcode C4: waits until the shift of the entity's drawn model has ended
+field,func_800C9080,OpcodeTurnWait,opcode DE: waits until the entity's model has turned
+field,func_800C91D8,OpcodeTurn,opcode B5: turns the entity's model to a direction step by step
+field,func_800C955C,OpcodeTurnWay,opcode B4: turns the entity's model to a direction with a way round
+field,func_800C9A20,OpcodeDirection,opcode B3: gives the entity's model a direction at once
+field,func_800C9B88,OpcodeSolidRadius,opcode C6: sets how near others can come to the entity's model
+field,func_800C9C84,OpcodeSolidRadiusWord,opcode D7: the same with a value of two bytes
+field,func_800C9D80,OpcodeTalkRadius,opcode C5: sets from how far off the player can speak to the entity's model
+field,func_800C9E7C,OpcodeTalkRadiusWord,opcode D6: the same with a value of two bytes
+field,func_800C9F78,OpcodeMoveSpeed,opcode B2: sets how fast the entity's model moves
+field,func_800CA074,OpcodeAnimationSpeed,opcode BD: sets the speed of the animations of the entity's model
+field,func_800CA158,OpcodeGetDirection,opcode B7: gives a variable the direction of another entity's model
+field,func_800CA254,OpcodeGetMemberDirection,opcode 73: gives a variable the direction of the model of a member of the party
+field,func_800CA394,OpcodeGetTriangle,opcode B9: gives a variable the triangle of the ground another entity's model stands on
+field,func_800CA490,OpcodeGetPlace,opcode B8: gives two variables the place of another entity's model across the ground
+field,func_800CA5D4,OpcodeGetFullPlace,opcode C1: gives four variables the place of another entity's model and its triangle
+field,func_800CA77C,OpcodeGetMemberPlace,opcode 75: gives four variables the place of the model of a member of the party and its triangle
+field,func_800CA95C,OpcodeModelVisible,opcode A4: shows or hides the entity's model
+field,func_800CAA24,OpcodeTalkOff,opcode 7E: says whether the player can speak to the entity's model
+field,func_800CAAEC,OpcodePlaceFull,opcode A5: puts the entity's model at a place with its height and triangle
+field,func_800CAC98,OpcodePlaceHeight,opcode A7: puts the entity's model at a place with its height
+field,func_800CADFC,OpcodePlaceTriangle,opcode A6: puts the entity's model at a place on a triangle of the ground
+field,func_800CAF60,OpcodeMessage,opcode 40: shows a message in a window
+field,func_800CB01C,OpcodeMapName,opcode 43: sets the name of the place that the menu shows
+field,func_800CB0B8,OpcodeQuestion,opcode 48: shows a question and gives a variable the line chosen
+field,func_800CB1CC,OpcodeWindowCloseWait,opcode 2E: closes a window and waits until it is gone
+field,func_800CB28C,OpcodeWindowPlaceWait,opcode 2F: gives a window its place and size as soon as it is free
+field,func_800CB354,OpcodeWindowPlace,opcode 50: gives a window its place and size
+field,func_800CB450,OpcodeWindowRows,opcode 55: gives a window the height for a number of lines
+field,func_800CB4F8,OpcodeWindowMove,opcode 51: moves a window
+field,func_800CB5C0,OpcodeWindowReset,opcode 53: puts a window back to its usual place and size and state
+field,func_800CB660,OpcodeWindowClose,opcode 54: tells a window to close
+field,func_800CB718,OpcodeWindowMode,opcode 52: says how a window is drawn and whether the player can close it
+field,func_800CB7C0,OpcodeAndByte,opcode 8F: keeps the bits of a variable that a value has too
+field,func_800CB858,OpcodeAndWord,opcode 90: the same for two bytes
+field,func_800CB8F4,OpcodeOrByte,opcode 91: sets the bits of a variable that a value has
+field,func_800CB98C,OpcodeOrWord,opcode 92: the same for two bytes
+field,func_800CBA28,OpcodeXorByte,opcode 93: turns the bits of a variable over that a value has
+field,func_800CBAC0,OpcodeXorWord,opcode 94: the same for two bytes
+field,func_800CBB5C,OpcodeAddByte,opcode 85: adds a value to a variable
+field,func_800CBBF4,OpcodeAddByteLimited,opcode 76: adds a value to a variable and stops at 255
+field,func_800CBCA4,OpcodeAddWord,opcode 86: adds a value to a variable of two bytes
+field,func_800CBD40,OpcodeAddWordLimited,opcode 77: adds a value to a variable of two bytes and stops at 32767
+field,func_800CBDFC,OpcodeSubtractByte,opcode 87: takes a value from a variable
+field,func_800CBE94,OpcodeSubtractByteLimited,opcode 78: takes a value from a variable and stops at 0
+field,func_800CBF40,OpcodeSubtractWord,opcode 88: takes a value from a variable of two bytes
+field,func_800CBFDC,OpcodeSubtractWordLimited,opcode 79: takes a value from a variable of two bytes; its limit is wrong and gives -32768
+field,func_800CC098,OpcodeMultiplyByte,opcode 89: multiplies a variable by a value
+field,func_800CC134,OpcodeMultiplyWord,opcode 8A: the same for two bytes
+field,func_800CC1D4,OpcodeDivideByte,opcode 8B: divides a variable by a value
+field,func_800CC284,OpcodeDivideWord,opcode 8C: the same for two bytes
+field,func_800CC358,OpcodeRemainderByte,opcode 8D: gives a variable the remainder of its division by a value
+field,func_800CC404,OpcodeRemainderWord,opcode 8E: the same for two bytes
+field,func_800CC4D8,OpcodeIncrementByte,opcode 95: adds 1 to a variable
+field,func_800CC558,OpcodeIncrementByteLimited,opcode 7A: adds 1 to a variable and stops at 255
+field,func_800CC5EC,OpcodeIncrementWord,opcode 96: adds 1 to a variable of two bytes
+field,func_800CC670,OpcodeIncrementWordLimited,opcode 7B: adds 1 to a variable of two bytes and stops at 32767
+field,func_800CC70C,OpcodeDecrementByte,opcode 97: takes 1 from a variable
+field,func_800CC78C,OpcodeDecrementByteLimited,opcode 7C: takes 1 from a variable and stops at 0
+field,func_800CC824,OpcodeDecrementWord,opcode 98: takes 1 from a variable of two bytes
+field,func_800CC8A8,OpcodeDecrementWordLimited,opcode 7D: takes 1 from a variable of two bytes; its limit is wrong and gives -32768
+field,func_800CC944,OpcodeRandom,opcode 99: gives a variable a chance number of one byte
+field,func_800CC9EC,OpcodeRandomStep,opcode 7F: sets the step by which opcode 99 goes through its table
+field,func_800CCA68,OpcodeTilesShow,opcode E0: shows one state of a group of tiles
+field,func_800CCB10,OpcodeTilesHide,opcode E1: hides one state of a group of tiles
+field,func_800CCBBC,OpcodeTilesClear,opcode E4: hides all states of a group of tiles
+field,func_800CCC3C,OpcodeTilesNext,opcode E2: goes on to the next state of a group of tiles
+field,func_800CCCC8,OpcodeTilesPrevious,opcode E3: goes back to the state before of a group of tiles
+field,func_800CCD54,OpcodeMovieReady,opcode F8: makes a movie ready to be played
+field,func_800CCE94,OpcodeMoviePlay,opcode F9: plays the movie that is ready
+field,func_800CCFE8,OpcodeMovieFrame,opcode FA: gives a variable the number of the movie's picture
+main,D_8004A630,script_random_step,how far opcode 99 goes on in the table of chance numbers each time
+main,D_80095DC8,script_random_place,the place of opcode 99 in the table of chance numbers
+main,D_800716CC,moviesLocked,1 while movies are not played
+main,D_8008326C,windowOwner,entity each message window belongs to; 255 for none
+main,D_80071C1C,pointerHidden,1 while the pointing hand is not shown
+field,D_801144D4,unplayed_movie_frame,stands for the number of the movie's picture while movies are not played

@@ -1,0 +1,66 @@
+/* The same code as magic/m_gravide/demi.c, with the addresses of m_gravira (tools/clone.py). */
+#define battleModels actorsAsInEffectHeader
+#define PlayEffectSound effectSoundWithThreeSounds
+#include "ff7.h"
+typedef struct {
+    u8 unk000[6];
+    s16 scale;                  /* 006: 0x1000 is 1 */
+    u8 unk008[0xC];
+    s16 transparency;           /* 014: 0 solid, 0x1000 invisible */
+    u8 unk016[0x12];
+    u8 red, green, blue;        /* 028 */
+    u8 centerPart;              /* 02B */
+    u8 unk02C[5];
+    u8 attachPart6;             /* 031: body parts an effect may hang on */
+    u8 unk032;
+    u8 attachPart8;             /* 033 */
+    u8 attachPart9;             /* 034 */
+    u8 unk035[0x133];
+    s16 x, y, z;                /* 168 */
+    u8 unk16E[0xA2E];
+} ActorState;
+extern ActorState battleModels[];
+extern void EffectTexturesLoad(u8 *textures, s32 slot, s32 x, s32 y);
+extern void PlayEffectSound(s32 kind, s32 pan, ...);
+#undef battleModels
+#undef PlayEffectSound
+typedef struct {
+    u8 unk000[6];
+    s16 scale;                  /* 006: 0x1000 is 1 */
+    u8 unk008[8];
+    s16 partCount;              /* 010 */
+    s16 bodyRadius;             /* 012: from the middle to the edge of the body */
+    u8 unk014[0x17];
+    u8 centerPart;              /* 02B */
+    u8 unk02C[5];
+    u8 attachPart6;             /* 031 */
+    u8 unk032;
+    u8 attachPart8;             /* 033 */
+    u8 attachPart9;             /* 034 */
+    u8 attachPart10;            /* 035 */
+    u8 attachPart11;            /* 036 */
+    u8 attachPart12;            /* 037 */
+    u8 unk038[0x12A];
+    s16 turnY;                  /* 162 */
+    u8 unk164[4];
+    SVECTOR place;              /* 168 */
+    u8 unk170[0xA2C];
+} ActorFigure;
+extern ActorFigure battleModels[];
+extern u8 demi_2_textures[];
+extern void Demi2PacketBufferTask(void);
+void StartDemi2OnTarget(s32 target, s32 attacker);
+
+/*
+ * @routine m_gravira 801B0C10 StartDemi2
+ * WHAT IT DOES: Starts the spell Demi2.
+ * HOW: Brings its textures to the video memory, starts the task that hands out the packet buffers, and starts the spell at each target with
+ *      a pause of 8 frames between them.
+ * Entry: the targets as bits, the caster. Exit: nothing.
+ */
+void StartDemi2(s32 targets, s32 attacker)
+{
+    EffectTexturesLoad(demi_2_textures, 0, 0, 0);
+    StartEffectTask(Demi2PacketBufferTask);
+    ForEachTarget(targets, attacker, 8, StartDemi2OnTarget);
+}

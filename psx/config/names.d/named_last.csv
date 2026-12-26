@@ -1,0 +1,6 @@
+segment,token,name,meaning
+battle,D_800F90BE,memberListPlaces,"one of battleMenuCursors of each member, the one the arena's reels put back to the first line"
+main,D_8004FC98,arctangents,the angles of 1024 ratios from 0 to 1; 4096 is a whole round
+submar,D_800AEB30,sub_sea_see_through,1 once the stage has ended: the triangles of the ground are drawn see-through
+submar,D_800AD3CA,sub_shake_now_y,"the second half of sub_shake_now, read by its own address"
+main,D_80078F64,window_second_packets,"the second half of window_packet_buffers, for the other picture"

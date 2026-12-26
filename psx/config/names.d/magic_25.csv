@@ -1,0 +1,173 @@
+segment,token,name,meaning
+m_lamu,func_801B009C,RunRamuhCamera,runs a camera script: moves the camera's eye and the point it looks at
+m_lamu,func_801B1090,DrawRamuhBoltFrame,draws one frame of an animated sprite whose pieces are measured in units of 8
+m_lamu,func_801B13A0,DrawRamuhBurstFrame,draws one frame of an animated sprite whose pieces are measured in units of 32
+m_lamu,func_801B16B0,ShakeRamuhCamera,shakes the camera from side to side
+m_lamu,func_801B1774,SetRamuhCameraShake,sets how strongly the camera shakes; 0 ends it
+m_lamu,func_801B1800,DrawRamuhGroundSpark,draws a spark where the lightning strikes
+m_lamu,func_801B18D4,DrawRamuhStrike,draws one bolt of the storm
+m_lamu,func_801B1A10,RunRamuhStorm,keeps the storm going for 157 frames
+m_lamu,func_801B1C24,DrawRamuhStone,draws and moves one stone thrown up around the rock
+m_lamu,func_801B1E2C,DrawRamuhDust,draws one puff of the dust around the rock
+m_lamu,func_801B1EEC,PrepareRamuhRockSteps,works out how the points of the rock move from one shape to the next
+m_lamu,func_801B1FF0,MoveRamuhRockPoints,moves every point of the rock one step
+m_lamu,func_801B2050,RunRamuhRock,"draws the rock, changes its shape and throws up stones and dust"
+m_lamu,func_801B24A8,DrawRamuhStaffGlow,draws a round glow of sixteen shaded triangles
+m_lamu,func_801B2640,DrawRamuhStaffBurst,draws the lightning that bursts from the tip of the staff
+m_lamu,func_801B275C,RunRamuhStaffGlow,makes the glow around the tip of the staff grow and fade
+m_lamu,func_801B2870,DrawRamuhJudgmentBolt,draws one judgment bolt from the tip of the staff
+m_lamu,func_801B2B38,StartRamuhJudgmentBolts,starts the eight judgment bolts
+m_lamu,func_801B2C3C,DrawRamuhTargetShock,draws the shock on one target
+m_lamu,func_801B2D80,DrawRamuhScreenSpark,draws one spark over the picture
+m_lamu,func_801B2E90,StartRamuhScreenSparks,puts sparks all over the picture for 45 frames
+m_lamu,func_801B2FF0,FindRamuhStaffTip,finds the tip of the summon's staff
+m_lamu,func_801B30D0,ShakeRamuhTargets,shakes the targets from side to side
+m_lamu,func_801B3180,SetRamuhTargetShake,sets how strongly the targets shake; 0 ends it
+m_lamu,func_801B3214,RunRamuhScene,the timetable of the summon
+m_lamu,func_801B38E8,StartRamuhScene,places the summon and starts its timetable and its camera
+m_lamu,D_801B3A9C,ramuh_textures,the pictures for the texture memory
+m_lamu,D_801D3E7C,ramuh_dust_animation,the animation of the dust around the rock
+m_lamu,D_801D3F44,ramuh_judgment_bolt_animation_one,four of the eight pictures of a judgment bolt
+m_lamu,D_801D3FAC,ramuh_judgment_bolt_animation_other,the other four
+m_lamu,D_801D4014,ramuh_shock_animation,the animation of the burst from the staff and of the shock on a target
+m_lamu,D_801D42C8,ramuh_screen_spark_animation,the animation of a spark over the picture
+m_lamu,D_801D4530,ramuh_rock_points,the 136 points of the rock as they are now
+m_lamu,D_801E7AD8,ramuh_scene_turn,which way the summon's space is turned
+m_lamu,D_801E7AE0,ramuh_strike_place,points to where the lightning strikes
+m_lamu,D_801E7AE4,ramuh_staff_tip,the tip of the staff in the summon's space
+m_lamu,D_801E7AEC,ramuh_camera_script_one,one of the two scripts of the camera
+m_lamu,D_801E7BB0,ramuh_camera_script_other,the other one
+m_lamu,D_801E7C98,ramuh_camera_shake,the state of the task that shakes the camera: how far; 0 when there is none
+m_lamu,D_801E7C9C,ramuh_ground_spark_request,how the spark where the lightning strikes is drawn
+m_lamu,D_801E7CAC,ramuh_strike_request,how a bolt of the storm is drawn
+m_lamu,D_801E7CB8,ramuh_strike_scale,size of a bolt of the storm
+m_lamu,D_801E7CC8,ramuh_stone_request,how a stone is drawn
+m_lamu,D_801E7CD8,ramuh_dust_request,how a puff of dust is drawn
+m_lamu,D_801E7CE4,ramuh_rock_request,how the rock is drawn
+m_lamu,D_801E7CF4,ramuh_rock_matrix,turn and place of the rock in the summon's space
+m_lamu,D_801E7D14,ramuh_rock_shapes,the shapes the points of the rock go through
+m_lamu,D_801E7D24,ramuh_rock_stage_frames,how many frames each stage of the rock lasts
+m_lamu,D_801E7D34,ramuh_staff_burst_request,how the lightning that bursts from the staff is drawn
+m_lamu,D_801E7D40,ramuh_judgment_bolt_request,how a judgment bolt is drawn
+m_lamu,D_801E7D4C,ramuh_judgment_spark_request,how the spark at the end of a judgment bolt is drawn
+m_lamu,D_801E7D5C,ramuh_judgment_spark_matrix,its matrix; only the place is set each time
+m_lamu,D_801E7D7C,ramuh_shock_request,how the shock on a target is drawn
+m_lamu,D_801E7D88,ramuh_screen_spark_request,how a spark over the picture is drawn
+m_lamu,D_801E7D94,ramuh_screen_spark_matrix,size and place of a spark before the camera
+m_lamu,D_801E7DB4,ramuh_staff_tip_offset,"where the tip is, seen from the part that holds the staff"
+m_lamu,D_801E7DBC,ramuh_target_shake,the state of the task that shakes the targets: how far; 0 when there is none
+m_lamu,D_801E7DC0,ramuh_camera_eye,the eye of the camera
+m_lamu,D_801E7DE8,ramuh_camera_aim,the point the camera looks at
+m_lamu,D_801E7E10,ramuh_camera_current,the camera point that is being moved
+m_lamu,D_801E7E14,ramuh_camera_other,the other camera point
+m_lamu,D_801E7E18,ramuh_rock_steps,how far each point of the rock moves in a frame
+m_lamu,D_801E8258,ramuh_scene_matrix,the summon's space in the battle
+m_lamu,D_801E8278,ramuh_targets,"the targets, one bit each"
+m_lamu,D_801E827C,ramuh_actor_places,where every actor stood before the shaking
+m_lasboss,func_801B1288,FlashLasboss1Screen,"flashes the whole picture, white at first, then red"
+m_lasboss,func_801B1344,DrawLasboss1OrbSpark,draws and moves one spark that flies into the orb
+m_lasboss,func_801B14D4,DrawLasboss1Bolt,draws one bolt
+m_lasboss,func_801B1620,DrawLasboss1Orb,draws the orb and starts the sparks and bolts around it
+m_lasboss,func_801B1A1C,DrawLasboss1Dust,draws one puff of dust that circles and rises
+m_lasboss,func_801B1B6C,DrawLasboss1Debris,draws and moves one piece that is thrown up
+m_lasboss,func_801B1C60,DrawLasboss1Shell,draws the turning shell left when the orb bursts
+m_lasboss,func_801B1D88,RunLasboss1Spray,throws up pieces at one place for ten frames
+m_lasboss,func_801B1F04,DrawLasboss1Beam,draws the beam while it grows longer
+m_lasboss,func_801B2098,DrawLasboss1Ring,draws one ring and moves it along the beam
+m_lasboss,func_801B21C8,ShakeLasboss1Camera,shakes the camera up and down while the orb grows
+m_lasboss,func_801B22EC,RunLasboss1,the timetable of the attack
+m_lasboss,func_801B2A50,StartLasboss1Tasks,starts the attack
+m_lasboss,D_801B2B88,lasboss1_textures,the pictures for the texture memory
+m_lasboss,D_801D5CB0,lasboss1_bolt_frames,how many pictures the bolt's animation has
+m_lasboss,D_801D60FC,lasboss1_dust_animation,the animation of the dust
+m_lasboss,D_801D6350,lasboss1_debris_animation,the animation of a piece that is thrown up
+m_lasboss,D_801D6A3C,lasboss1_ring_width,how wide the rings are
+m_lasboss,D_801D6A40,lasboss1_camera_script,the camera script
+m_lasboss,D_801D6AB8,lasboss1_orb_spark_request,how a spark that flies into the orb is drawn
+m_lasboss,D_801D6AD0,lasboss1_bolt_request,how a bolt is drawn
+m_lasboss,D_801D6ADC,lasboss1_orb_request,how the orb is drawn
+m_lasboss,D_801D6AEC,lasboss1_orb_spark_step,"how far a spark of the orb moves in a frame, before its turn"
+m_lasboss,D_801D6AF4,lasboss1_dust_request,how a puff of dust is drawn
+m_lasboss,D_801D6B00,lasboss1_debris_request,how a piece that is thrown up is drawn
+m_lasboss,D_801D6B0C,lasboss1_shell_scale,size of the turning shell
+m_lasboss,D_801D6B1C,lasboss1_shell_request,how the turning shell is drawn
+m_lasboss,D_801D6B2C,lasboss1_beam_scale,size of the beam; its length grows
+m_lasboss,D_801D6B3C,lasboss1_beam_turn,which way the beam points
+m_lasboss,D_801D6B44,lasboss1_beam_request,how the beam is drawn
+m_lasboss,D_801D6B54,lasboss1_ring_turn,which way the rings face
+m_lasboss,D_801D6B5C,lasboss1_ring_request,how a ring is drawn
+m_lasboss,D_801D6B6C,lasboss1_camera_shake,how far the camera shakes
+m_lasboss,D_801D6B70,lasboss1_space_turn,turn of the attack's space
+m_lasboss,D_801E6BD8,lasboss1_next_packet,where the next packet goes
+m_lasboss,D_801E6BDC,lasboss1_targets,"the targets, one bit each"
+m_lasboss,D_801E6BE0,lasboss1_target_middle,the middle of the targets
+m_lasboss,D_801E6BE8,lasboss1_space_matrix,"the attack's space, used by the camera script"
+m_lasboss2,func_801B013C,DrawSuperNovaBackdrop,draws one of the two pictures in the background
+m_lasboss2,func_801B0248,DrawSuperNovaFirstShell,draws a shell that grows quickly and fades out
+m_lasboss2,func_801B0338,DrawSuperNovaPulseShell,draws a shell that grows and shrinks once
+m_lasboss2,func_801B0410,DrawSuperNovaShrinkingLight,draws a light that shrinks away
+m_lasboss2,func_801B04F4,DrawSuperNovaSmallShell,draws a small shell that grows and fades out
+m_lasboss2,func_801B05FC,DrawSuperNovaStayingShell,draws a shell that grows and stays for a while
+m_lasboss2,func_801B06DC,DrawSuperNovaWhiteShell,"draws the last shell, which turns the whole picture white"
+m_lasboss2,func_801B0824,DrawSuperNovaTurningLight,"draws a light that turns slowly, before the white"
+m_lasboss2,func_801B0948,DrawSuperNovaStillGlow,"draws a still light, after the white"
+m_lasboss2,func_801B0A34,DrawSuperNovaTurningGlow,"draws a light that turns slowly, after the white"
+m_lasboss2,func_801B0B3C,DrawSuperNovaBrightGlow,"draws a still and brighter light, after the white"
+m_lasboss2,func_801B0C28,AddSuperNovaSpeck,puts one more speck far before the camera
+m_lasboss2,func_801B0D8C,RunSuperNovaSpecks,draws all specks and moves them on
+m_lasboss2,func_801B1024,RunSuperNova,the timetable of the attack
+m_lasboss2,func_801B1834,StartSuperNova,starts the attack
+m_lasboss2,D_801B19FC,super_nova_textures,the pictures for the texture memory
+m_lasboss2,D_801CD5CC,super_nova_backdrop_request,how a picture in the background is drawn
+m_lasboss2,D_801CD5D8,super_nova_backdrop_turn,its turn
+m_lasboss2,D_801CD5E0,super_nova_backdrop_animations,the two pictures in the background
+m_lasboss2,D_801CD5E8,super_nova_first_shell_turn,turn of the shell that grows quickly
+m_lasboss2,D_801CD5F0,super_nova_first_shell_request,how it is drawn
+m_lasboss2,D_801CD600,super_nova_pulse_shell_turn,turn of the shell that grows and shrinks once
+m_lasboss2,D_801CD608,super_nova_pulse_shell_request,how it is drawn
+m_lasboss2,D_801CD618,super_nova_shrinking_light_request,how a light that shrinks away is drawn
+m_lasboss2,D_801CD624,super_nova_shrinking_light_turn,its turn
+m_lasboss2,D_801CD62C,super_nova_shrinking_light_animations,its two pictures
+m_lasboss2,D_801CD634,super_nova_small_shell_turn,turn of a small shell
+m_lasboss2,D_801CD63C,super_nova_small_shell_request,how it is drawn
+m_lasboss2,D_801CD64C,super_nova_staying_shell_turn,turn of a shell that stays for a while
+m_lasboss2,D_801CD654,super_nova_staying_shell_request,how it is drawn
+m_lasboss2,D_801CD664,super_nova_white_shell_turn,turn of the last shell
+m_lasboss2,D_801CD66C,super_nova_white_shell_request,how it is drawn
+m_lasboss2,D_801CD67C,super_nova_turning_light_request,how a turning light before the white is drawn
+m_lasboss2,D_801CD688,super_nova_turning_light_turn,its turn
+m_lasboss2,D_801CD690,super_nova_still_glow_request,how the still light after the white is drawn
+m_lasboss2,D_801CD69C,super_nova_still_glow_turn,its turn
+m_lasboss2,D_801CD6A4,super_nova_turning_glow_request,how the turning light after the white is drawn
+m_lasboss2,D_801CD6B0,super_nova_turning_glow_turn,its turn
+m_lasboss2,D_801CD6B8,super_nova_bright_glow_request,how the brighter light after the white is drawn
+m_lasboss2,D_801CD6C4,super_nova_bright_glow_turn,its turn
+m_lasboss2,D_801CD6CC,super_nova_speck_matrix,the matrix the specks are drawn with
+m_lasboss2,D_801CD6EC,super_nova_shell_index,which place in the row comes next
+m_lasboss2,D_801CD6F0,super_nova_shell_row,where the staying shells stand from left to right
+m_lasboss2,D_801CD718,super_nova_specks,the 100 specks
+m_lasboss2,D_801E5EE8,super_nova_next_packet,where the next packet goes
+m_lasboss2,D_801E5EEC,super_nova_display_flags,"the display flags of all actors, kept while they are changed"
+m_lasboss2,D_801E5F00,super_nova_targets,"the targets, one bit each"
+m_laser,func_801B0020,DrawShortLaserBeam,draws the beam for eight frames
+m_laser,func_801B02F8,DrawShortLaserLight,draws the light of the laser for eight frames
+m_laser,func_801B03D8,DrawShortLaserSpark,draws the spark where the laser hits
+m_laser,func_801B048C,RunShortLaserEffect,runs the laser on one target
+m_laser,func_801B0640,StartShortLaserOnTarget,starts the laser on one target
+m_laser,func_801B06F4,StartShortLaser,starts the effect on all targets
+m_laser,D_801B0764,short_laser_textures,the pictures for the texture memory
+m_laser,D_801C88DC,short_laser_light_request,how the light is drawn
+m_laser,D_801C88E8,short_laser_spark_request,how the spark is drawn
+m_laser,D_801E88F4,short_laser_next_packet,where the next packet goes
+m_laser2,func_801B009C,DrawBlueLaserLight,draws the light where the rays leave the attacker
+m_laser2,func_801B02B4,TakeBlueLaserPiece,takes a free piece for a ray's trail
+m_laser2,func_801B0340,DrawBlueLaserPieces,draws all pieces of the trails
+m_laser2,func_801B0558,RunBlueLaserPieces,draws the trails for 30 frames and lets their pieces get old
+m_laser2,func_801B06EC,MoveBlueLaserRay,moves one ray and leaves a piece of its trail behind
+m_laser2,func_801B082C,RunBlueLaserEffect,runs the effect on one target
+m_laser2,func_801B0E20,StartBlueLaserOnTargets,starts the effect on all targets
+m_laser2,D_801B0EE0,blue_laser_textures,the pictures for the texture memory
+m_laser2,D_801B2F20,blue_laser_light_animation,the animation of the light at the attacker
+m_laser2,D_801B3054,blue_laser_light_request,how that light is drawn
+m_laser2,D_801B306C,blue_laser_pieces,the 500 pieces of the trails
+m_laser2,D_801CD77C,blue_laser_next_packet,where the next packet goes

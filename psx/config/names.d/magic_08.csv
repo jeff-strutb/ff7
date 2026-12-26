@@ -1,0 +1,176 @@
+segment,token,name,meaning
+m_cho_kyu,func_801B0020,GetUltimaBeamAim,gives the middle of the targets
+m_cho_kyu,func_801B01CC,RandomPointOnShell,gives a random point at a distance from a place
+m_cho_kyu,func_801B02FC,SetFacingMatrix,sets the matrices for a model that faces the camera
+m_cho_kyu,func_801B04C8,RunUltimaBeamScreenGlow,lights up the screen for the ultima beam
+m_cho_kyu,func_801B05A8,DrawUltimaBeamBurst,draws one burst until its animation ends
+m_cho_kyu,func_801B0664,DrawUltimaBeamFlash,draws the flash that opens at the muzzle
+m_cho_kyu,func_801B07DC,DrawUltimaBeamPiece,draws one bright piece and moves it on
+m_cho_kyu,func_801B09F8,DrawUltimaBeamRock,draws one rock and moves it on
+m_cho_kyu,func_801B0CB4,DrawUltimaBeamRing,draws one ring behind the ball
+m_cho_kyu,func_801B0E38,DrawUltimaBeamExplosion,draws one explosion and moves it on
+m_cho_kyu,func_801B0F24,DrawUltimaBeamMuzzleLight,draws the light at the muzzle
+m_cho_kyu,func_801B11F4,DrawUltimaBeamWave,draws the wave that shoots out of the muzzle
+m_cho_kyu,func_801B13E8,DrawUltimaBeamBall,draws the ball and moves it on
+m_cho_kyu,func_801B19C4,DrawUltimaBeamSpark,draws one spark that is drawn in
+m_cho_kyu,func_801B1B3C,RunUltimaBeam,runs the ultima beam frame by frame
+m_cho_kyu,func_801B2028,AimUltimaBeam,starts the ultima beam and aims it at the targets
+m_cho_kyu,D_801B21F0,ultima_beam_textures,the textures of the ultima beam
+m_cho_kyu,D_801D2430,ultima_beam_wave_model_1,the first model of the wave
+m_cho_kyu,D_801D2A34,ultima_beam_wave_model_2,the second model of the wave
+m_cho_kyu,D_801D3038,ultima_beam_ball_model_1,the first of the three models of the ball
+m_cho_kyu,D_801D3FDC,ultima_beam_ball_model_2,the second model of the ball
+m_cho_kyu,D_801D4F80,ultima_beam_ball_model_3,the third model of the ball
+m_cho_kyu,D_801D61A8,ultima_beam_muzzle_model_1,the first model of the light at the muzzle
+m_cho_kyu,D_801D684C,ultima_beam_muzzle_model_2,the second model of the light at the muzzle
+m_cho_kyu,D_801D6F28,ultima_beam_burst_animation,the sprite of a burst
+m_cho_kyu,D_801D7160,ultima_beam_explosion_animation,the sprite of an explosion
+m_cho_kyu,D_801D7320,ultima_beam_screen_glow,how bright the screen glows
+m_cho_kyu,D_801D7324,ultima_beam_burst_request,how a burst is drawn
+m_cho_kyu,D_801D7330,ultima_beam_flash_request,how the flash is drawn
+m_cho_kyu,D_801D7340,ultima_beam_flash_turn,the turn of the flash
+m_cho_kyu,D_801D7348,ultima_beam_piece_request,how a bright piece is drawn
+m_cho_kyu,D_801D7354,ultima_beam_rock_scale,the size of a rock
+m_cho_kyu,D_801D7364,ultima_beam_rock_request,how a rock is drawn
+m_cho_kyu,D_801D7374,ultima_beam_rock_models,the models of the rocks
+m_cho_kyu,D_801D739C,ultima_beam_ring_turn,the turn of a ring
+m_cho_kyu,D_801D73A4,ultima_beam_ring_request,how a ring is drawn
+m_cho_kyu,D_801D73B4,ultima_beam_explosion_request,how an explosion is drawn
+m_cho_kyu,D_801D73C0,ultima_beam_muzzle_sprite_request,how the sprite at the muzzle is drawn
+m_cho_kyu,D_801D73CC,ultima_beam_muzzle_model_request,how the models at the muzzle are drawn
+m_cho_kyu,D_801D73DC,ultima_beam_muzzle_turn,the turn of the models at the muzzle
+m_cho_kyu,D_801D73E4,ultima_beam_wave_brightness,how bright the wave is
+m_cho_kyu,D_801D73E8,ultima_beam_wave_request,how the wave is drawn
+m_cho_kyu,D_801D73F8,ultima_beam_wave_turn,the turn of the wave
+m_cho_kyu,D_801D7400,ultima_beam_ball_brightness,how bright the ball is
+m_cho_kyu,D_801D7404,ultima_beam_ball_scale,the size of the ball
+m_cho_kyu,D_801D7414,ultima_beam_ball_request,how the models of the ball are drawn
+m_cho_kyu,D_801D7424,ultima_beam_ball_light_request,how the light round the ball is drawn
+m_cho_kyu,D_801D7430,ultima_beam_ball_turn,the turn of the ball's models
+m_cho_kyu,D_801D7438,ultima_beam_spark_request,how a spark is drawn
+m_cho_kyu,D_801D7458,ultima_beam_muzzle_scale,the size of the light at the muzzle
+m_cho_kyu,D_801D7468,ultima_beam_random_angle,the random angle something flies off at
+m_cho_kyu,D_801D746C,ultima_beam_aim_matrix,the turn from the muzzle to the targets
+m_cho_kyu,D_801D748C,ultima_beam_targets,the mask of the targets
+m_cho_kyu,D_801D7490,ultima_beam_target_center,the middle of the targets
+m_cho_kyu,D_801EF498,ultima_beam_packet_pointer,where the next drawing command of the ultima beam goes
+m_climb,func_801B0028,GetClimhazzardEdgeStretch,tells how far an edge of the trail is moved out
+m_climb,func_801B0124,DrawClimhazzardTrail,draws one piece of the trail behind the sword
+m_climb,func_801B0304,TraceClimhazzardSword,builds the trail of the sword for 15 frames
+m_climb,func_801B07F4,DrawClimhazzardFlash,draws the flash at the sword
+m_climb,func_801B08B4,RunClimhazzard,runs Climhazzard frame by frame
+m_climb,func_801B0B44,StartClimhazzard,loads the textures and starts Climhazzard
+m_climb,D_801B0BBC,climhazzard_textures,the textures of Climhazzard
+m_climb,D_801B4BFC,climhazzard_flash_animation,the sprite of the flash
+m_climb,D_801B66C0,climhazzard_trail_colour,the colour of the trail
+m_climb,D_801B66C4,climhazzard_blade_ends,the two ends of the blade as seen from the weapon
+m_climb,D_801B66D4,climhazzard_trail_work,working memory for the trail
+m_climb,D_801B66D8,climhazzard_flash_request,how the flash is drawn
+m_climb,D_801B66E4,climhazzard_flash_work,working memory for the place of the flash
+m_climb,D_801B66E8,climhazzard_trail_edges,the edges of the trail
+m_climb,D_801B6AA8,climhazzard_targets,the mask of the targets
+m_climb,D_801B6AAC,climhazzard_attacker,the attacker's number
+m_climb,D_801D6AB0,climhazzard_packet_pointer,where the next drawing command of Climhazzard goes
+m_club1,func_801B048C,DrawClubQuakeDrawnCard,draws the card that swings up beside the attacker
+m_club1,func_801B06E0,DrawClubQuakeScreenCard,draws the card in front of the camera
+m_club1,func_801B08F8,DrawClubQuakeThrownCard,draws the card that is thrown at the target
+m_club1,func_801B0B30,RunClubQuakeCard,runs the card from its first sight to the throw
+m_club1,func_801B0E9C,NoteClubQuakePlaces,notes where the attacker holds the card and which way he looks
+m_club1,func_801B0F9C,DrawClubQuakeBlock,draws the block at the target
+m_club1,func_801B1174,PlaceClubQuakeBlock,puts the block on the ground under the target
+m_club1,func_801B1258,StartClubQuakeBlock,starts the block and its sound
+m_club1,func_801B1298,AwaitClubQuakeBlock,starts the block when the card has reached the target
+m_club1,func_801B131C,BeginClubQuake,starts the card and the attack that follows it
+m_club1,func_801B1418,StartClubQuake,gets the attack with the card ready
+m_club1,D_801B14E4,club_quake_textures,the textures of the attack
+m_club1,D_801CCF64,club_quake_card_model,the model of the card
+m_club1,D_801CCFC0,club_quake_block_model,the model of the block
+m_club1,D_801CD69C,club_quake_forward_axis,the axis that points forward
+m_club1,D_801CD6AC,club_quake_swing_axis,the axis the card swings round
+m_club1,D_801E56BC,club_quake_packet_pointer,where the next drawing command of the attack goes
+m_club1,D_801E56C0,club_quake_packet_task,the task that changes the packet buffers
+m_club1,D_801E56C4,club_quake_targets,the mask of the targets
+m_club1,D_801E56C8,club_quake_target,the target's number
+m_club1,D_801E56CC,club_quake_attacker,the attacker's number
+m_club1,D_801E56D0,club_quake_card_place,where the attacker holds the card and which way he looks
+m_club1,D_801E56D8,club_quake_turned_forward,the forward axis turned as the attacker stands
+m_club1,D_801E56E8,club_quake_turned_swing,the swing axis turned as the attacker stands
+m_club2,func_801B0F9C,DrawClubBeamBurst,draws the burst a stone makes where it comes down
+m_club2,func_801B1164,DrawClubBeamStone,draws one stone on its way to the target
+m_club2,func_801B1468,DrawClubBeamRay,draws one broad ray from the source to the target
+m_club2,func_801B16F8,DrawClubBeamThinRay,draws one thin ray from the source to the target
+m_club2,func_801B1988,DrawClubBeamExplosion,draws one small explosion at the target
+m_club2,func_801B1A54,DrawClubBeamBall,draws the ball at the source of the beam
+m_club2,func_801B1C2C,DrawClubBeamGlow,draws the glow round the ball
+m_club2,func_801B1E38,DrawClubBeamLightning,draws the lightning round the ball
+m_club2,func_801B2040,RunClubBeamStorm,runs the beam frame by frame
+m_club2,func_801B2AA8,StartClubBeamStorm,starts the beam at one target
+m_club2,func_801B2BD8,RunClubBeamStage,starts the beam when the card is there and darkens the stage
+m_club2,D_801D2E8C,club_beam_burst_model,the model of a stone's burst
+m_club2,D_801D2FD0,club_beam_lightning_model,the model of the lightning
+m_club2,D_801D3CD8,club_beam_ball_model,the model of the ball
+m_club2,D_801D8768,club_beam_stone_models,the models of the stones
+m_club2,D_801D8780,club_beam_glow_models,the models of the glow in their order
+m_club2,D_801D87A8,club_beam_ray_axis,the axis a ray lies along
+m_club2,D_801D87B8,club_beam_facing_axis,the axis that is turned towards the camera
+m_club2,D_801D87E8,club_beam_ray_request,how a broad ray is drawn
+m_club2,D_801D87F4,club_beam_thin_ray_request,how a thin ray is drawn
+m_club2,D_801D8800,club_beam_explosion_request,how an explosion is drawn
+m_club2,D_801F080C,club_beam_packet_pointer,where the next drawing command of the beam goes
+m_club2,D_801F0818,club_beam_target,the target's number
+m_club2,D_801F081C,club_beam_attacker,the attacker's number
+m_club2,D_801F0820,club_beam_source,the place the beam comes from
+m_club2,D_801F0828,club_beam_ray_matrix,the turn of the rays towards the camera
+m_comet,func_801B0020,DrawCometSpark,draws one spark of the rock and moves it on
+m_comet,func_801B017C,DrawCometRock,draws the rock on its way down and starts its sparks
+m_comet,func_801B0608,DrawCometBlast,draws the blast where the rock comes down
+m_comet,func_801B0850,DrawCometStone,draws one stone with its shadow and moves it on
+m_comet,func_801B0B94,DrawCometSmoke,draws one puff of smoke
+m_comet,func_801B0C58,RunComet,runs Comet at one target frame by frame
+m_comet,func_801B1258,StartCometAtTarget,starts Comet at one target
+m_comet,func_801B12D8,EndCometTask,changes the packet buffers and ends the effect
+m_comet,func_801B1364,StartCometOnTargets,loads the textures and starts Comet at its targets
+m_comet,D_801B13E8,comet_textures,the textures of Comet; then its second packet buffer
+m_comet,D_801D2288,comet_blast_model_1,the first model of the blast
+m_comet,D_801D2CF4,comet_blast_model_2,the second model of the blast
+m_comet,D_801D2FA8,comet_stone_model_1,the first kind of stone
+m_comet,D_801D315C,comet_stone_model_2,the second kind of stone
+m_comet,D_801D3310,comet_smoke_animation,the sprite of the smoke
+m_comet,D_801D33D8,comet_rock_request,how the rock is drawn
+m_comet,D_801D33E8,comet_fire_request,how the fire round the rock is drawn
+m_comet,D_801D33F8,comet_rock_turn,the turn of the rock
+m_comet,D_801D3400,comet_rock_scale,the size of the rock
+m_comet,D_801D3410,comet_rock_shadow_matrix,the place of the rock's shadow
+m_comet,D_801D3430,comet_rock_shadow_request,how the rock's shadow is drawn
+m_comet,D_801D3440,comet_blast_request,how the blast is drawn
+m_comet,D_801D3450,comet_blast_matrix,the size and place of the blast
+m_comet,D_801D3470,comet_stone_request,how a stone is drawn
+m_comet,D_801D3480,comet_stone_shadow_matrix,the place of a stone's shadow
+m_comet,D_801D34A0,comet_stone_shadow_request,how a stone's shadow is drawn
+m_comet,D_801D34B0,comet_smoke_request,how the smoke is drawn
+m_comet,D_801D34BC,comet_attacker,the attacker's number
+m_comet,D_801D34C0,comet_packet_buffer,the first packet buffer of Comet
+m_comet,D_801EB4C0,comet_packet_pointer,where the next drawing command of Comet goes
+m_cometeo,func_801B017C,DrawComet2Rock,draws a rock on its way down and starts its sparks
+m_cometeo,func_801B0608,DrawComet2Blast,draws the blast where a rock comes down
+m_cometeo,func_801B0B88,DrawComet2Smoke,draws one puff of smoke
+m_cometeo,func_801B0C4C,RunComet2Fall,runs the fall of one rock
+m_cometeo,func_801B11F4,RunComet2,runs Comet 2 frame by frame
+m_cometeo,func_801B1488,StartComet2OnTargets,loads the textures and starts Comet 2
+m_cometeo,D_801B154C,comet2_textures,the textures of Comet 2
+m_cometeo,D_801D23EC,comet2_blast_model_1,the first model of the blast
+m_cometeo,D_801D3A88,comet2_blast_model_2,the second model of the blast
+m_cometeo,D_801D40A4,comet2_smoke_animation,the sprite of the smoke
+m_cometeo,D_801D416C,comet2_rock_request,how a rock is drawn
+m_cometeo,D_801D417C,comet2_fire_request,how the fire round a rock is drawn
+m_cometeo,D_801D418C,comet2_rock_turn,the turn of the rocks
+m_cometeo,D_801D4194,comet2_rock_scale,the size of the rocks
+m_cometeo,D_801D41A4,comet2_rock_shadow_matrix,the place of a rock's shadow
+m_cometeo,D_801D41C4,comet2_rock_shadow_request,how a rock's shadow is drawn
+m_cometeo,D_801D41D4,comet2_blast_request,how the blast is drawn
+m_cometeo,D_801D41E4,comet2_blast_matrix,the size and place of the blast
+m_cometeo,D_801D4244,comet2_smoke_request,how the smoke is drawn
+m_cometeo,D_801D4250,comet2_attacker,the attacker's number
+m_cometeo,D_801D4254,comet2_targets,the mask of the targets
+m_cometeo,D_801D4258,comet2_targets_center,the middle of the targets
+m_cometeo,D_801EC260,comet2_packet_pointer,where the next drawing command of Comet 2 goes

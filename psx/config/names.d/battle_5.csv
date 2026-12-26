@@ -1,0 +1,130 @@
+segment,token,name,meaning
+battle,func_800BFF88,PutEyeAtActor,"puts the camera's eye beside a part of a unit, or beside the middle of everybody aimed at"
+battle,func_800C0088,PutTargetAtActor,"aims the camera beside a part of a unit, or beside the middle of everybody aimed at"
+battle,func_800C018C,FindEyePlaceAtActor,finds the place for the camera's eye beside a part of a unit without going there
+battle,func_800C0254,FindTargetPlaceAtActor,finds the place to aim the camera at beside a part of a unit without turning there
+battle,func_800C0314,AddActorCameraLift,adds a unit's own lift to a height the camera aims at
+battle,func_800C03B8,GetCameraAxisDistance,gives the distance between two places on one axis
+battle,func_800C03FC,GiveCameraStepSign,gives a length the direction of a way
+battle,func_800C0410,MoveEyeTask,task: moves the camera's eye from one place to another
+battle,func_800C0480,BeginEyeMove,prepares the way of the camera's eye
+battle,func_800C0630,StepEyeMove,moves the camera's eye on by one picture
+battle,func_800C0900,MoveTargetTask,task: moves what the camera aims at from one place to another
+battle,func_800C0970,BeginTargetMove,prepares the way of what the camera aims at
+battle,func_800C0B20,StepTargetMove,moves what the camera aims at on by one picture
+battle,func_800C0DD8,FitCameraOffsetToActor,fits the distance between the camera and a unit to that unit
+battle,func_800C1104,GlideCameraTowardsFixed,glides the camera back to the fixed camera of the formation
+battle,func_800C1304,EaseCameraValue,"gives a value on its way between two others, slow at both ends"
+battle,func_800C1394,DrawActorTurningMark,draws the mark that turns over a unit
+battle,func_800C14C0,DrawActorStatusMarks,"draws what stands over a unit: a countdown, the picture of its state, the mark of a unit that is chosen for"
+battle,func_800C169C,ChooseStatusColour,chooses the colour a unit has by its states
+battle,func_800C17A0,SetStatusColour,gives a unit a colour of the table
+battle,func_800C1908,UpdateActorStatusLook,makes a unit look and move as its states ask
+battle,func_800C1D8C,DrawStatusPicture,draws a small picture of the battle texture at a place on the stage
+battle,func_800C2000,DrawActorStatusPicture,draws the picture of a state over a unit
+battle,func_800C20E8,SplitCountdownDigits,takes a number apart into four digits
+battle,func_800C2150,DrawActorCountdown,draws the countdown over a unit
+battle,func_800C223C,DrawCountdownDigits,draws a number of two digits at a place on the stage
+battle,func_800C2704,DrawBattleTexturePiece,draws a flat piece of the battle texture on the screen
+battle,func_800C2864,DrawActorTurnMarker,draws the mark over the unit whose turn it is
+battle,func_800C2928,HitNumberTask,task: shows the number of a hit over a unit for ten pictures
+battle,func_800C2C1C,DrawHitNumber,"draws the number of a hit, or one of three words in its place"
+battle,func_800C2F20,GetHitNumberDigits,takes a number apart into the places of its digits in the texture
+battle,func_800C2FD4,PlayVanishSound,"plays the sound of a unit that vanishes, from the side where it stands"
+battle,func_800C3068,StepVanishTurning,fades a unit that turns to pieces on by one picture
+battle,func_800C328C,VanishTurningTask,"task: a unit goes in red while its parts turn, over 14 pictures"
+battle,func_800C33F0,StepVanishFade,fades a unit on by one picture
+battle,func_800C3578,VanishFadeTask,task: a unit fades away in red over 14 pictures
+battle,func_800C36B4,StepVanishScatter,lets a unit that falls apart go on by one picture
+battle,func_800C3950,VanishScatterTask,task: a unit falls apart over 14 pictures
+battle,func_800C3AA0,StepVanishFlatten,presses a unit flat on by one picture
+battle,func_800C3CA8,VanishFlattenTask,task: a unit is pressed flat on the ground over 14 pictures
+battle,func_800C3DE4,ShakeVanishingBossTask,drawing task: shakes a unit of the great enemies while it vanishes
+battle,func_800C3F44,StepVanishBoss,fades a great enemy on by one picture
+battle,func_800C40F4,VanishBossTask,task: a great enemy shakes and fades away in red over 64 pictures
+battle,func_800C428C,StepVanishThin,fades a unit without width on by one picture
+battle,func_800C44B4,VanishThinTask,task: a unit becomes a turning sheet of light and fades over 16 pictures
+battle,func_800C45EC,StepVanishRise,fades a unit without depth on by one picture
+battle,func_800C4814,VanishRiseTask,task: a unit becomes a sheet of light and rises while it fades over 16 pictures
+battle,func_800C494C,FadeScreenOutTask,drawing task: takes the light out of the picture in 15 steps and then switches the screen off
+battle,func_800C4B60,DrawScreenBands,"draws the bands that open the picture, and moves them on by one picture"
+battle,func_800C4D10,OpenScreenBandsTask,"drawing task: opens the picture of a battle between two pairs of bands, in 21 pictures"
+battle,func_800C4DC8,DrawScreenBand,draws one band over the width of the picture that takes light away
+battle,func_800C4FC8,AddScreenColour,adds a colour to the whole picture
+battle,func_800C5004,SubtractScreenColour,takes a colour away from the whole picture
+battle,func_800C5040,DrawScreenCover,covers the picture above the menu with one colour
+battle,func_800C5170,UpdateActorFrogForm,"turns a unit into a frog, or back, when its states have changed"
+battle,func_800C5468,UpdateActorSmallForm,"makes a unit small, or large again, when its states have changed"
+battle,func_800C55B8,ScaleActorDrawTask,drawing task: makes a unit larger or smaller step by step
+battle,func_800C5694,ScaleActorTask,"effect task: makes a unit larger or smaller step by step, and tells its script when that is done"
+battle,func_800C57B0,SetupStageRain,gives the 256 drops of the rain their first places
+battle,func_800C5864,DrawStageRain,lets the rain fall and draws it
+battle,func_800C59B8,DrawRainSplash,draws the splash of a drop on the ground
+battle,func_800C5ADC,DrawRainStreak,draws a drop that falls
+battle,func_800C5BEC,ClearBattleMessages,empties the queue of battle messages
+battle,func_800C5C18,QueueBattleMessage,puts a message in the first free place of the queue
+battle,func_800C5CC0,RunBattleMessages,"shows the first message of the queue, and moves the queue up when its time is over"
+battle,func_800C5E94,ChoosePlayerModels,"picks the model of each party member, and sorts the three by the number of the model"
+battle,func_800C60F4,GetMessageFrames,"tells how many pictures a message stays, by the player's setting"
+battle,func_800C610C,WaitForEffectLoad,"waits until a file that is being loaded is there, and shows pictures meanwhile"
+battle,func_800C614C,KeepActorPalettes,keeps the palettes of a unit's model
+battle,func_800C61C0,LoadGuestPalettes,loads the palettes of one character's model beside those of the units
+battle,func_800C627C,TintActorPalettes,tints the palettes of all units and loads them
+battle,func_800C62F4,TintOneActorPalettes,works out a unit's palettes with its colour and how clear it is
+battle,func_800C64AC,StartSummonIntro,starts the summon that has been loaded
+battle,func_800C64D4,FadeOutOtherEnemies,fades out the enemies that the attack is not aimed at
+battle,func_800C6628,FadeInOtherEnemies,fades in the enemies that the attack was not aimed at
+battle,func_800C679C,RunSummonIntroTask,effect task: sends the party away and starts the effect of a summon
+battle,func_800C6CB8,StartSpecialActionEffect,"starts the effect of a limit break, an enemy skill or a special attack"
+battle,func_800C70AC,EndSpecialActionTask,drawing task: brings the party back after an effect and lets the battle go on
+battle,func_800C7220,FadeOutEffectCreatureTask,drawing task: fades the creature of an effect out
+battle,func_800C7340,RunEffectCreatureTask,effect task: moves and draws the creature of an effect
+battle,func_800C74A4,RunEffectCreatureScript,runs the script of an effect's creature for one picture
+battle,func_800C74E4,InitEffectCreature,sets up the creature of an effect as a unit of its own
+battle,func_800C76C8,SetupActorSkeleton,sets up the parts of a unit from its model's skeleton
+battle,func_800C7924,SetupWeaponSkeleton,sets up the parts of a weapon from its model's skeleton
+battle,func_800C7B60,StepActorAnimation,moves the parts of a unit by one picture of an animation
+battle,func_800C7BE8,StepWeaponAnimation,moves the parts of a weapon by one picture of an animation
+battle,func_800C7C4C,RunActorScript,"runs a unit's animation script for one picture, and then moves its parts"
+battle,D_800EA19C,statusColours,"the colours a unit takes by its states, and how each pulses"
+battle,D_800EA1C8,statusPictureCorners,corners of the small picture over a unit
+battle,D_800EA1E8,statusPictureU,where the pictures of a state stand in the texture
+battle,D_800EA1EC,statusPictureCounter,counts the drawings of the small pictures over units
+battle,D_800EA1F0,countdownDigitCorners,corners of the two digits of a countdown
+battle,D_800EA230,hitNumberBounces,how high the number of a hit jumps in each picture
+battle,D_800EA23A,vanishScatterSteps,how the parts of a unit that falls apart move
+battle,D_800EA258,bandShadeDarkAbove,"the shades of a band that is dark at the top, and clear at the bottom"
+battle,D_800EA25C,bandShadeDark,the shades of a band that takes the whole light away
+battle,D_800EA260,bandShadeDarkBelow,"the shades of a band that is clear at the top, and dark at the bottom"
+battle,D_800EA264,rainSplashCorners,corners of the splash of a drop
+battle,D_800EA284,rainStreakEnds,both ends of a drop that falls
+battle,D_800EA470,turnMarkModel,the model of the mark that turns over a unit
+battle,D_800EA4F4,creatureCameraViews,"how the camera looks at the creature of an effect, for two views"
+battle,D_800EEA48,formFiles,place and size on the disc of the files a limit break loads
+battle,D_800EEB24,runSoundPlayed,1 when the sound of running has been played
+battle,D_800E7D30,stageViewMatrix,the turn and place that bring the stage of a battle before the camera
+battle,D_800F38A0,commandMember,the member a command is chosen for
+battle,D_800F4B04,statusPicturePlace,where the picture of a state is drawn on the stage
+battle,D_800F4B08,countdownPlace,where a countdown is drawn on the stage
+battle,D_800F4B0C,countdownDigits,the digits of a countdown over a unit
+battle,D_800F4B14,hitNumberDigits,the digits of a hit's number
+battle,D_800F4B1C,keptPaletteAreas,where the palettes of a character's model are loaded to
+battle,D_800F4B24,tintedPaletteAreas,where the tinted palettes are loaded to
+battle,D_800F57D0,effectCreatureModel,the model of an effect's creature
+battle,D_800F8364,effectCreatureState,how far the creature of an effect is; 0 before its first picture
+battle,D_800F8CF4,keptPalettes,the palettes of the units as their models brought them
+battle,D_80158D0C,tintedPalettes,the palettes of the units with their colour
+battle,D_800F9DA8,battleMessageQueue,the battle messages that wait to be shown
+battle,D_800FAFE8,creatureFacing,how far the creature of an effect is turned
+battle,D_80151778,creaturePlaceX,"where the creature of an effect stands, x"
+battle,D_8015177A,creaturePlaceY,"where the creature of an effect stands, y"
+battle,D_8015177C,creaturePlaceZ,"where the creature of an effect stands, z"
+battle,D_80151780,savedActorDrawFlags,what was shown of each unit before an effect began
+battle,D_80158CFC,manipulatedEnemy,the enemy that a member steers
+battle,D_8015E1E8,stageRain,the drops of the rain and how much it rains
+battle,D_80162098,specialActionEffect,1 when the effect belongs to a limit break or another special action and 0 for a summon
+battle,D_80166F70,screenFadeRed,how much red the screen's fade takes
+battle,D_80166F60,screenFadeGreen,how much green the screen's fade takes
+battle,D_80166F5C,screenFadeBlue,how much blue the screen's fade takes
+main,D_8009D7BD,battleMessageSpeed,the player's setting for how long battle messages stay
+main,D_8009CBDC,partyMembers,the characters in the party

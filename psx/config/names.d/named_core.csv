@@ -1,0 +1,172 @@
+segment,token,name,meaning
+main,D_80010100,attack_kind_starts,"where magic, summons and enemy skills begin in the table of attacks"
+main,D_8001010C,bag_kind_starts,"the first number of items, weapons, armour, accessories and what comes after them; 0xFFFF ends the row"
+main,D_80010118,bag_text_kinds,the kind of text for each of the five sorts of things in the bag
+main,D_80010120,attack_text_starts,where the names of each of the first four kinds of text begin in the section of attacks
+main,D_80010124,text_kind_sections,the section of texts for each kind; 255 for a kind that is put together
+main,D_8001116C,ram_size,"the size of the console's memory, 2 MB"
+main,D_80048DD4,kernel_table_places,where each of the first nine entries of KERNEL.BIN is unpacked to
+main,D_80048DF8,inflate_order_lengths,the order in which a packed block gives the lengths of its first set of codes
+main,D_80048E44,inflate_length_bases,the length that each length code begins at
+main,D_80048E84,inflate_length_extras,the extra bits of each length code
+main,D_80048EC4,inflate_distance_bases,the distance that each distance code begins at
+main,D_80048F00,inflate_distance_extras,the extra bits of each distance code
+main,D_80048F3C,inflate_bit_masks,"the lowest 0 to 16 bits set, by their number"
+main,D_800491B0,element_bits,"the bit of each element, by its number"
+main,D_80049314,limit_level_text,the words Limit level
+main,D_8004BC98,sin_cos_rows,sine and cosine of the angles of 4096 steps; 4096 is one
+main,D_80062D34,stack_size,the bytes kept for the stack when the free memory is given to the library
+main,D_80062D44,swirl_copy_area,the part of the video memory that a step of the swirl copies
+main,D_80062D4C,random_word_count,counts the calls of BattleRandomWord; seven of eight go on to the next place
+main,D_80062D50,no_text,"a text with nothing but its end, for what has no name"
+main,D_80062D9C,materia_menu_is_open,1 from the opening of the materia menu to its end; nothing is known to read it
+main,D_80062DCC,card_events_open,1 once the events of the memory cards are open
+main,D_80062E0C,cleared_memory,the start of the memory that is cleared before the game runs
+main,D_80062E24,experience_count_steps,"the steps made in counting up the experience; 0 for the first call, which only shows"
+main,D_80062E28,experience_count_done,one bit for each member whose experience is counted up
+main,D_80062E2C,experience_hidden_levels,one bit for each member whose level is not shown while the experience is counted
+main,D_80062E5C,preemptive_at_top_level,1 when a Pre-emptive materia of level 5 is worn; sets the highest bit of preemptive_bonus
+main,D_80062EB4,results_exp_left,"set when the screen of the experience is left, and put back by the screen of the spoils; nothing else reads it"
+main,D_80062F3C,used_save_files,one bit for each save file that is on the memory card
+main,D_80062F60,battle_error_text_time,counts the calls while the message of a battle error is shown; its three texts take turns by it
+main,D_80062FA4,materia_menu_allowed,"lets the equipment menu go over to the materia menu, as materia_menu_visible does; nothing is known to write it"
+main,D_80063028,swirl_matrix,the turn and the size of the swirl at the present step
+main,D_80063048,letter_width_table,"the widths of the letters, unpacked from WINDOW.BIN; letter_widths points here"
+main,D_80063660,enemy_name_text,the name of an enemy while it is put together
+main,D_80069538,bonuses_before_materia,the member's bonus to experience and his chance to cover before his materia are applied
+main,D_80069548,equipment_strengths,"attack, defence, magic attack and magic defence of the member's equipment, then of the member with it; a part of stats_before_materia"
+main,D_8006966C,worn_materia,"the 16 materia of the member that is worked out, first the weapon's and then the armour's"
+main,D_800730CC,world_place_number,the number of the field the party comes from when it enters the world map; its program gets the address
+main,D_80079F64,race_song,the music during a chocobo race
+main,D_8007AF64,betting_song,the music of the screen where bets on a chocobo race are made
+main,D_8007BF64,race_won_song,"the music when the player wins a chocobo race, or for the winner when he only looks on"
+main,D_8007C764,race_lost_song,the music when the player does not win a chocobo race
+main,D_8007E768,screen_blank_passed,"set to 1 at every blank of the screen, and to 0 by the field when it starts a fade"
+main,D_8007EBCC,debug_windows_set_to_4,set to 4 with the windows for tests and never read; its purpose is not known
+main,D_8007EBDC,debug_windows_set_to_8,set to 8 with the windows for tests and never read; its purpose is not known
+main,D_80082274,character_limit_attacks,"the part of characterGrowth with the attacks of each character's limit breaks, 128 added"
+main,D_80083338,kept_music_voices,"the voices of the first song that is kept, 0 when none is; a part of kept_music"
+main,D_80095DDC,world_battle_request,the battle the world map asks for; the upper bits are flags for it and for what follows
+main,D_8009A010,sound_fourth_value,fourth value of the command for the sound driver
+main,D_8009A014,sound_fifth_value,fifth value of the command for the sound driver
+main,D_8009A024,card_events,"the eight events of the memory cards: done, failed, missing and new, of the card and of its driver"
+main,D_8009A108,music_active_voices,the voices of the music that have a track; a part of music_player
+main,D_8009A15C,music_beat,the beat within the measure of the music; a part of music_player
+main,D_8009A162,music_measure,the measure the music is at; a part of music_player
+main,D_8009AC2C,field_map_hidden,1 leaves the field black; a part of field_state
+main,D_8009AC2D,field_movie_camera_off,1 when the field does not follow the camera of a movie; a part of field_state
+main,D_8009AC40,field_fade_mode,"the kind of the field's fade, 0 for none; a part of field_state"
+main,D_8009AC42,field_fade_amount,"how far the field's fade is, 0 to 255; a part of field_state"
+main,D_8009AC44,field_fade_speed,how much the field's fade moves at each step; a part of field_state
+main,D_8009AC4C,field_fade_from_red,the red a fade between two colours starts at; a part of field_state
+main,D_8009AC4E,field_fade_from_green,the green it starts at
+main,D_8009AC50,field_fade_from_blue,the blue it starts at
+main,D_8009D289,savedVarsHigh,"second byte of the saved variables, for 16-bit values"
+main,D_8009D302,partyFieldFlags,"flags kept in the saved game: 128 is set by a bonus of the party's equipment, 64 changes the battle menu"
+main,D_8009D456,saved_snowboard_course_end,the end of the course that the snowboard ride of the story took
+main,D_8009D4F3,saved_chase_score_low,"the score of the last motorcycle chase in the arcade, low byte"
+main,D_8009D4F4,saved_chase_score_high,"the score of the last motorcycle chase in the arcade, high byte"
+main,D_8009D4F5,saved_chase_record_low,"the best score of the motorcycle chase in the arcade, low byte"
+main,D_8009D4F6,saved_chase_record_high,"the best score of the motorcycle chase in the arcade, high byte"
+main,D_8009D507,saved_saucer_rider,"who rides the snowboard at the Gold Saucer: 2 is Tifa, 8 is Cid, else Cloud"
+main,D_8009D58E,saved_walk_count_low,"counts how often encounterStepCount has gone round, at every eighth call of EncounterStep; low byte"
+main,D_8009D58F,saved_walk_count_high,"the same, high byte; it stops at 255"
+main,D_8009D5A6,pointerSetting,"setting of the pointing hand: 0 off, 1 while the player may move, 2 always"
+main,D_8009D5E9,saved_battle_sound_flags,bits 4 and 5 leave out the sound at the start of a battle; the other bits are not known
+main,D_8009D850,member_records_at_mp,"memberBattleRecords four bytes on, so that a record's fields for HP read the MP"
+main,D_8009FE94,cleared_memory_end,where the cleared memory ends; what lies behind it goes to the library as free memory
+main,D_800E48E0,fieldTutorialScript,where the tutorial's script lies
+main,D_800F5BB8,actorTimers,"gauge, timers and what is shown of each actor; the first part of the battle's battleWork"
+main,D_800F5F44,sceneEnemies,the records of the three kinds of enemies in the scene; a part of battleWork
+main,D_800F652C,sceneAttackNames,"names of the enemies' attacks in the scene, 32 bytes each; a part of battleWork"
+main,D_800F7ED0,battleLetterACode,the code of the letter A in battle texts
+main,D_800F83C6,battle_end_flags,"not 0: the battle is over, a bit for each way; a part of battleScriptVars"
+main,D_800F83E0,actorValues,the main records of the actors
+main,D_800FAFD0,digitZeroChar,the code of the digit zero in battle texts
+main,D_80114488,moviePlaying,1 while a movie plays in the field
+main,D_80163658,formationEnemies,"kind, place, row and flags of the six enemies of the formation; a part of battleSetup"
+main,D_801636B8,shown_actors,what the drawing side of the battle needs to know of each actor
+main,func_8001C3C4,MagicNothing,does nothing; some effects call it
+main,func_8001CDA4,DrawUnusedMenuPicture,draws a picture of 64 by 64 in the upper left corner; nothing is known to call it
+main,func_8001F6AC,MenuNothing,does nothing
+main,func_80025008,ItemMenuPictureRun,loads the item menu's program and lets it put its small picture into video memory
+main,func_80026408,SoundPlayForCursor,plays a sound effect of the menus; the moving cursor uses it
+main,func_8002CFA0,SpuCallbackClear,sets that nothing is called when samples have been sent; nothing is known to call it
+main,func_80033A70,OrderUnused,"sound orders E0 to E7, FA to FC and FF, which have no meaning: they end the track"
+main,func_800343F0,GetDiscNumber,"reads the number of the disc in the drive, for the main routine and the change of discs"
+main,func_80034F3C,MovieDecoderReset,"resets the chip that unpacks pictures, when the disc reader starts"
+main,func_80046A80,SetPictureMove,sets up the head of a packet that copies a part of the video memory
+main,func_800A0000,DiscChangeRun,asks for a disc until it lies in the drive
+main,func_800A0030,FirstPictureShow,shows the publisher's picture when the console is switched on
+main,func_800A00BC,UpdateSubmarine,runs the submarine game and gives its score
+main,func_800A00CC,RunBattleChooser,runs the battle chooser and says which program follows
+main,func_800A00D0,RunChase,plays the motorcycle chase from start to end
+main,func_800A02D0,RunRaceStage,"runs a chocobo race: loading, betting, the race itself and the result"
+main,func_800A0390,RunSnowboardGame,"sets the snowboard game up, runs it to its end and stops it again"
+main,func_800A0448,RunSaucerSnowboard,"sets the Gold Saucer's snowboard game up, runs it to its end and stops it again"
+main,func_800A0450,CoasterRun,runs the shooting coaster from start to end
+main,func_800A04C4,EndingRun,runs the script of the opening names or of the ending
+main,func_800A0C58,GameOverRun,shows that the game is over and waits for a button
+main,func_800A1158,BattleMainLoop,runs a battle from its first screen to its results and the battles that follow it at once
+main,func_800A16CC,EnterField,makes the drawing areas and runs field after field until another program is due
+main,func_800A3278,ClearAnimQueue,empties the lists of animations and target results
+main,func_800A460C,RunWorldMapFrame,runs the world map from the moment it is entered until it is left
+main,func_800A5E0C,FillInTextValues,copies a text and puts its values in
+main,func_800A5F90,GetBattleMessage,gives a kept battle message
+main,func_800B6B58,SetupFortBattle,"runs the whole game of Fort Condor, from loading it to its outcome in the saved game"
+main,func_800B6D6C,RunAnimRecords,plays the list of steps of an action one after the other
+main,func_800CF60C,SyncFieldParty,makes the party of the field the same as the party of the menu
+main,func_800D8D78,RunBattleMenu,"draws the battle menu, reads the buttons and works the menu for one step; the blank of the screen calls it when blank_picture is 2"
+main,func_801D027C,ScaleHitPoints,leaves the first five characters a share of their HP
+main,func_801D05C4,CheckMateriaSet,notes in the saved game whether the player has a whole set of materia
+main,func_801D0704,TradeMateriaSet,gives the materia that stands for a whole set and takes the set away
+main,func_801D11A8,LoadPartyLimits,gives all members the limits of the level that is set for them
+main,func_801D131C,RunNameMenu,runs the screen where a name is chosen
+main,func_801D1774,RunSaveMenu,runs the save screen by itself until the player leaves it
+main,func_801D1A6C,RunPhsMenu,runs the screen by itself until the player has made his party
+main,func_801D2D74,StealBestMateria,steals the 48 best pieces of materia from the party
+main,func_801D2E84,ReturnStolenMateria,gives the stolen materia back
+main,func_801D2F00,UnequipCharacter,puts the materia and the accessory of a character back into the stock
+main,func_801D3018,StorePartyForFlashback,"keeps the party, one character's equipment and the first materia of the stock aside"
+main,func_801D3138,RestorePartyAfterFlashback,gives back what was kept aside
+main,func_801D3228,ItemMenuLoadPicture,puts a small picture into video memory
+main,func_801D4118,RunShopMenu,runs a shop until the player leaves it
+main,func_801D4CC0,RunLoadMenu,runs the load screen until a game is loaded or a new one is chosen
+main,PartyMemberStats.unk001,coverChance,the chance that the member takes a hit for another
+main,PartyMemberStats.unk00E,magicDefence,the magic defence of the member with his equipment
+main,FrameHead.unk14,codeCountAndMark,"words 0x14 to 0x17 of a sector's head, set to 0 at the start; the player does not read them"
+main,FrameHead.unk18,scaleAndVersion,"words 0x18 to 0x1B of a sector's head, set to 0 at the start; the player does not read them"
+main,GameRequest.unk26,requestState,2 says to the field that what it asked for is carried out
+main,GameRequest.unk3B,encountersOff,1 when no battles by chance come
+main,GameRequest.unk64,previousField,the field the party was in before
+main,MusicState.unk4C,partPlaying,the number of the last jump that was taken because the game asked for it
+main,MusicState.unk54,pauseWanted,1 makes the driver pause the music at the end of the tick
+main,Track.unk6A,lastNoteNumber,"the note before, without the transposing; 0 for none"
+main,Track.unk6E,noteJoining,"how the notes are joined: 1 slurred, 2 the last note was slurred, 4 each has its full length"
+main,Track.unkD0,noteNumber,"the note that sounds, or that the slide goes to, without the transposing"
+main,Track.unkD2,slideHalfTones,how many half tones the next note slides
+main,Track.unkD4,lastTranspose,the transposing at the note before
+savemenu,D_801E2CF4,load_fade_grey,how dark the fading tile makes the load screen
+savemenu,func_801D0408,PlaySaveMenuSound,plays a sound effect in the save screen
+savemenu,func_801D2B58,PlayLoadMenuSound,plays a sound effect in the load screen
+savemenu,func_801D2B98,FadeLoadTileStep,fades the load screen by one step
+savemenu,SaveHeader.unk44,reserved,28 bytes the console's own form of a save file leaves free; set to 0
+namemenu,func_801D0014,PlayNameMenuSound,plays a sound effect in the screen where a name is chosen
+namemenu,SaveData.unk0B84,countdownAndVars,the saved game from the countdown on; the variables of the scripts begin 0x20 further
+itemmenu,func_801D01E8,PlayItemMenuSound,plays a sound effect in the item menu
+itemmenu,SaveData.unk0A9C,stolenMateria,the materia that was stolen; the party of a flashback is kept in the same place
+statmenu,func_801D0000,PlayStatusMenuSound,plays a sound effect in the status menu
+shopmenu,D_801D6240,shop_materia_texts,"the words of the window about a materia, twenty bytes each"
+shopmenu,func_801D0084,PlayShopMenuSound,plays a sound effect in a shop
+limtmenu,func_801D002C,PlayLimitMenuSound,plays a sound effect in the limit menu
+mgicmenu,func_801D0124,PlayMagicMenuSound,plays a sound effect in the magic menu
+mgicmenu,func_801D03B4,MemberHasFullMp,tells whether a member of the party has all his MP
+cnfgmenu,func_801D0040,PlayConfigMenuSound,plays a sound effect in the menu of the settings
+eqipmenu,func_801D0124,PlayEquipMenuSound,plays a sound effect in the equipment menu
+eqipmenu,func_801D0164,EquipMenuNothing,calls a routine that does nothing; nothing is known to call it
+eqipmenu,func_801D1B94,PlayMateriaMenuSound,plays a sound effect in the materia menu
+eqipmenu,func_801D8284,ModelNothingFirst,does nothing; nothing calls it
+eqipmenu,func_801D828C,ModelNothingSecond,does nothing; nothing calls it
+eqipmenu,func_801D8294,ModelNothingThird,does nothing; nothing calls it
+eqipmenu,func_801D829C,ModelNothingFourth,does nothing; nothing calls it
+formmenu,func_801D0198,PlayPhsMenuSound,plays a sound effect in the screen where the party is chosen

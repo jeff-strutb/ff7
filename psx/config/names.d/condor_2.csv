@@ -1,0 +1,73 @@
+segment,token,name,meaning
+condor,func_800A7E20,IsOutsideFortGround,tells whether a place lies outside of a piece of ground
+condor,func_800A8004,FindFortGround,finds the piece of ground a unit stands on and tilts the unit with it
+condor,func_800A8158,FindFortGroundBeside,finds the piece of ground a unit has come to: the ones beside its own first
+condor,func_800A8454,WalkAlongGroundEdge,turns a unit so that it goes along the open side of its piece of ground
+condor,func_800A85DC,TestFortUnitSides,tells which of the ways a unit goes are not blocked by another unit
+condor,func_800A8AA8,SlideFortUnit,lets a unit slide past the units in its way
+condor,func_800A8D08,RunFortUnitList,lays the units at one place out and runs the battle until one is chosen
+condor,func_800A93A0,OpenFortOrders,opens the menu of orders for the chosen unit
+condor,func_800A94B0,CheckFortPlaceToHire,finds out whether a unit can be hired at the cursor
+condor,func_800A95C0,DropFortChoice,drops the choice of a unit
+condor,func_800A95E8,OpenFortHelp,shows the picture of help in the place of the map
+condor,func_800A9B20,ControlFortBattle,reads the buttons and does what they say in the battle
+condor,func_800AB5BC,ListFortOrders,lists the orders the chosen unit can get
+condor,func_800AB6B0,MoveFortCursor,moves the cursor that is in use with the arrow buttons
+condor,func_800AB71C,MoveFortCursorPlace,moves a given cursor by one pixel and the view with it
+condor,func_800ABA58,ScrollFortView,moves the view by one pixel
+condor,func_800ABC18,SetFortShadedModel,puts the pose of a unit into one of the three shaded models
+condor,func_800ABE54,SetFortUnitModel,puts the pose of a unit into the model of its slot
+condor,func_800AC1A8,TakeNextFortRoutePoint,gives a unit its next way
+condor,func_800AC498,StartFortAnimation,starts the animation that belongs to the action of a unit
+condor,func_800AC5C0,IsFortPlaceBlocked,tells whether a unit cannot be put at a place
+condor,func_800AC68C,IsFortGroundMissing,tells whether a place has no ground
+condor,func_800AC72C,CreateFortUnit,"makes a unit, shot or marker"
+condor,func_800ACAA4,PlaceFirstFortUnits,puts the player's units on the field at the start
+condor,func_800ACDB0,SendFortEnemies,lets the next enemy in when its time has come
+condor,func_800AD02C,ChooseFortOrder,does what the chosen line of the menu of orders says
+condor,func_800AD288,GiveFortOrder,gives the chosen unit the order whose target was chosen
+condor,func_800AD32C,SendFortUnitToTarget,sends a unit on its way to the target cursor
+condor,func_800AD578,CarryOutFortOrder,carries out the order that was aimed
+condor,func_800AD73C,OpenHireWheel,opens the ring of units that can be hired
+condor,func_800AE0D0,HireFortUnit,puts a hired unit on the field and takes its price
+condor,func_800AE384,RunHireWheel,turns the ring of units that can be hired and hires the chosen one
+condor,func_800AEB90,AimNewFortUnit,lets the player turn a unit that was just placed or take it back
+condor,func_800AEDE0,AimFortUnit,lets the player turn a unit that shoots after the order for it
+condor,func_800AF02C,DismissFortUnit,dismisses the chosen unit
+condor,func_800AF08C,HurtFortUnit,takes the damage of a hit from a unit
+condor,func_800AF278,HitFortEnemies,hits the enemies a shot or an explosion touches
+condor,func_800AF470,HitFortAlly,hits the first of the player's units a shot touches
+condor,func_800AF5A8,DrawFortExplosion,moves one explosion on and draws it and hits the enemies in it
+condor,D_800BE814,kept_fort_units,the units whose places were kept for another try
+condor,D_800BE8BC,new_fort_unit,points to the record of the unit that is to be made
+condor,D_8012C368,fort_shaded_lists,the faces of the three shaded models and their number
+condor,D_8012C394,last_fort_buttons,the buttons held in the last frame
+condor,D_8012C3C4,last_fort_cursor,the cursor before it was set on a unit
+condor,D_8012C418,fort_hire_choice,two bits that choose the list of kinds for hire
+condor,D_8012C428,fort_cursor_moved,1 when the unit under the cursor must be looked for again
+condor,D_8012C448,fort_model_divisor,the camera's distance divided by this is the size of a model
+condor,D_8012C454,fort_cursor_hold_time,the steps the cursor has moved without a pause and 16 at most
+condor,D_8012C460,fort_aim_before,the turn of a unit before the player turns it
+condor,D_8012C468,hire_wheel_angle,how far the ring or a unit that is aimed has been turned
+condor,D_8012C46C,hire_wheel_speed,how far the ring turns in this frame
+condor,D_8012C470,hire_wheel_choice,the number of the unit in front of the ring
+condor,D_8012C474,hired_fort_slot,the slot of the unit hired last
+condor,D_8012C49C,hire_unit_turn,the turn of the units that spin on the ring
+condor,D_8012C4A0,hire_marker_turn,the turn of the three pictures beside the ring
+condor,D_8012C4C8,fort_unit_too_dear,1 while the model of a kind that is too dear is made: it is tinted blue
+condor,D_8012C4E4,fort_order_line,the chosen line of the menu of orders
+condor,D_8012C4E8,fort_button_wait,the frames until a held button counts again
+condor,D_8012C4EC,hire_first_kind,the place in the list of kinds the ring starts with
+condor,D_8012C500,hire_kind_count,the number of kinds on the ring
+condor,D_8012C504,hire_kind_angle,the angle between two units of the ring
+condor,D_8012C510,fort_enemies_sent,the number of enemies of the list that have come
+condor,D_8012C580,hire_kinds,the kinds on the ring
+condor,D_8012C5A4,ground_place_angle,the angle to a place that is tested against a piece of ground
+condor,D_8012C5A8,ground_first_angle,the angle to one corner of the piece
+condor,D_8012C5AC,ground_second_angle,the angle to the other corner of the piece
+condor,D_8012C5B0,fort_wave_time,the time the enemies have been coming for in frames times the speed
+condor,D_8012C5DC,fort_aim_range,the range of the unit that is turned
+condor,D_8012C5E0,next_enemy_time,the second at which the next enemy comes
+condor,D_8012C5E4,fort_wave_seconds,the seconds the enemies have been coming for
+condor,D_8012C70E,fort_aim_angle,the turn of the unit that is aimed
+condor,D_8012C754,hire_ring_place,the place of the ring of units

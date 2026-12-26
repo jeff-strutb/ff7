@@ -1,0 +1,89 @@
+segment,token,name,meaning
+eqipmenu,func_801D0184,EquipmentDrawSlots,draws the materia slots of a weapon or an armor
+eqipmenu,func_801D0314,EquipmentListStock,lists what the member can wear of one kind from the stock
+eqipmenu,func_801D0574,EquipmentMenuOpen,opens the equipment menu for the chosen member
+eqipmenu,func_801D064C,EquipmentMenuClose,does nothing; the end of the equipment menu
+eqipmenu,func_801D0654,EquipmentDrawFigures,draws the seven figures the equipment gives and what the thing under the cursor would make of them
+eqipmenu,func_801D0BD0,EquipmentMenuUpdate,one picture of the equipment menu and what the buttons ask
+eqipmenu,func_801D1B8C,EquipmentMenuLoad,does nothing; stands where a menu loads what it needs
+eqipmenu,func_801D1BD4,NumberIsNegative,1 if a number is below 0
+eqipmenu,func_801D1BF4,MateriaDrawStatChanges,draws the list of figures a materia changes when it is worn
+eqipmenu,func_801D1D5C,MateriaDrawInfo,draws the window about one materia
+eqipmenu,func_801D26A4,SpellDrawCosts,"draws MP cost, MP left and the uses of All and Quadra Magic beside a list of spells"
+eqipmenu,func_801D2A80,WordsExchange,changes two words over
+eqipmenu,func_801D2A94,ListSort,quicksort of any list with a routine that compares two entries and one that changes them over
+eqipmenu,func_801D2CE4,MateriaExchange,changes two materia over
+eqipmenu,func_801D2CF8,MateriaCompareKeys,"tells which of two materia comes first, by kind and key"
+eqipmenu,func_801D2D40,MateriaComparePlaces,compares two places of the stock of materia
+eqipmenu,func_801D2E40,MateriaExchangePlaces,changes two places of the stock of materia over
+eqipmenu,func_801D2E78,MateriaStockSort,"sorts the stock of materia, for Arrange"
+eqipmenu,func_801D2EB4,MateriaMenuDrawNothing,does nothing; called before the materia in a slot is drawn
+eqipmenu,func_801D2EBC,MateriaGetHelpText,gives the help text of a materia or a command
+eqipmenu,func_801D2EFC,CommandsDrawWindow,draws the window with the member's commands
+eqipmenu,func_801D3074,MagicDrawList,"draws the member's magic, with a scroll bar and the box of costs"
+eqipmenu,func_801D3490,SummonsDrawList,"draws the member's summons, with a scroll bar and the box of costs"
+eqipmenu,func_801D373C,EnemySkillsDrawList,"draws the member's enemy skills, with a scroll bar and the box of costs"
+eqipmenu,func_801D3A24,MagicClearUselessAll,takes the uses of All away from spells that cannot be sent at more than one
+eqipmenu,func_801D3AA0,EquipmentDrawSlotsMateria,draws the slots of a weapon or an armor with the materia in them
+eqipmenu,func_801D3CB0,MateriaMenuOpen,opens the materia menu for the chosen member
+eqipmenu,func_801D3E14,MateriaMenuDrawCursors,"draws the hands, the help of commands and spells, and the small windows of Arrange"
+eqipmenu,func_801D4418,MateriaMenuDrawHelp,writes the help text of the materia under the cursor
+eqipmenu,func_801D4678,MateriaStockDrawInfo,draws the window about the materia of the stock a cursor points at
+eqipmenu,func_801D4760,MateriaStockDrawList,draws ten rows of the stock of materia
+eqipmenu,func_801D4AA8,ExchangeDrawStock,draws the stock of materia beside the characters of Exchange
+eqipmenu,func_801D4D94,MateriaMenuDrawLowerHalf,draws what the lower half of the materia menu shows in the present step
+eqipmenu,func_801D509C,MateriaMenuDrawMember,"draws the member's name, level, points and portrait"
+eqipmenu,func_801D513C,MateriaExchangeSets,changes the materia of two weapons or armors over where both have a slot
+eqipmenu,func_801D5194,ExchangeOpen,lists the characters there are and sets the cursors of Exchange
+eqipmenu,func_801D5300,ExchangeDrawMateria,"draws ball, name and stars of a materia in the upper window of Exchange"
+eqipmenu,func_801D54B0,ExchangeDraw,draws the picture of Exchange
+eqipmenu,func_801D5BD0,ExchangeUpdate,does what the buttons ask in Exchange
+eqipmenu,func_801D6C2C,MateriaMenuUpdate,one picture of the materia menu and what the buttons ask
+eqipmenu,func_801D7FDC,MateriaMenuClose,leaves the materia menu
+eqipmenu,func_801D7FEC,MateriaMenuEveryRound,does nothing; called at each 256th picture
+eqipmenu,func_801D7FF4,ModelMoveByPad,turns the unused model and moves it with R1 and R2; not called
+eqipmenu,func_801D8070,ModelFromTmd,makes textured triangles from a model file; not called
+eqipmenu,func_801D827C,ModelOpen,does nothing; opening the materia menu hands it a place on the screen
+eqipmenu,D_801D82A4,equipment_menu_texts,"texts of the equipment menu, twelve bytes each"
+eqipmenu,D_801D83D0,equipment_menu_windows,the five windows of the equipment menu
+eqipmenu,D_801D83F8,element_names,"the names of the nine elements, ten bytes each"
+eqipmenu,D_801D8454,materia_trash_texts,the question before a materia is thrown away and its two answers
+eqipmenu,D_801D84C0,materia_locked_text,the message about Sephiroth's materia
+eqipmenu,D_801D84E4,materia_menu_texts,"texts of the materia menu, twenty bytes each"
+eqipmenu,D_801D882C,exchange_is_open,1 while Exchange is shown
+eqipmenu,D_801D8830,materia_menu_step,what the materia menu is doing
+eqipmenu,D_801D8834,ability_windows,"the windows of Check: commands, the list of spells, the box of costs"
+eqipmenu,D_801D884C,command_window_widths,width of the command window for each number of columns
+eqipmenu,D_801D8868,materia_menu_windows,the eleven windows of the materia menu
+eqipmenu,D_801D88C0,exchange_part,"where the cursor of Exchange is: 0 slots, 1 stock, 2 whole rows"
+eqipmenu,D_801D88C4,exchange_row,"the character under the cursor, among the four that are seen"
+eqipmenu,D_801D88C8,exchange_first,the first character that is seen
+eqipmenu,D_801D88CC,exchange_slide_step,how far the list of characters is on its way
+eqipmenu,D_801D88D0,exchange_slide_way,"0 at rest, 1 down, 2 up"
+eqipmenu,D_801D88D4,exchange_holds,1 when something is held to be changed over
+eqipmenu,D_801D88E0,materia_model_angles,angles of the unused model
+eqipmenu,D_801D88E8,materia_model_place,place of the unused model
+eqipmenu,D_801D88F8,equipment_list,"numbers of the equipment that can be worn, filled up with 255"
+eqipmenu,D_801D8AA0,equipment_cursors,the cursor on what is worn and the one on the list
+eqipmenu,D_801D8AE8,equipment_member,the member the equipment menu shows
+eqipmenu,D_801D8AEC,equipment_step,"0 on what is worn, 1 on the list"
+eqipmenu,D_801D8AF0,equipment_changed,1 when a weapon or an armor was changed
+eqipmenu,D_801D8AF4,equipment_scroll_bar,the scroll bar of the list
+eqipmenu,D_801D8B04,equipment_list_length,how many things the list has
+eqipmenu,D_801D8B08,materia_shown_info,what the kernel told about the materia shown
+eqipmenu,D_801D8B0C,materia_record_number,number of the member's record
+eqipmenu,D_801D8B10,materia_list_packets,"packets for the lists of materia, one pool for each picture"
+eqipmenu,D_801DF510,materia_info_buffer,where the kernel puts what it tells about a materia
+eqipmenu,D_801DF590,materia_cursors,the fourteen cursors of the materia menu
+eqipmenu,D_801DF6B0,materia_member,the member the materia menu shows
+eqipmenu,D_801DF6B8,materia_under_cursor,number of the materia under the cursor; -1 none
+eqipmenu,D_801DF6BC,materia_menu_picture,number of the picture
+eqipmenu,D_801DF6C0,materia_menu_records,the characters' records
+eqipmenu,D_801DF6C4,materia_commands,the member's commands
+eqipmenu,D_801DF6C8,materia_scroll_bar,the scroll bar of the lists
+eqipmenu,D_801DF6D8,exchange_held_part,the part of Exchange in which something is held
+eqipmenu,D_801DF6DC,exchange_held_column,its slot
+eqipmenu,D_801DF6E0,exchange_held_row,its row
+eqipmenu,D_801DF6E4,exchange_held_character,its character's place in the list
+eqipmenu,D_801DF6E8,exchange_character_count,how many characters there are
+eqipmenu,D_801DF6EC,exchange_characters,"their numbers, filled up with 255"

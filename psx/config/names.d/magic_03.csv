@@ -1,0 +1,183 @@
+segment,token,name,meaning
+m_bacume,func_801B008C,DrawVacuumStreak,draws one streak of the vacuum and makes it older
+m_bacume,func_801B0294,DrawVacuumStreaks,draws all streaks of the vacuum there are
+m_bacume,func_801B0368,DrawVacuumBall,draws the ball of the vacuum
+m_bacume,func_801B04F8,RunVacuumStreak,moves the point that leaves streaks of the vacuum behind
+m_bacume,func_801B06AC,DrawVacuumFunnel,draws the funnel of the vacuum
+m_bacume,func_801B08C4,RunVacuum,runs the vacuum on one target frame by frame
+m_bacume,func_801B0D5C,StartVacuum,the way into the program: starts the vacuum
+m_bacume,D_801B0E40,vacuum_textures,the pictures for the texture memory
+m_bacume,D_801B6EC4,vacuum_ball_request,how the ball of the vacuum is drawn
+m_bacume,D_801B6ED0,vacuum_funnel_brightness,how bright the funnel is
+m_bacume,D_801B6ED4,vacuum_funnel_scale,the size of the funnel
+m_bacume,D_801B6EE4,vacuum_funnel_request,how the funnel's model is drawn
+m_bacume,D_801B6EF4,vacuum_turn,how the vacuum is turned
+m_bacume,D_801B6EFC,vacuum_funnel_place,where the funnel stands
+m_bacume,D_801B6F0C,vacuum_matrix,the matrix of the vacuum
+m_bacume,D_801B6F2C,vacuum_start_angle,the angle where the next streak begins
+m_bacume,D_801B6F30,vacuum_streaks,the streaks of the vacuum
+m_bacume,D_801CFED0,vacuum_packet_pointer,where the next drawing command of the vacuum goes
+m_barrier,func_801B0020,RunBarrierSpellShapeA,draws the first shape of Barrier and moves it on
+m_barrier,func_801B0220,RunBarrierSpellShapeB,draws the second shape of Barrier and moves it on
+m_barrier,func_801B04F4,RunBarrierSpell,runs Barrier on one target frame by frame
+m_barrier,func_801B092C,StartBarrierSpellOnTarget,starts Barrier at one target
+m_barrier,func_801B0AF0,StartBarrierSpellOnTargets,starts Barrier at its targets
+m_barrier,D_801B0C90,barrier_shape_a_offset,where the first shape lies from its place
+m_barrier,D_801B0C98,barrier_shape_a_request,how the first shape is drawn
+m_barrier,D_801B0CA8,barrier_shape_b_offset,where the second shape lies from its place
+m_barrier,D_801B0CB0,barrier_shape_b_request,how the second shape is drawn
+m_barrier,D_801B0CC0,barrier_size,the size of the shapes
+m_barrier,D_801D0CC4,barrier_packet_pointer,where the next drawing command of Barrier goes
+m_beam,func_801B007C,StartEmeraldLaserSecondColour,starts the laser in its second colour
+m_beam,func_801B00A8,AngleBetweenVectors,finds the axis and the angle that turn one direction into another
+m_beam,func_801B0184,BuildAxisAngleMatrix,makes the matrix that turns round an axis
+m_beam,func_801B0300,ProjectPointOntoPlane,puts a point onto a plane
+m_beam,func_801B03DC,DistanceDownToPlane,tells how far a point must go straight up to reach a plane
+m_beam,func_801B04C0,DrawEmeraldLaserBubble,draws one bubble that flies away from the target
+m_beam,func_801B0634,DrawEmeraldLaserExplosion,draws one explosion at the target
+m_beam,func_801B0774,DrawEmeraldLaserBeam,draws the beam from the attacker to the target
+m_beam,func_801B0C40,DrawEmeraldLaserLight,draws the light that gathers at the attacker
+m_beam,func_801B0E1C,RunEmeraldLaser,runs the laser frame by frame
+m_beam,func_801B147C,PrepareEmeraldLaser,takes the target's place and starts the timetable
+m_beam,func_801B1564,StartEmeraldLaserTasks,starts the laser in either colour
+m_beam,D_801B1630,emerald_laser_textures,the pictures for the texture memory
+m_beam,D_801C5978,emerald_beam_model,the beam in the first colour
+m_beam,D_801C63E4,emerald_beam_model_second_colour,the beam in the second colour
+m_beam,D_801C6E50,emerald_light_model,the light in the first colour
+m_beam,D_801C740C,emerald_light_model_second_colour,the light in the second colour
+m_beam,D_801C79C8,emerald_beam_flat_side,the way the flat side of the beam's model looks
+m_beam,D_801C79D8,emerald_beam_axis,the way the beam's model points
+m_beam,D_801C79E8,emerald_bubble_request,how a bubble is drawn
+m_beam,D_801C79F4,emerald_laser_explosion_request,how an explosion is drawn
+m_beam,D_801DFA00,emerald_packet_pointer,where the next drawing command of the laser goes
+m_beam,D_801DFA04,emerald_packet_task,the task that changes the drawing memory
+m_beam,D_801DFA08,emerald_targets,the targets as bits
+m_beam,D_801DFA0C,emerald_target,the first of the targets
+m_beam,D_801DFA10,emerald_attacker,the attacker
+m_beam,D_801DFA14,emerald_target_place,the middle of the target and behind it a radius
+m_beam,D_801DFA1C,emerald_attacker_place,the middle of the attacker and behind it a radius
+m_beam,D_801DFA24,emerald_direction,the way from the attacker to the target; nothing reads it
+m_beam,D_801DFA34,emerald_second_colour,not 0 when the laser has its second colour
+m_beast,func_801B0054,StartBeastFlare,the way into the program: starts Beast Flare
+m_beast,func_801B0078,DrawBeastFlareFaces,draws the triangles of a ball
+m_beast,func_801B0398,DrawBeastFlareModel,draws a ball
+m_beast,func_801B0408,DrawBeastFlareFlash,draws one flash
+m_beast,func_801B0550,UpdateBeastFlareBall,draws one ball and moves it
+m_beast,func_801B0AC8,RunBeastFlareFlashes,starts five or six flashes around a place
+m_beast,func_801B0D5C,RunBeastFlare,runs Beast Flare frame by frame
+m_beast,func_801B1320,SetUpBeastFlare,takes the attacker's place and starts the timetable
+m_beast,func_801B13EC,StartBeastFlareTasks,starts the tasks of Beast Flare
+m_beast,D_801B1488,beast_flare_textures,the pictures for the texture memory
+m_beast,D_801C15A8,beast_flare_ball_model,the model of a ball
+m_beast,D_801C2ECC,beast_flare_flash_model,the model of a flash
+m_beast,D_801C3488,beast_flare_forward,the way that is turned to find a ball's goal
+m_beast,D_801C3498,beast_flare_flash_sizes,the size of a flash in each of its frames
+m_beast,D_801DB4B0,beast_flare_packet_pointer,where the next drawing command of Beast Flare goes
+m_beast,D_801DB4B4,beast_flare_packet_task,the task that changes the drawing memory
+m_beast,D_801DB4B8,beast_flare_targets,the targets as bits
+m_beast,D_801DB4BC,beast_flare_attacker,the attacker
+m_beast,D_801DB4C0,beast_flare_attacker_place,where the balls come from
+m_beast,D_801DB4C8,beast_flare_ball_count,how many balls have been started
+m_beast,D_801DB4CC,beast_flare_tilts,the tilt of each ball
+m_beast,D_801DB54C,beast_flare_burst_heard,not 0 once the sound of the burst has been played
+m_beat,func_801B0028,DrawPulseOfLifeGlow,draws the glow at a target
+m_beat,func_801B01BC,DrawPulseOfLifeFlake,draws one flake of light and lets it sink
+m_beat,func_801B03F0,StartPulseOfLifeFlakes,lets the flakes over one target begin
+m_beat,func_801B0624,DrawPulseOfLifeSpark,draws one spark and moves it
+m_beat,func_801B0778,DrawPulseOfLifeTwinkle,draws one twinkle that stays in its place
+m_beat,func_801B0858,RunPulseOfLifeSpiral,leaves a spiral of twinkles that goes up round a place
+m_beat,func_801B09E0,RunPulseOfLifeOnTarget,runs Pulse of Life on one target frame by frame
+m_beat,func_801B0C00,StartPulseOfLifeOnTarget,starts Pulse of Life at one target
+m_beat,func_801B0CA0,PlayPulseOfLifeSounds,plays the sounds of Pulse of Life
+m_beat,func_801B0DAC,StartPulseOfLife,starts Pulse of Life
+m_beat,D_801B0E70,pulse_of_life_textures,the pictures for the texture memory
+m_beat,D_801BB414,pulse_of_life_spark_animation,the pictures of a spark
+m_beat,D_801BB574,pulse_of_life_twinkle_animation,the pictures of the first kind of twinkle
+m_beat,D_801BB66C,pulse_of_life_second_twinkle_animation,the pictures of the second kind of twinkle
+m_beat,D_801BD504,pulse_of_life_glow_request,how the glow is drawn
+m_beat,D_801BD514,pulse_of_life_flake_request,how a flake is drawn
+m_beat,D_801BD520,pulse_of_life_flake_work,the place in the fast RAM a flake works in
+m_beat,D_801BD524,pulse_of_life_spark_request,how a spark is drawn
+m_beat,D_801BD530,pulse_of_life_twinkle_request,how a twinkle is drawn
+m_beat,D_801BD53C,pulse_of_life_spark_work,the place in the fast RAM a spark's step is worked out in
+m_beat,D_801DD540,pulse_of_life_packet_pointer,where the next drawing command of Pulse of Life goes
+m_beata,func_801B0074,DrawBetaFirstModel,draws the first wall of fire and turns it
+m_beata,func_801B0238,DrawBetaSecondModel,draws the second wall of fire and turns it
+m_beata,func_801B03FC,DrawBetaEmber,draws one ember with its tail
+m_beata,func_801B0620,MoveBetaEmbers,moves and draws all embers that burn
+m_beata,func_801B0A04,PlaceBetaEmbers,gives every ember a place and a weight
+m_beata,func_801B0C90,RunBetaEmbers,draws the embers and lights them
+m_beata,func_801B0E28,RunBeta,runs Beta frame by frame
+m_beata,func_801B10DC,SetUpBeta,starts the timetable and lays out the embers
+m_beata,func_801B1184,BeginBeta,starts Beta
+m_beata,D_801B121C,beta_textures,the pictures for the texture memory
+m_beata,D_801C133C,beta_first_model,the first wall of fire
+m_beata,D_801C2130,beta_second_model,the second wall of fire
+m_beata,D_801C2C2C,beta_wind,the points where the wind is known
+m_beata,D_801C2D2C,beta_stage_level,how far the stage has gone to black
+m_beata,D_801DAD30,beta_packet_pointer,where the next drawing command of Beta goes
+m_beata,D_801DAD34,beta_packet_task,the task that changes the drawing memory
+m_beata,D_801DAD38,beta_embers,the embers
+m_beata,D_801DBC38,beta_targets,the targets as bits
+m_beata,D_801DBC3C,beta_center,the middle of the targets
+m_berserk,func_801B0038,RunBerserkAura,draws the light that turns round the target
+m_berserk,func_801B0228,RunBerserkLightning,draws the lightning at the target
+m_berserk,func_801B034C,RunBerserkSmoke,draws one cloud of smoke and moves it
+m_berserk,func_801B0454,RunBerserkEffect,runs Berserk on one target frame by frame
+m_berserk,func_801B06B0,StartBerserkOnTarget,starts Berserk at one target
+m_berserk,func_801B0764,BerserkPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_berserk,func_801B07D0,StartBerserkEffect,starts Berserk
+m_berserk,D_801B0858,berserk_textures,the pictures for the texture memory
+m_berserk,D_801D106C,berserk_lightning_animation,the pictures of the lightning
+m_berserk,D_801D11C4,berserk_smoke_animation,the pictures of the smoke
+m_berserk,D_801D131C,berserk_aura_request,how the light round the target is drawn
+m_berserk,D_801D132C,berserk_aura_turn,how the light round the target is turned
+m_berserk,D_801D1334,berserk_packet_buffers,the two buffers for drawing commands
+m_berserk,D_801EF334,berserk_packet_pointer,where the next drawing command of Berserk goes
+m_bio,func_801B0000,RunBioFume,draws one cloud of fumes and lets it rise
+m_bio,func_801B0178,RunBioBubble,draws one bubble that bursts
+m_bio,func_801B0238,RunBioEffect,runs Bio on one target frame by frame
+m_bio,func_801B0554,StartBioOnTarget,starts Bio at one target
+m_bio,func_801B0640,StartBioEffect,the way into the program: starts Bio
+m_bio,D_801B06C8,bio_textures,the pictures for the texture memory
+m_bio,D_801B7870,bio_fume_request,how the fumes are drawn
+m_bio,D_801B787C,bio_bubble_request,how a bubble is drawn
+m_bio,D_801D7888,bio_packet_pointer,where the next drawing command of Bio goes
+m_bioga1,func_801B0020,RunBio3Blob,draws one blob of slime that wobbles
+m_bioga1,func_801B03B0,RunBio3Mass,draws the mass of slime over the target
+m_bioga1,func_801B0600,RunBio3Fume,draws one cloud of fumes and lets it rise
+m_bioga1,func_801B0778,RunBio3FumeSource,lets the fumes rise around the target
+m_bioga1,func_801B0958,RunBio3Effect,runs Bio3 on one target frame by frame
+m_bioga1,func_801B0B94,StartBio3OnTarget,starts Bio3 at one target
+m_bioga1,func_801B0C24,Bio3PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_bioga1,func_801B0C8C,StartBio3Effect,starts Bio3 on its targets
+m_bioga1,D_801B0DA4,bio3_textures,"the pictures for the texture memory, and later one of the buffers for drawing commands"
+m_bioga1,D_801B0E38,bio3_fade_colours,a palette in the textures the fading rows are made from
+m_bioga1,D_801D0E88,bio3_mass_points,the points of the mass in this frame
+m_bioga1,D_801DDD88,bio3_mass_shapes,the shapes the mass goes through
+m_bioga1,D_801E1C60,bio3_blob_request,how a blob is drawn
+m_bioga1,D_801E1C70,bio3_blob_models,the model of each blob
+m_bioga1,D_801E1C80,bio3_blob_rest_models,a second copy of each blob whose points stay in their places
+m_bioga1,D_801E1C90,bio3_blob_matrix,the matrix of a blob
+m_bioga1,D_801E1CB0,bio3_mass_request,how the mass is drawn
+m_bioga1,D_801E1CC0,bio3_mass_matrix,the matrix of the mass
+m_bioga1,D_801E1CF4,bio3_fade_rows,15 palettes that fade; nothing is known to read them
+m_bioga1,D_801E1EF4,bio3_packet_buffer,the first buffer for drawing commands
+m_bioga1,D_801EDEF4,bio3_packet_pointer,where the next drawing command of Bio3 goes
+m_bioga2,func_801B0020,RunBio3AllMass,draws the mass of slime on the ground
+m_bioga2,func_801B0328,RunBio3AllFume,draws one cloud of fumes and lets it rise
+m_bioga2,func_801B04A4,RunBio3AllBubble,draws one bubble that bursts
+m_bioga2,func_801B0564,RunBio3AllBubbleSource,lets the bubbles burst at one target
+m_bioga2,func_801B0734,RunBio3AllEffect,runs Bio3 on all targets frame by frame
+m_bioga2,func_801B0A50,Bio3AllPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_bioga2,func_801B0AB8,StartBio3AllEffect,starts Bio3 on all targets
+m_bioga2,D_801B0B50,bio3_all_textures,the first pictures for the texture memory
+m_bioga2,D_801B7BB0,bio3_all_more_textures,the second pictures for the texture memory
+m_bioga2,D_801C7CD4,bio3_all_mass_points,the points of the mass in this frame
+m_bioga2,D_801E361C,bio3_all_mass_shapes,the shapes the mass goes through
+m_bioga2,D_801E37A0,bio3_all_mass_request,how the mass is drawn
+m_bioga2,D_801E37B0,bio3_all_mass_matrix,the matrix of the mass
+m_bioga2,D_801E37D0,bio3_all_fume_request,how the fumes are drawn
+m_bioga2,D_801E37E8,bio3_all_center,the middle of the targets
+m_bioga2,D_801E37F0,bio3_all_targets,the targets as bits
+m_bioga2,D_801EF7F4,bio3_all_packet_pointer,where the next drawing command of Bio3 goes

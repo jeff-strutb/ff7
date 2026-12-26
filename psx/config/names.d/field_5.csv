@@ -1,0 +1,125 @@
+segment,token,name,meaning
+field,func_800BEAD4,ScriptTraceOpcode,traces an opcode with its bytes
+field,func_800BECA4,ScriptTraceValue,traces a value with a title
+field,func_800BEE10,ScriptByteGet,gives an argument of one byte from the script or a variable
+field,func_800BF3AC,ScriptByteSet,puts one byte into the variable an argument names
+field,func_800BF908,ScriptWordGet,gives an argument of two bytes from the script or a variable
+field,func_800C0248,ScriptWordSet,puts a number into the variable an argument names
+field,func_800C0B54,OpcodeBad,stands for every opcode that does not exist
+field,func_800C0BE8,OpcodeNothing,opcode 5F: does nothing for one turn
+field,func_800C0C18,OpcodeWait,opcode 24: rests for a number of frames
+field,func_800C0DE0,OpcodeSetByte,opcode 80: gives a variable a value of one byte
+field,func_800C0E5C,OpcodeSetWord,opcode 81: gives a variable a value of two bytes
+field,func_800C0EDC,OpcodeLowByte,opcode 9A: gives a variable the low byte of a value
+field,func_800C0F58,OpcodeHighByte,opcode 9B: gives a variable the high byte of a value
+field,func_800C0FD8,OpcodeJoinBytes,opcode 9C: puts two bytes together to one value
+field,func_800C107C,OpcodeSetIndexed,opcode 9D: sets a variable whose place is worked out
+field,func_800C1214,OpcodeGetIndexed,opcode 9E: reads a variable whose place is worked out
+field,func_800C13B0,OpcodeSearch,opcode 9F: looks for a value in a row of variables
+field,func_800C1674,OpcodeBitOn,opcode 82: sets one bit of a variable
+field,func_800C1714,OpcodeBitOff,opcode 83: clears one bit of a variable
+field,func_800C17B8,OpcodeBitTurn,opcode 84: turns one bit of a variable over
+field,func_800C1858,OpcodeLineMake,opcode D0: makes the entity a line on the ground
+field,func_800C1AB4,OpcodeLineMove,opcode D3: moves the entity's line
+field,func_800C1BF4,OpcodeLineOn,opcode D1: switches the entity's line on or off
+field,func_800C1D24,OpcodeLineSlides,opcode 2B: says whether the player slides along the entity's line
+field,func_800C1DE4,OpcodeIfByte,opcode 14: compares bytes and skips up to 255 bytes
+field,func_800C1EEC,OpcodeIfByteFar,opcode 15: compares bytes and skips by a longer way
+field,func_800C2000,ScriptBytesCompare,compares two bytes in the way the opcode says
+field,func_800C228C,OpcodeIfWord,opcode 16: compares numbers with a sign and skips up to 255 bytes
+field,func_800C2394,OpcodeIfWordFar,opcode 17: compares numbers with a sign and skips by a longer way
+field,func_800C24A8,ScriptWordsCompare,compares two numbers with a sign in the way the opcode says
+field,func_800C2754,OpcodeIfUnsigned,opcode 18: compares numbers without a sign and skips up to 255 bytes
+field,func_800C285C,OpcodeIfUnsignedFar,opcode 19: compares numbers without a sign and skips by a longer way
+field,func_800C2970,ScriptUnsignedCompare,compares two numbers without a sign in the way the opcode says
+field,func_800C2BFC,OpcodeIfKeyHeld,opcode 30: skips a part unless a key is held
+field,func_800C2CA8,OpcodeIfKeyPressed,opcode 31: skips a part unless a key has just been pressed
+field,func_800C2D54,OpcodeIfKeyReleased,opcode 32: skips a part unless a key has just been let go
+field,func_800C2E00,ScriptKeysCheck,skips a part of the script unless one of the opcode's keys is among those given
+field,func_800C2F7C,OpcodeRequest,opcode 01: asks an entity for a script and goes on
+field,func_800C2FFC,OpcodeRequestStart,opcode 02: asks an entity for a script and waits until it is taken
+field,func_800C307C,OpcodeRequestEnd,opcode 03: asks an entity for a script and waits until it has ended
+field,func_800C30FC,OpcodeMemberRequest,opcode 04: asks a member of the party for a script and goes on
+field,func_800C31E4,OpcodeMemberRequestStart,opcode 05: asks a member of the party for a script and waits until it is taken
+field,func_800C32CC,OpcodeMemberRequestEnd,opcode 06: asks a member of the party for a script and waits until it has ended
+field,func_800C33B4,ScriptRequest,asks an entity to run a script at a level
+field,func_800C3A20,OpcodeReturn,opcode 00: ends the present script
+field,func_800C3C34,OpcodeReturnTo,opcode 07: ends the present script and starts another one at a level
+field,func_800C3EA0,OpcodeBack,opcode 12: goes back in the script
+field,func_800C3F1C,OpcodeBackFar,opcode 13: goes back in the script by a longer way
+field,func_800C3FA0,OpcodeSkip,opcode 10: goes forward in the script
+field,func_800C401C,OpcodeSkipFar,opcode 11: goes forward in the script by a longer way
+field,func_800C40A4,OpcodeFieldChange,opcode 60: sends the player to another field
+field,func_800C42B0,OpcodePreload,opcode D8: names a field whose file is to be read ahead
+field,func_800C4350,OpcodePreloadWait,opcode D9: waits until the field read ahead is in memory
+field,func_800C43C4,OpcodeMinigame,opcode 20: starts one of the games beside the story
+field,func_800C45AC,OpcodeBattle,opcode 70: starts a battle
+field,func_800C46A4,ClearSoundCommand,clears the record of the sound command
+field,func_800C46D0,OpcodeSoundCommand,opcode F2: gives the sound driver any command
+field,func_800C4804,OpcodeSoundCommandWide,"opcode DA: gives the sound driver any command, all values two bytes"
+field,func_800C493C,OpcodeSoundEffect,opcode F1: plays a sound effect
+field,func_800C49EC,OpcodeMusic,opcode F0: starts a piece of the field's music
+field,func_800C4A40,OpcodeMusicVt,opcode F3 musvt: the same with the driver's command 20
+field,func_800C4A94,OpcodeMusicVm,opcode F4 musvm: the same with the driver's command 21
+field,func_800C4AE8,OpcodeMusicCommand,opcode FD: starts a piece of music with a command of the script's choice
+field,func_800C4BCC,ScriptMusicStart,gives the sound driver the command made ready with the piece the opcode names
+field,func_800C4C9C,ScriptBlockOffset,gives the offset of an extra block of the script file
+field,func_800C4CE8,OpcodeBattleMusic,opcode F6: chooses the music of the battles
+field,func_800C4DE8,OpcodeFieldMusic,opcode FC: notes a piece as the music of the field
+field,func_800C4EE8,OpcodeTutorial,opcode 21: runs a tutorial in the menu
+field,func_800C506C,OpcodeMusicLock,opcode F5: locks the music or lets it be changed
+field,func_800C50EC,OpcodeBackgroundMovie,opcode 27: says whether a movie is the background
+field,func_800C5194,OpcodeScrlo,opcode 61 scrlo: sets a mark in the state of the field
+field,func_800C523C,OpcodeDiscChange,opcode 0E: asks for another disc
+field,func_800C532C,OpcodePlayerLock,opcode 33: takes the player's model away from the keys or gives it back
+field,func_800C5414,OpcodeEncountersOff,opcode 71: switches the battles of the field off or on
+field,func_800C54BC,OpcodeMapHide,opcode 69: hides the background or shows it
+field,func_800C5564,OpcodeMovieCamera,opcode FB: says whether the view follows a movie's camera
+field,func_800C560C,OpcodeGameOver,opcode FF: ends the game
+field,func_800C5668,OpcodePlayerChoose,opcode BF: chooses the entity whose model the player moves
+field,func_800C5740,OpcodeModelMake,opcode A1: makes the entity a model on the field
+field,func_800C5898,OpcodeStandAnimation,opcode A2: sets the animation a model shows while it stands
+field,func_800C5A2C,OpcodePlayerAnimations,opcode DC: changes the animations of the player's model
+field,func_800C5B38,ScriptAnimationStart,starts the animation an opcode names on the entity's model
+field,func_800C5CE8,OpcodeAnimation,opcodes A3 and AE: plays an animation once
+field,D_8009C6DC,fieldScript,the script section of the loaded field
+field,D_800831FC,scriptPlace,where each entity stands in its script
+field,D_800722C4,currentEntity,the entity whose script is running
+field,D_8009A058,currentOpcode,the opcode that is running
+field,D_8009C6E0,fieldState,the state of the field that scripts and engine share
+field,D_8009C544,scriptModels,the records of the models for the scripts
+field,D_8007EB98,entityModel,"the model of each entity, 255 for none"
+field,D_8009D820,script_trace,"1: the trace goes to the screen, 2: to a file"
+field,D_80071E24,script_trace_choice,which entities the trace shows; bit 2 keeps it to chosen ones
+field,D_80114498,script_traced_entities,1 for each entity chosen for the trace
+field,D_800E4254,script_trace_line,the line the trace puts together
+field,D_800E4288,script_trace_text,the piece of text that goes into it
+field,D_8009D288,savedVars,the variables of the scripts that are saved with the game
+field,D_80075E24,tempVars,the variables of the scripts that are not saved
+field,D_800716DC,entityWait,how many frames each entity still waits
+field,D_80095D84,fieldLineCount,the number of lines the scripts have set
+field,D_8007078C,entityLine,the line that belongs to each entity
+field,D_8007E7AC,watch_lines,the lines on the ground that scripts watch
+field,D_8009A1C4,entityPriority,the level of the script each entity runs
+field,D_80071A88,requestAsker,the entity that waits for a script it asked for
+field,D_800833F8,requestState,what became of each script somebody waits for
+field,D_801142D4,entityScriptNumber,the script each entity runs at each level
+field,D_80071748,waitingScriptPlace,the places of scripts that wait or were broken into
+field,D_8009D391,fieldParty,the three characters of the party in the field
+field,D_8009AD30,characterEntity,the entity of each character
+field,D_80095DD0,preloadField,the field that is read ahead
+field,D_800965E8,preloadState,how far the reading ahead is; 2 when it is done
+field,D_8007EBE0,closeWindowsPending,1 when all windows have to close
+field,D_8009A000,sound_command,the command for the sound driver
+field,D_800716D4,musicLocked,1 while the music may not be changed
+field,D_800E48E0,fieldTutorialScript,where the tutorial's script lies
+field,D_8009D588,requiredDisc,the disc the story needs
+field,D_80081DC4,scriptLocksPlayer,the lock of the player as a script last set it
+field,D_800756E8,modelAnimState,what the animation of each model is doing
+field,D_8009C6C4,scriptModelCount,the number of models the scripts have taken
+field,D_8008325C,modelIdleAnim,the animation of each model while it stands
+field,D_80082248,idleAnimSpeed,the speed of that animation
+field,D_8009D828,modelAnimSpeed,the usual speed of the animations of each model
+field,D_80074EA4,field_models,the records of the models that stand on the field
+field,D_8008357C,model_entries,the entries of the field's model list
+field,D_8004A62C,model_set,the models as they are drawn

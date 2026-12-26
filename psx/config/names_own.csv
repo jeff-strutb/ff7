@@ -1,0 +1,990 @@
+segment,token,name,meaning
+battle,func_800D574C,GetTargetsSoundPan,the stereo place of a sound that comes from several targets
+battle,D_801636B8,shown_actors,what the drawing side of the battle needs to know of each actor
+battle,func_800D57C0,RunHitMessages,a task that tells the battle of one target after the other that it is hit
+battle,func_800D5350,RunForEachTarget,a task that calls a routine for one target after the other
+ending,D_800A6528,ending_script_next,the next number of the ending's script
+main,D_800833F8,script_request_state,what became of each script somebody waits for
+main,D_8009CBDC,party_members,the characters in the party
+snobo,D_800DB1D4,story_rider,the snowboard rider
+snobo,D_800FFAF4,rider_camera,the camera's turns and what it looks at
+snobo,D_80102860,rider_pose,the rider's present pose
+condor,func_800A4B2C,StartFortDimming,starts the fade to half brightness
+snobo,func_800B61C8,HitStoryCeiling,lets the rider hit the ceiling of the crystal cave
+condor,func_800B5BDC,ChooseFortUnitAnimation,"starts the animation that belongs to what a unit is doing, and keeps it after its target"
+condor,func_800B00F4,UpdateFortEffects,moves all shots and pictures of blows on
+m_carel,func_801B0FCC,StartEnemySparklesOnAll,starts a sparkle effect with sound 358 on every target at once
+m_hades,D_801F11E0,hades_camera_eye,the eye of the camera and how it moves
+main,func_800335CC,OrderMusicPause,order F3 of a track: sets the mark that has the driver halt the music at the end of the tick
+chngmenu,func_801D0000,OpenChangeScreen,sets up the cursors of the empty menu in the program CHNGMENU; the same code as the beginner's menu
+chngmenu,func_801D00C4,RunChangeScreen,draws one picture of the empty menu in the program CHNGMENU; the same code as the beginner's menu
+itemmenu,func_801D0228,DrawItemIconLow,draws the picture that stands for the kind of an item in the item menu's list
+jet,func_800A27F0,LoadCoasterPictureFile,loads the pictures of a file and their palettes into the graphics memory
+jet,func_800A84A4,ProjectCoasterTriangle,puts the three corners of a triangle on the screen
+m_angermax,D_801BD6B4,angermax_battle_data,the data of Angermax the battle gets back when it starts
+m_angermax,D_801BDED4,angermax_packet_buffers,the two buffers for drawing commands of Angermax
+m_angermax,func_801B0000,AngermaxEntry,the way into the program: starts Angermax and gives its data back to the battle
+m_angermax,func_801B0B8C,AngermaxPacketBufferTask,"gives Angermax its buffer for drawing commands, one of two by turns"
+m_awa,D_801C9EA8,foam_packet_buffers,the two buffers for drawing commands of the foam
+m_awa,func_801B0020,FoamJetPacketBufferTask,"gives the foam its buffer for drawing commands, one of two by turns"
+m_bacume,D_801B7ED0,vacuum_packet_buffers,the two buffers for drawing commands of Vacuum
+m_bacume,func_801B0020,VacuumPacketBufferTask,"gives Vacuum its buffer for drawing commands, one of two by turns"
+m_barrier,D_801B0CC4,barrier_packet_buffers,the two buffers for drawing commands of Barrier
+m_barrier,func_801B0A90,BarrierSpellPacketBufferTask,"gives Barrier its buffer for drawing commands, one of two by turns"
+m_beam,func_801B0054,StartEmeraldLaserFirstColour,starts the laser in its first colour
+m_beat,D_801BB764,pulse_of_life_battle_data,the data of Pulse of Life the battle gets back when it starts
+m_beat,D_801BD540,pulse_of_life_packet_buffers,the two buffers for drawing commands of Pulse of Life
+m_beat,func_801B0000,PulseOfLifeEntry,the way into the program: starts Pulse of Life and gives its data back to the battle
+m_beat,func_801B0D4C,PulseOfLifePacketBufferTask,"gives Pulse of Life its buffer for drawing commands, one of two by turns"
+m_bio,D_801B7888,bio_packet_buffers,the two buffers for drawing commands of Bio
+m_bio,func_801B05E0,BioPacketBufferTask,"gives Bio its buffer for drawing commands, one of two by turns"
+m_bioga2,D_801E37F4,bio3_all_packet_buffer,the first buffer for drawing commands; the second is the place of the textures
+m_biora,D_801CCC78,bio2_packet_buffers,the two buffers for drawing commands of Bio 2
+m_biora,func_801B0B30,Bio2PacketBufferTask,"gives Bio 2 its buffer for drawing commands, one of two by turns"
+m_blaver,D_801B07A0,braver_battle_data,the data of Braver the battle gets back when it starts
+m_blaver,D_801BEAD4,braver_packet_buffers,the two buffers for drawing commands of Braver
+m_blaver,func_801B0000,BraverEntry,the way into the program: starts Braver and gives its data back to the battle
+m_blaver,func_801B06D0,BraverPacketBufferTask,"gives Braver its buffer for drawing commands, one of two by turns"
+m_boost,D_801B868C,boost_jump_battle_data,the data of Boost Jump the battle gets back when it starts
+m_boost,func_801B0000,BoostJumpEntry,the way into the program: starts Boost Jump and gives its data back to the battle
+m_brand,D_801B5148,fury_brand_battle_data,the data of Fury Brand the battle gets back when it starts
+m_brand,D_801B6DFC,fury_brand_packet_buffers,the two buffers for drawing commands of Fury Brand
+m_brand,func_801B0020,FuryBrandEntry,the way into the program: starts Fury Brand and gives its data back to the battle
+m_brand,func_801B0BD8,FuryBrandPacketBufferTask,"gives Fury Brand its buffer for drawing commands, one of two by turns"
+m_break,D_801CD328,break_packet_buffers,the two buffers for drawing commands of Break
+m_break,func_801B07F4,BreakPacketBufferTask,"gives Break its buffer for drawing commands, one of two by turns"
+m_brizad,D_801B1014,ice_spell_packet_buffers,the two buffers for drawing commands of the ice spell
+m_brizad,func_801B031C,IceSpellPacketBufferTask,"gives the ice spell its buffer for drawing commands, one of two by turns"
+m_bushin2,func_801B0008,OmnislashEntry,the way into the program: starts Omnislash and gives its data back to the battle
+m_carel,D_801B1134,heal_sparkle_packet_buffers,the two buffers for drawing commands of the healing sparkles
+m_catastro,D_801C6C08,catastrophe_battle_data,the data of Catastrophe the battle gets back when it starts
+m_catastro,func_801B0058,CatastropheEntry,the way into the program: starts Catastrophe and gives its data back to the battle
+m_cbreath,D_801C1914,snow_breath_hit_length,number of frames of a splash on the target
+m_cbreath,D_801C2120,snow_breath_packet_buffers,the two buffers for drawing commands of Snow Breath
+m_cbreath,func_801B0020,SnowBreathPacketBufferTask,"gives Snow Breath its buffer for drawing commands, one of two by turns"
+m_chi,D_801B471C,bloodfest_burst_pictures,how many pictures the explosion of a hit has
+m_chi,D_801B47E0,bloodfest_battle_data,the data of Bloodfest the battle gets back when it starts
+m_chi,D_801B8080,bloodfest_packet_buffers,the two buffers for drawing commands of Bloodfest
+m_chi,D_801C8080,bloodfest_next_packet,where the next packet goes
+m_chi,func_801B0000,BloodfestEntry,the way into the program: starts Bloodfest and gives its data back to the battle
+m_chi,func_801B0028,BloodfestPacketBufferTask,"gives Bloodfest its buffer for drawing commands, one of two by turns"
+m_chikasui,D_801B0CC8,ground_water_packet_buffers,the two buffers for drawing commands of Ground Water
+m_chikasui,func_801B0020,GroundWaterPacketBufferTask,"gives Ground Water its buffer for drawing commands, one of two by turns"
+m_cho_kyu,D_801D7384,ultima_beam_muzzle_flash_turn,the turn of the flash at the muzzle
+m_cho_kyu,D_801D7498,ultima_beam_packet_buffers,the two buffers for drawing commands of Ultima Beam
+m_cho_kyu,func_801B045C,UltimaBeamPacketBufferTask,"gives Ultima Beam its buffer for drawing commands, one of two by turns"
+m_choco0,D_801D267C,chocobo_mog_battle_data,the data of Choco/Mog the battle gets back when it starts
+m_choco0,func_801B0038,ChocoboMogEntry,the way into the program: starts Choco/Mog and gives its data back to the battle
+m_climb,D_801B4DFC,climhazzard_battle_data,the data of Climhazzard the battle gets back when it starts
+m_climb,D_801B6AB0,climhazzard_packet_buffers,the two buffers for drawing commands of Climhazzard
+m_climb,func_801B0000,ClimhazzardEntry,the way into the program: starts Climhazzard and gives its data back to the battle
+m_climb,func_801B0AE4,ClimhazzardPacketBufferTask,"gives Climhazzard its buffer for drawing commands, one of two by turns"
+m_club1,func_801B1298,AwaitClubQuakeCard,waits until the card has reached the target and starts the block
+m_club2,D_801B2EC0,club_beam_textures,the textures of the attack with the club card
+m_club2,D_801D2BE0,club_beam_card_model,the model of the card
+m_club2,D_801D87C8,club_beam_forward_axis,the axis that points forward
+m_club2,D_801D87D8,club_beam_swing_axis,the axis the card swings round
+m_club2,D_801F0810,club_beam_buffer_task,the task that changes the buffer for drawing commands
+m_club2,D_801F0814,club_beam_targets,the mask of the targets
+m_club2,D_801F0848,club_beam_turned_forward,the forward axis turned as the attacker stands; nothing in this program reads it
+m_club2,D_801F0858,club_beam_turned_swing,the swing axis turned as the attacker stands; nothing in this program reads it
+m_cometeo,D_801D3D3C,comet2_stone_model_1,the first kind of stone
+m_cometeo,D_801D3EF0,comet2_stone_model_2,the second kind of stone
+m_cometeo,D_801D4204,comet2_stone_request,how a stone is drawn
+m_cometeo,D_801D4234,comet2_stone_shadow_request,how a stone's shadow is drawn
+m_cometeo,D_801D4260,comet2_packet_buffer,the first buffer for drawing commands; the second is the place of the textures
+m_cometeo,func_801B13FC,EndComet2Task,changes the packet buffers of Comet 2 and ends the effect
+m_cosmo,D_801DBBBC,cosmo_battle_data,the data of Cosmo Memory the battle gets back when it starts
+m_cosmo,D_801DCA44,cosmo_packet_buffers,the two buffers for drawing commands of Cosmo Memory
+m_cosmo,func_801B0000,CosmoMemoryEntry,the way into the program: starts Cosmo Memory and gives its data back to the battle
+m_cosmo,func_801B0028,CosmoMemoryPacketBufferTask,"gives Cosmo Memory its buffer for drawing commands, one of two by turns"
+m_daichi,D_801B6D0C,earth_breath_battle_data,the data of Breath of the Earth the battle gets back when it starts
+m_daichi,D_801B7790,earth_breath_packet_buffers,the two buffers for drawing commands of Breath of the Earth
+m_daichi,func_801B0AC8,BreathOfEarthPacketBufferTask,"gives Breath of the Earth its buffer for drawing commands, one of two by turns"
+m_daionpa,D_801D44B4,great_sound_wave_packet_buffers,the two buffers for drawing commands of Great Sound Wave
+m_daionpa,func_801B0020,GreatSoundWavePacketBufferTask,"gives Great Sound Wave its buffer for drawing commands, one of two by turns"
+m_daisenp,func_801B0054,StartGreatWhirlwindStanding,starts the whirlwind in the form that stays at the targets
+m_daisenp,func_801B007C,StartGreatWhirlwindCrossing,starts the whirlwind in the form that goes across the field
+m_dejon,D_801C6E34,remove_packet_buffers,the two buffers for drawing commands of Remove
+m_dejon,func_801B0CAC,RemovePacketBufferTask,"gives Remove its buffer for drawing commands, one of two by turns"
+m_dethfo,D_801B8004,death_force_quarter_sine,a quarter of a sine wave
+m_dia,D_801D6B54,diamond_flash_packet_buffers,the two buffers for drawing commands of Diamond Flash
+m_dia,func_801B045C,DiamondFlashPacketBufferTask,"gives Diamond Flash its buffer for drawing commands, one of two by turns"
+m_dia1,D_801B1F24,diamond_coin_textures,the textures of the attack with the coins
+m_dia1,D_801C6BA4,diamond_coin_card_model,the model of the card
+m_dia1,D_801C6F5C,diamond_coin_forward_axis,the axis that points forward
+m_dia1,D_801C6F6C,diamond_coin_swing_axis,the axis the card swings round
+m_dia1,D_801DEF98,diamond_coin_buffer_task,the task that changes the buffer for drawing commands
+m_dia1,D_801DEF9C,diamond_coin_targets,the mask of the targets
+m_dia1,D_801DEFA4,diamond_coin_attacker,the attacker's number
+m_dia1,D_801DF5EC,diamond_coin_card_place,where the attacker holds the card and which way he looks
+m_dia1,D_801DF5F4,diamond_coin_turned_forward,the forward axis turned as the attacker stands; nothing in this program reads it
+m_dia1,D_801DF604,diamond_coin_turned_swing,the swing axis turned as the attacker stands; nothing in this program reads it
+m_dia1,func_801B1CD8,AwaitDiamondCoinCard,waits until the card has reached the target and starts the coins
+m_dia2,D_801B15B0,diamond_silence_textures,the textures of the attack with the silence sign
+m_dia2,D_801CD230,diamond_silence_card_model,the model of the card
+m_dia2,D_801CDC30,diamond_silence_forward_axis,the axis that points forward
+m_dia2,D_801CDC40,diamond_silence_swing_axis,the axis the card swings round
+m_dia2,D_801E5C54,diamond_silence_buffer_task,the task that changes the buffer for drawing commands
+m_dia2,D_801E5C5C,diamond_silence_target,the target's number
+m_dia2,D_801E5C60,diamond_silence_attacker,the attacker's number
+m_dia2,D_801E5C64,diamond_silence_card_place,where the attacker holds the card and which way he looks
+m_dia2,D_801E5C6C,diamond_silence_turned_forward,the forward axis turned as the attacker stands; nothing in this program reads it
+m_dia2,D_801E5C7C,diamond_silence_turned_swing,the swing axis turned as the attacker stands; nothing in this program reads it
+m_dia2,func_801B1364,AwaitDiamondSilenceCard,waits until the card has reached the target and starts the sign
+m_dise,D_801B1700,dice_textures,the textures of the dice
+m_dise,D_801B5964,dice_battle_data,the data of the dice the battle gets back when it starts
+m_dise,D_801CE144,dice_buffer_task,the task that changes the buffer for drawing commands
+m_dise,D_801CE148,dice_targets,the mask of the targets
+m_dise,func_801B0054,DiceEntry,the way into the program: starts the dice and gives their data back to the battle
+m_dise,func_801B1634,StartDice,"gets the throw of the dice ready: buffer task, textures, the first target and the attacker"
+m_dive,D_801BAA50,dragon_dive_battle_data,the data of Dragon Dive the battle gets back when it starts
+m_dive,D_801BCFD8,dragon_dive_packet_buffers,the two buffers for drawing commands of Dragon Dive
+m_dive,func_801B0000,DragonDiveEntry,the way into the program: starts Dragon Dive and gives its data back to the battle
+m_dive,func_801B0028,DragonDivePacketBufferTask,"gives Dragon Dive its buffer for drawing commands, one of two by turns"
+m_dokueki,D_801C0D34,poison_fluid_packet_buffers,the two buffers for drawing commands of the poison fluid
+m_dokueki,func_801B0020,PoisonFluidPacketBufferTask,"gives the poison fluid its buffer for drawing commands, one of two by turns"
+m_dokufuki,D_801C8E9C,poison_breath_packet_buffers,the two buffers for drawing commands of Poison Breath
+m_dokufuki,func_801B0000,PoisonBreathPacketBufferTask,"gives Poison Breath its buffer for drawing commands, one of two by turns"
+m_dynamite,func_801B0000,StartDynamiteEffect,the way into the program: starts the limit break Dynamite
+m_dynamite,func_801B0464,DynamitePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_dynamite,D_801C2648,dynamite_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_dynamite,D_801C48D0,dynamite_packet_buffers,the effect's two buffers for drawing commands
+m_echoes,func_801B03A4,EchoScreenPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_echoes,D_801B0474,echo_screen_textures,the pictures for the texture memory
+m_echoes,D_801B687C,echo_screen_packet_buffers,the effect's two buffers for drawing commands
+m_elecball,func_801B0B10,StartElectricShockOnTarget,starts Electric Shock at one target
+m_elecball,func_801B0B64,ElectricShockPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_elecball,D_801D11E4,electric_shock_packet_buffers,the effect's two buffers for drawing commands
+m_elevator,func_801B0E90,WallShotPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_elevator,D_801B65BC,wall_shot_packet_buffers,the effect's two buffers for drawing commands
+m_energy,func_801B045C,EnergyShotPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_energy,D_801D7234,energy_shot_packet_buffers,the effect's two buffers for drawing commands
+m_erave,func_801B0054,StartEarthRaveEffect,the way into the program: starts the limit break Earth Rave
+m_erave,D_801CBD74,earth_rave_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_esna,func_801B04BC,EsunaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_esna,D_801B483C,esuna_packet_buffers,the effect's two buffers for drawing commands
+m_faira,func_801B02BC,Fire2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_faira,D_801BD7E8,fire2_packet_buffers,the effect's two buffers for drawing commands
+m_flame,func_801B0138,StartSecondTwinFlames,starts two streams of fire in the second colours from two body parts
+m_flame,func_801B0FB4,FlameThrowerPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_flame,func_801B1014,StartFlameStreams,loads the textures and starts a stream of fire at every target
+m_flame,D_801BD868,flame_thrower_packet_buffers,the effect's two buffers for drawing commands
+m_freeze,func_801B1770,FreezePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_freeze,D_801B1840,freeze_textures,the pictures for the texture memory
+m_freeze,D_801D5F30,freeze_packet_buffers,the effect's two buffers for drawing commands
+m_frog,func_801B1160,FrogRayPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_frog,D_801CAAE8,frog_packet_buffers,the effect's two buffers for drawing commands
+m_fubuki,func_801B0040,HubukiPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_fubuki,D_801D1970,hubuki_splash_length,number of frames of a splash
+m_fubuki,D_801D27CC,hubuki_packet_buffers,the effect's two buffers for drawing commands
+m_fubuki,D_801EA7CC,hubuki_packet_pointer,where the next drawing command goes
+m_fullcare,func_801B0EF8,StartFullCureOnTarget,starts FullCure at one target
+m_gaisei,func_801B0000,StartLandscaperEffect,the way into the program: starts the limit break Landscaper
+m_gaisei,func_801B159C,LandscaperPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_gaisei,D_801BD370,landscaper_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_gaisei,D_801BEEC0,landscaper_packet_buffers,the effect's two buffers for drawing commands
+m_gaishu,func_801B0000,StartGauntletEffect,the way into the program: starts the limit break Gauntlet
+m_gaishu,func_801B0028,GauntletPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_gaishu,D_801B2F08,gauntlet_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_gaishu,D_801B3434,gauntlet_packet_buffers,the effect's two buffers for drawing commands
+m_garyu,D_801D48D8,finishing_touch_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_gas,func_801B046C,GasShellPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_gas,D_801B0FF0,gas_shell_textures,the pictures for the texture memory
+m_gas,D_801D3FF8,gas_shell_packet_buffers,the effect's two buffers for drawing commands
+m_geki1,func_801B0020,GroundShockPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_geki1,D_801BD3C4,ground_shock_smoke_pictures,how many pictures a puff of smoke has
+m_geki1,D_801BD4CC,ground_shock_packet_buffers,the effect's two buffers for drawing commands
+m_geki2,func_801B045C,GreatGroundShockPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_geki2,D_801D3B0C,great_ground_shock_packet_buffers,the effect's two buffers for drawing commands
+m_gesui,func_801B0040,SewageWavePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_gesui,D_801C1108,sewage_wave_packet_buffers,the effect's two buffers for drawing commands
+m_gospel,D_801DDCE4,gospel_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_grenade,D_801B0FDC,grenade_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_hades,D_801DDE34,hades_data,the summon's data the battle gets back
+m_hado,func_801B045C,WaveShotPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hado,D_801B19FC,wave_shot_textures,the pictures for the texture memory
+m_hado,D_801D2160,wave_shot_beam_model_1,first model of the beam
+m_hado,D_801D26C4,wave_shot_beam_model_2,second model of the beam
+m_hado,D_801D2C28,wave_shot_ball_model_1,first model of the ball
+m_hado,D_801D3BCC,wave_shot_ball_model_2,second model of the ball
+m_hado,D_801D4B70,wave_shot_ball_model_3,third model of the ball
+m_hado,D_801D4EA8,wave_shot_dome_model,model of the dome
+m_hado,D_801D6C4C,wave_shot_dome_shade_model,model of the dome that is drawn with its own shade
+m_hado,D_801D6FD4,wave_shot_explosion_picture_count,how many pictures the explosion has
+m_hado,D_801D7170,wave_shot_ring_turn,turn of the ring
+m_hado,D_801D7188,wave_shot_dome_light,light of the dome
+m_hado,D_801D71B4,wave_shot_beam_light,light of the beam
+m_hado,D_801D71C8,wave_shot_beam_turn,turn of the beam's models
+m_hado,D_801D71D0,wave_shot_ball_light,light of the ball
+m_hado,D_801D71D4,wave_shot_ball_scale,size of the ball
+m_hado,D_801D7200,wave_shot_ball_turn,turn of the ball's models
+m_hado,D_801D7208,wave_shot_ball_place,place of the ball
+m_hado,D_801D7214,wave_shot_matrix,matrix that points from the attacker to the target
+m_hado,D_801D7234,wave_shot_packet_buffers,the effect's two buffers for drawing commands
+m_hado,D_801EF234,wave_shot_packet_pointer,where the next drawing command goes
+m_hadoho,func_801B045C,WaveCannonPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hadoho,func_801B05B0,DrawWaveCannonUnusedBurst,draws a burst that stays in its place; nothing starts it
+m_hadoho,D_801B1B40,cannon_textures,the pictures for the texture memory
+m_hadoho,D_801D1C40,cannon_beam_model_1,the first model of the beam
+m_hadoho,D_801D2244,cannon_beam_model_2,the second model of the beam
+m_hadoho,D_801D554C,cannon_rock_scale,the size of a rock
+m_hadoho,D_801D556C,cannon_rock_models,the models of the rocks
+m_hadoho,D_801D557C,cannon_flash_turn,the turn of the flash at the muzzle
+m_hadoho,D_801D55C4,cannon_beam_brightness,how bright the beam is
+m_hadoho,D_801D55D8,cannon_beam_turn,the turn of the beam
+m_hadoho,D_801D5640,cannon_target_center,the middle of the targets
+m_hadoho,D_801D5648,cannon_packet_buffers,the effect's two buffers for drawing commands
+m_hakai,func_801B0020,DestructionCracklePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hakai,D_801B6768,crackle_packet_buffers,the effect's two buffers for drawing commands
+m_hakou,D_801B4EC0,blade_beam_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_hakugek1,func_801B045C,TwinMortarPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hakugek1,D_801B12FC,twin_mortar_textures,the pictures for the texture memory
+m_hakugek1,D_801D2A80,twin_mortar_packet_buffers,the effect's two buffers for drawing commands
+m_hakugek2,func_801B045C,SingleMortarPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hakugek2,func_801B10A0,StartSingleMortarOnTarget,starts the single mortar for one target
+m_hakugek2,D_801B11E8,single_mortar_textures,the pictures for the texture memory
+m_hakugek2,D_801D2858,single_mortar_muzzle_frames,how many pictures the fire at the muzzle has
+m_hakugek2,D_801D2934,single_mortar_fragment_animations,the sprites of the fragments
+m_hakugek2,D_801D296C,single_mortar_packet_buffers,the effect's two buffers for drawing commands
+m_hari1000,func_801B046C,NeedleSprayPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hari1000,func_801B0F04,StartNeedleSprayOnTarget,starts the spray of needles at one target
+m_hari1000,D_801B4540,needle_packet_buffers,the effect's two buffers for drawing commands
+m_harrier,func_801B0020,HarrierShotPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_harrier,D_801C940C,harrier_packet_buffers,the effect's two buffers for drawing commands
+m_heart1,func_801B048C,DrawDrawnHeartCard,draws the card that swings up beside the attacker and flies off
+m_heart1,func_801B06E0,DrawScreenHeartCard,draws the card in front of the camera
+m_heart1,func_801B08F8,DrawFlyingHeartCard,draws the card that is thrown at the target
+m_heart1,func_801B0B30,RunHeartCard,runs the card from its first sight to the throw
+m_heart1,func_801B0E9C,NoteHeartCardPlaces,notes where the attacker holds the card and which way the attacker looks
+m_heart1,func_801B0F9C,DrawHeartSparkle,draws one of the sparkles on the target
+m_heart1,func_801B10D8,ThrowHeartSparkles,throws sparkles around the target for 30 frames and then tells the battle of the hit
+m_heart1,func_801B131C,StartHeartSparkles,starts the sparkles on the target
+m_heart1,func_801B13BC,AwaitHeartCardEnd,waits until the card has reached the target and then starts the sparkles
+m_heart1,func_801B1440,BeginHeartCard,starts the card and the wait for its hit
+m_heart1,D_801B1608,heart_card_textures,the pictures for the texture memory
+m_heart1,D_801B30B0,heart_card_model,the model of the card
+m_heart1,D_801B310C,heart_card_forward_axis,the axis that points forward; the thrown card is turned from it
+m_heart1,D_801B311C,heart_card_swing_axis,the axis the drawn card swings about
+m_heart1,D_801B312C,heart_sparkle_columns,the column in the texture for each frame of a sparkle
+m_heart1,D_801CB138,heart_card_packet_pointer,where the next drawing command goes
+m_heart1,D_801CB13C,heart_card_packet_task,the task that changes the packet buffers
+m_heart1,D_801CB144,heart_card_target,the target
+m_heart1,D_801CB148,heart_card_attacker,the attacker
+m_heart1,D_801CB14C,heart_card_place,"the place of the card at the attacker, and the turn of the attacker"
+m_heart1,D_801CB154,heart_card_turned_forward,the forward axis turned with the attacker; nothing reads it
+m_heart1,D_801CB164,heart_card_turned_swing,the swing axis turned with the attacker; nothing reads it
+m_heart2,D_801B20E0,vortex_textures,the pictures for the texture memory
+m_heart2,D_801CDDC0,heart_card_model,the model of the card
+m_heart2,D_801CFB08,heart_card_forward_axis,the axis that points forward; the thrown card is turned from it
+m_heart2,D_801CFB18,heart_card_swing_axis,the axis the drawn card swings about
+m_heart2,D_801E7BA4,vortex_packet_task,the task that changes the packet buffers
+m_heart2,D_801E7DD0,heart_card_place,"the place of the card at the attacker, and the turn of the attacker"
+m_heart2,D_801E7DD8,heart_card_turned_forward,the forward axis turned with the attacker; nothing reads it
+m_heart2,D_801E7DE8,heart_card_turned_swing,the swing axis turned with the attacker; nothing reads it
+m_hikari,func_801B0000,HikariPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hikari,func_801B0124,DrawHikariExplosion,draws one explosion near the target
+m_hikari,D_801B8848,hikari_explosion_pictures,how many pictures an explosion has
+m_hikari,D_801B8924,hikari_packet_buffers,the effect's two buffers for drawing commands
+m_hikari2,func_801B0020,BlueHikariPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hikari2,func_801B0228,DrawBlueHikariFlash,draws the flash at the attacker
+m_hikari2,func_801B039C,RunBlueHikari,runs the attack on one target frame by frame
+m_hikari2,func_801B07CC,StartBlueHikariOnTarget,starts the attack on one target
+m_hikari2,D_801B08E8,blue_glow_textures_1,the first textures of the attack
+m_hikari2,D_801B492C,blue_glow_flash_frames,how many pictures the flash has
+m_hikari2,D_801B49C0,blue_glow_textures_2,the second textures of the attack
+m_hikari2,D_801B8AE4,blue_glow_packet_buffers,the effect's two buffers for drawing commands
+m_hikari2,D_801D0AE8,blue_glow_display_flags,the display flags of every actor before the flash
+m_hikari3,func_801B0020,RedHikariPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hikari3,func_801B01E8,DrawRedHikariFlash,draws the flash at the attacker
+m_hikari3,func_801B02A0,DrawRedHikariExplosion,draws one explosion near the target
+m_hikari3,func_801B035C,RunRedHikari,runs the attack on one target frame by frame
+m_hikari3,func_801B078C,StartRedHikariOnTarget,starts the attack on one target
+m_hikari3,D_801B08A8,red_glow_textures_1,the first textures of the attack
+m_hikari3,D_801B48EC,red_glow_flash_frames,how many pictures the flash has
+m_hikari3,D_801B4980,red_glow_textures_2,the second textures of the attack
+m_hikari3,D_801B89C4,red_glow_explosion_frames,how many pictures an explosion has
+m_hikari3,D_801B8AA4,red_glow_packet_buffers,the effect's two buffers for drawing commands
+m_hikari3,D_801D0AA4,red_glow_packet_pointer,where the next drawing command goes
+m_hikari3,D_801D0AA8,red_glow_display_flags,the display flags of every actor before the flash
+m_hiwind,func_801B0000,StartHighwindLimitEffect,the way into the program: starts the limit break Highwind
+m_hiwind,func_801B0028,HighwindLimitPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hiwind,D_801D2ED0,highwind_limit_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_hiwind,D_801D4010,highwind_limit_packet_buffers,the effect's two buffers for drawing commands
+m_hmoon,func_801B0054,StartHowlingMoonEffect,the way into the program: starts the limit break Howling Moon
+m_hmoon,D_801B11CC,howling_moon_textures,the pictures for the texture memory
+m_hmoon,D_801C93D4,howling_moon_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_hmoon,D_801E3740,howling_moon_packet_task,the task that changes the packet buffers
+m_ho_den,func_801B0020,HoDenPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_ho_den,D_801B111C,ho_den_textures,the pictures for the texture memory
+m_ho_den,D_801D6AD8,ho_den_spark_pictures,how many pictures an explosion near the target has
+m_ho_den,D_801D6D84,ho_den_packet_buffers,the effect's two buffers for drawing commands
+m_hvshot,func_801B0000,StartBigShotEffect,the way into the program: starts the limit break Big Shot
+m_hvshot,func_801B0F88,StartBigShotOnTarget,starts the limit break Big Shot at one target
+m_hvshot,func_801B0FDC,BigShotPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hvshot,func_801B103C,StartBigShot,loads the textures and starts the limit break Big Shot at every target
+m_hvshot,D_801B10AC,big_shot_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_hvshot,D_801B1A18,big_shot_textures,the pictures for the texture memory
+m_hvshot,D_801B59F8,big_shot_packet_buffers,the effect's two buffers for drawing commands
+m_hyper,func_801B0000,StartHyperJumpEffect,the way into the program: starts the limit break Hyper Jump
+m_hyper,func_801B0A50,DrawHyperJumpMesh,draws a mesh of an effect without fading it; nothing calls it
+m_hyper,func_801B1424,HyperJumpPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_hyper,func_801B1490,DrawHyperJumpExplosion,draws the explosion on the ground under the attacker
+m_hyper,func_801B1548,DrawHyperJumpDust,draws one puff of dust and moves it on
+m_hyper,D_801D2374,hyper_jump_explosion_pictures,how many pictures the explosion on the ground has
+m_hyper,D_801D2440,hyper_jump_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_hyper,D_801D4780,hyper_jump_packet_buffers,the effect's two buffers for drawing commands
+m_h_blow,func_801B0000,StartHammerblowEffect,the way into the program: starts the limit break Hammerblow
+m_h_blow,func_801B1154,HammerblowPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_h_blow,func_801B11B4,StartHammerblow,loads the textures and starts the limit break Hammerblow at every target
+m_h_blow,D_801B1224,hammerblow_textures,the pictures for the texture memory
+m_h_blow,D_801C2B3C,hammerblow_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_h_blow,D_801C34B8,hammerblow_packet_buffers,the effect's two buffers for drawing commands
+m_ifleet,func_801B0040,StartIfritEffect,the way into the program: starts the summon Ifrit
+m_ifleet,D_801DD188,ifrit_data,the summon's data the battle gets back
+m_ito,func_801B0020,ItoPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_ito,D_801B5578,ito_packet_buffers,the effect's two buffers for drawing commands
+m_iyashi,func_801B0000,StartHealingWindEffect,the way into the program: starts the limit break Healing Wind
+m_iyashi,D_801B0E3C,healing_wind_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_jaki,func_801B0AE0,SealEvilPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_jaki,D_801B1828,seal_evil_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_jaki,D_801B3740,seal_evil_packet_buffers,the effect's two buffers for drawing commands
+m_jammer,func_801B0020,JammerPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_jammer,D_801B0BB0,jammer_textures,the pictures for the texture memory
+m_jammer,D_801D1278,jammer_spark_animations,the three animations of the sparks at the target
+m_jammer,D_801D1294,jammer_burst_turn,the turn of the light that opens at the target
+m_jammer,D_801D129C,jammer_picture_request,how a piece that flies to the target is drawn
+m_jammer,D_801D12A8,jammer_picture_animations,the seven animations of the pieces that fly to the target
+m_jammer,D_801D12D8,jammer_packet_buffers,the two buffers for drawing commands
+m_jammer,D_801E92D8,jammer_packet_pointer,where the effect's next drawing command goes
+m_jammer2,func_801B0020,Jammer2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_jammer2,D_801D50C0,jammer2_burst_turn,the turn of the light that opens at a target
+m_jammer2,D_801D50EC,jammer2_picture_request,how a piece that flies to the targets is drawn
+m_jammer2,D_801D50F8,jammer2_picture_animations,the seven animations of the pieces that fly to the targets
+m_jammer2,D_801D5130,jammer2_packet_buffers,the two buffers for drawing commands
+m_jibaku1,func_801B0000,Jibaku1PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_jibaku1,D_801B83F8,jibaku1_blast_picture_count,how many pictures the animation of an explosion has
+m_jibaku1,D_801B8588,jibaku1_packet_buffers,the two buffers for drawing commands
+m_jibaku1,D_801D0588,jibaku1_packet_pointer,where the effect's next drawing command goes
+m_jibaku2,func_801B045C,Jibaku2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_jibaku2,D_801D2548,jibaku2_packet_buffers,the two buffers for drawing commands
+m_jibasiri,func_801B0020,JibasiriPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_jibasiri,func_801B008C,DrawJibasiriExplosion,draws one explosion at the target
+m_jibasiri,func_801B02DC,DrawJibasiriDust,draws one burst of dust on the way of the wave
+m_jibasiri,func_801B0FD0,StartJibasiriOnTarget,starts the attack at one target
+m_jibasiri,D_801B1100,jibasiri_textures,the pictures for the texture memory
+m_jibasiri,D_801C17C4,jibasiri_dust_picture_count,how many pictures the burst of dust has
+m_jibasiri,D_801C1888,jibasiri_explosion_request,how an explosion at the target is drawn
+m_jibasiri,D_801C1894,jibasiri_explosion_animations,the two animations of the explosions
+m_jibasiri,D_801C18C4,jibasiri_burst_turn,turns the model of a flare of the wave the right way
+m_jibasiri,D_801C18E0,jibasiri_whirl_scale,the size of the whirl at the ground
+m_jibasiri,D_801C18F0,jibasiri_packet_buffers,the two buffers for drawing commands
+m_jibasiri,D_801D98F0,jibasiri_packet_pointer,where the effect's next drawing command goes
+m_jinrai,func_801B0000,StartGreasedLightningEffect,the way into the effect; gives its data back to the battle
+m_jinrai,func_801B02B0,StartGreasedLightningTargets,"loads the textures and starts the flashes at every target, four frames apart"
+m_jinrai,D_801B0310,greased_lightning_textures,the pictures for the texture memory
+m_jinrai,D_801B3354,greased_lightning_cut_frames,how many pictures the flash has
+m_jinrai,D_801B3470,greased_lightning_data,the data the battle gets back when it starts the effect
+m_joker1,func_801B0054,StartJoker1Effect,the way into the effect; gives its data back to the battle
+m_joker1,D_801B140C,joker1_textures,the pictures for the texture memory
+m_joker1,D_801B2EB4,joker1_card_model,the model of the card
+m_joker1,D_801B2F10,joker1_data,the data the battle gets back when it starts the effect
+m_joker1,D_801B797C,joker1_forward_axis,the axis that points forward
+m_joker1,D_801B798C,joker1_swing_axis,the axis the card swings round
+m_joker1,D_801CF99C,joker1_packet_pointer,where the effect's next drawing command goes
+m_joker1,D_801CF9A0,joker1_packet_task,the task that changes the buffer for drawing commands
+m_joker1,D_801CF9A4,joker1_targets,the targets as bits
+m_joker1,D_801CF9AC,joker1_attacker,the attacker's number
+m_joker1,D_801CF9B0,joker1_card_place,where the attacker holds the card; pad is the way he looks
+m_joker1,D_801CF9B8,joker1_turned_forward,the forward axis turned as the attacker stands; nothing known reads it
+m_joker1,D_801CF9C8,joker1_turned_swing,the swing axis turned as the attacker stands; nothing known reads it
+m_joker2,D_801B1F6C,joker2_textures,the pictures for the texture memory
+m_joker2,D_801BFDEC,joker2_card_model,the model of the card
+m_joker2,D_801C0224,joker2_forward_axis,the axis that points forward
+m_joker2,D_801C0234,joker2_swing_axis,the axis the card swings round
+m_joker2,D_801D8258,joker2_packet_task,the task that changes the buffer for drawing commands
+m_joker2,D_801D8260,joker2_target,the number of the first target
+m_joker2,D_801D8264,joker2_attacker,the attacker's number
+m_joker2,D_801D8268,joker2_card_place,where the attacker holds the card; pad is the way he looks
+m_joker2,D_801D8270,joker2_turned_forward,the forward axis turned as the attacker stands; nothing known reads it
+m_joker2,D_801D8280,joker2_turned_swing,the swing axis turned as the attacker stands; nothing known reads it
+m_kaen,func_801B046C,KaenPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kaen,D_801D3EC8,kaen_flame_request,how a burst of fire is drawn
+m_kaen,D_801D3ED4,kaen_flame_animations,the three animations of the bursts of fire
+m_kaen,D_801D3EEC,kaen_ball_turn,turns the model of the ball of fire the right way
+m_kaen,D_801D3EF4,kaen_ball_model_request,how the model of the ball of fire is drawn
+m_kaen,D_801D3F04,kaen_ball_glow_request,how the sprite over the ball of fire is drawn
+m_kaen,D_801D3F10,kaen_ball_models,"the eight models of the ball of fire, which follow each other"
+m_kaen,D_801D3F30,kaen_packet_buffers,the two buffers for drawing commands
+m_kaen,D_801EBF30,kaen_packet_pointer,where the effect's next drawing command goes
+m_kaen2,func_801B045C,Kaen2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kaen2,func_801B0FF0,StartKaen2OnTarget,starts the attack on one target
+m_kaen2,D_801B1128,kaen2_textures,the pictures for the texture memory
+m_kaen2,D_801D4140,kaen2_packet_buffers,the two buffers for drawing commands
+m_kafun,D_801D1504,kahun_puff_frames,how many pictures the puff at the target has
+m_kafun,D_801D16C4,kahun_cone_light,how light the swirl between the two actors is
+m_kafun,D_801D1D28,kahun_packet_buffers,the two buffers for drawing commands
+m_kakusan,func_801B045C,KakusanPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kakusan,D_801D1740,kakusan_spark_frames,how many pictures the burst at a target has
+m_kakusan,D_801D18E4,kakusan_packet_buffers,the two buffers for drawing commands
+m_kama,func_801B0030,KamaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kama,D_801C92C0,kama_packet_buffers,the two buffers for drawing commands
+m_kama2,D_801B0A50,kama2_textures,the pictures for the texture memory
+m_kama2,D_801D0F38,kama2_puff_animation,the sprite of the puff; its first word is the number of its pictures
+m_kama2,D_801D1300,kama2_spark_animations,the five sprites of the sparks
+m_kien,func_801B0000,KiengiriPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kien,D_801C20BC,kiengiri_spark_animations,the six sprites of the sparks
+m_kien,D_801C2114,kiengiri_packet_buffers,the two buffers for drawing commands
+m_kinzan,func_801B0020,KinzanPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kinzan,D_801B10B4,kinzan_packet_buffers,the two buffers for drawing commands
+m_kona,func_801B0020,KonaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kona,D_801C9498,kona_packet_buffers,the two buffers for drawing commands
+m_konoha,func_801B0020,KonohaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_konoha,D_801BDAA8,konoha_packet_buffers,the two buffers for drawing commands
+m_koudan1,func_801B0050,Koudan1PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_koudan1,D_801CB3D0,koudan1_packet_buffers,the two buffers for drawing commands
+m_koudan2,func_801B0050,Koudan2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_koudan2,D_801CBA50,koudan2_flash_turn,the fixed turn of the flash
+m_koudan2,D_801CBA6C,koudan2_packet_buffers,the two buffers for drawing commands
+m_kujata,func_801B0040,StartKjataSummon,the way into the summon Kjata; gives its data back to the battle
+m_kujata,func_801B7F24,StartKjataWaveRider,starts the task that lets one actor go up and down with the wave
+m_kujata,func_801B80A8,StartKjataShake,starts a shake of the screen
+m_kujata,D_801DDD1C,kjata_data,the data the battle gets back when it starts the summon
+m_kujata,D_801F03F4,kjata_camera_eye,the eye of the camera and how it moves
+m_kujata,D_801F0420,kjata_camera_look_at,the point the camera looks at and how it moves
+m_kujata,D_801F044C,kjata_camera_point,the one of the two points the camera script works on
+m_kujata,D_801F0450,kjata_camera_other_point,the other one of the two points
+m_kusai,D_801B0584,bad_breath_textures,the pictures for the texture memory
+m_kusai,D_801B6980,bad_breath_cloud_request,how a picture of the cloud is drawn
+m_kusai,D_801CE98C,bad_breath_packet_pointer,where the effect's next drawing command goes
+m_kusai,D_801CE990,bad_breath_packet_task,the task that changes the buffer for drawing commands
+m_kusai,D_801CE994,bad_breath_targets,the targets as bits
+m_kusai,D_801CE998,bad_breath_next_cloud,the number of the next picture to start
+m_kusai,D_801CE99C,bad_breath_clouds,the place and the size of each picture of the cloud
+m_kyogiri,func_801B063C,CrossSlashPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_kyogiri,D_801B3620,cross_slash_packet_buffers,the two buffers for drawing commands
+m_kyogiri,D_801D3620,cross_slash_packet_pointer,where the effect's next drawing command goes
+m_lamu,func_801B0038,StartRamuhSummon,the way into the summon Ramuh; gives its data back to the battle
+m_lamu,D_801D6B50,ramuh_data,the data the battle gets back when it starts the summon
+m_lasboss,func_801B1224,Lasboss1PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_lasboss,func_801B141C,DrawLasboss1HitPicture,draws one hit picture at the edge of the orb
+m_lasboss,D_801D5EA8,lasboss1_hit_picture_count,how many pictures the animation at the edge of the orb has
+m_lasboss,D_801D6AB0,lasboss1_packet_buffers,the addresses of the two buffers for drawing commands
+m_lasboss,D_801D6B78,lasboss1_camera_eye,the eye of the camera and how it moves
+m_lasboss,D_801D6BA4,lasboss1_camera_look_at,the point the camera looks at and how it moves
+m_lasboss,D_801D6BD0,lasboss1_camera_point,the one of the two points the camera script works on
+m_lasboss,D_801D6BD4,lasboss1_camera_other_point,the other one of the two points
+m_lasboss2,func_801B0020,SuperNovaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_lasboss2,func_801B008C,SetSuperNovaPictureMatrix,"sets the matrix of one of the pictures and shells in the sky from a place, a turn and a size"
+m_lasboss2,D_801CD6F8,super_nova_picture_matrix,the matrix of the picture or shell that is drawn
+m_lasboss2,D_801CDEE8,super_nova_packet_buffers,the two buffers for drawing commands
+m_laser,func_801B0694,ShortLaserPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_laser,D_801C88F4,short_laser_packet_buffers,the two buffers for drawing commands
+m_laser2,func_801B0030,BlueLaserPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_laser2,D_801B2F8C,blue_laser_spark_picture_count,how many pictures the animation of an explosion has
+m_laser2,D_801B3050,blue_laser_winding_side,1 or -1: which way the rays go round
+m_laser2,D_801B577C,blue_laser_packet_buffers,the two buffers for drawing commands
+m_lgirl,D_801B0D28,lucky_girl_textures,the pictures for the texture memory
+m_lgirl,D_801E8EC0,lucky_girl_packet_task,the task that changes the buffer for drawing commands
+m_lunatic,D_801B0E10,lunatic_high_textures,the pictures for the texture memory
+m_lunatic,D_801C96E0,lunatic_high_data,the data the battle gets back when it starts the effect
+m_lunatic,D_801E23DC,lunatic_high_packet_task,the task that changes the buffer for drawing commands
+m_lunatic,D_801E23E4,lunatic_high_target,the number of the first target
+m_lunatic,D_801E23E8,lunatic_high_attacker,the attacker's number
+m_lv4jibak,func_801B115C,DrawLevel4SuicideLine,draws a line between two points in the battle; nothing known calls it
+m_mabaria,func_801B04DC,MBarrierPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_mabaria,D_801B0CA8,mbarrier_packet_buffers,the two buffers for drawing commands
+m_magend,func_801B0020,MagendPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_magend,func_801B03F4,StartMagendOnTarget,starts the task that throws the pieces and hits one target
+m_magend,D_801B04B4,magend_textures,the pictures for the texture memory
+m_magend,D_801B1748,magend_packet_buffers,the two buffers for drawing commands
+m_magikal,D_801D89AC,magic_breath_packet_pointer,where the effect's next drawing command goes
+m_magma,func_801B0020,MagmaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_magma,D_801B0D98,magma_packet_buffers,the two buffers for drawing commands
+m_magma2,func_801B0020,Magma2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_magma2,D_801B0D08,magma2_packet_buffers,the two buffers for drawing commands
+m_matra,func_801B1428,DrawMatraMagicLine,draws a line between two points in the battle; nothing known calls it
+m_mdance,func_801B0054,StartMogDanceEffect,the way into the effect; gives its data back to the battle
+m_mdance,func_801B007C,DrawMogDanceSparkle,draws one healing sparkle
+m_mdance,func_801B0460,StartMogDanceSparkles,starts the healing sparkles on one target
+m_mdance,D_801B07C8,mog_dance_data,the data the battle gets back when it starts the effect
+m_mdance,D_801B6278,mog_dance_sparkle_columns,the column of the texture for each frame of a sparkle
+m_mdance,D_801B6284,mog_dance_sparkle_palettes,the five palettes of the sparkles
+m_mdance,D_801CE290,mog_dance_packet_pointer,where the effect's next drawing command goes
+m_meikyo,func_801B0028,ClearTranquilPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_meikyo,D_801C1EB0,clear_tranquil_data,the data the battle gets back when it starts the effect
+m_meikyo,D_801C39D8,clear_tranquil_packet_buffers,the two buffers for drawing commands
+m_mgbeam,func_801B0020,MgbeamPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_mgbeam,D_801B3CD0,mgbeam_flash_turn,the turn of the flame at the muzzle against the line of fire
+m_mgbeam,D_801B3CD8,mgbeam_flash_scale,the size of the flame at the muzzle
+m_mgbeam,D_801B3D20,mgbeam_packet_buffers,the two buffers for drawing commands
+m_missile,func_801B0020,MisairuPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_missile,D_801C981C,misairu_blast_picture_count,how many pictures the animation of an explosion has
+m_missile,D_801C99E8,misairu_packet_buffers,the two buffers for drawing commands
+m_mizu,func_801B0020,MizuPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_mizu,D_801C28A4,mizu_packet_buffers,the two buffers for drawing commands
+m_mizufuki,func_801B0020,MizufukiPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_mizufuki,func_801B017C,DrawMizufukiBurst,draws the burst at the attacker
+m_mizufuki,func_801B03B0,DrawMizufukiPuff,draws one puff that flies out of the fountain and moves it on
+m_mizufuki,D_801D1724,mizufuki_burst_picture_count,how many pictures the burst at the attacker has
+m_mizufuki,D_801D1DAC,mizufuki_packet_buffers,the two buffers for drawing commands
+m_mod,func_801B0000,StartDragonLimitEffect,the way into the effect; gives its data back to the battle
+m_mod,func_801B0028,DragonLimitPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_mod,func_801B1350,StartDragonLimitTargets,"starts the limit break: its packets, its textures and one task for each target, four frames apart"
+m_mod,D_801B13BC,dragon_limit_textures,the pictures for the texture memory
+m_mod,D_801B8FA8,dragon_limit_data,the data the battle gets back when it starts the effect
+m_mod,D_801BA3B0,dragon_limit_packet_buffers,the two buffers for drawing commands
+m_mrain,func_801B0054,StartMeteorainEffect,the way into the effect; gives its data back to the battle
+m_mrain,func_801B0EA8,DrawMeteorainStillSmoke,draws one puff of smoke that does not move; nothing known starts it
+m_mrain,D_801B2928,meteorain_textures,the pictures for the texture memory
+m_mrain,D_801D4384,meteorain_data,the data the battle gets back when it starts the effect
+m_mrain,D_801ED824,meteorain_packet_task,the task that changes the buffer for drawing commands
+m_mrain,D_801ED828,meteorain_targets,the targets as bits
+m_m_break,func_801B0000,StartMindblowEffect,the way into the effect; gives its data back to the battle
+m_m_break,func_801B09A0,StartMindblowOnTarget,starts the limit break at one target
+m_m_break,func_801B09F4,MindblowPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_m_break,func_801B0A54,StartMindblowTargets,loads the textures and starts the limit break at every target
+m_m_break,D_801B0AC4,mindblow_data,the data the battle gets back when it starts the effect
+m_m_break,D_801B1430,mindblow_textures,the pictures for the texture memory
+m_m_break,D_801B5FE0,mindblow_packet_buffers,the two buffers for drawing commands
+m_nadare,func_801B0A48,DrawNadarePlainMesh,draws an effect's mesh without fading it; nothing known calls it
+m_nadare,func_801B1158,NadarePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_nadare,D_801D511C,nadare_spark_frames,how many pictures the burst at a target has
+m_nadare,D_801D5378,nadare_packet_buffers,the two buffers for drawing commands
+m_napalm,func_801B045C,NapalmPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_napalm,D_801D888C,napalm_packet_buffers,the effect's two buffers for drawing commands
+m_netsu,func_801B0020,HeatWavePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_netsu,D_801D621C,heat_wave_packet_buffers,the effect's two buffers for drawing commands
+m_nonoshi,func_801B1594,CursePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_nonoshi,D_801C641C,curse_packet_buffers,the effect's two buffers for drawing commands
+m_oil,func_801B0020,OilPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_oil,D_801D4778,oil_packet_buffers,the effect's two buffers for drawing commands
+m_onsen,func_801B0020,HotSpringPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_onsen,D_801B0D44,hot_spring_packet_buffers,the effect's two buffers for drawing commands
+m_onsen,D_801C8D44,hot_spring_packet_pointer,where the next drawing command goes
+m_otsunami,func_801B0020,BigWavePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_otsunami,D_801C0F8C,big_wave_packet_buffers,the effect's two buffers for drawing commands
+m_otsunami,D_801D8F8C,big_wave_packet_pointer,where the next drawing command goes
+m_pink,func_801B0020,PinkHeartsPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_quasar,func_801B0020,KueisaPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_q_ketsu,func_801B0010,BloodSuckPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_q_ketsu,D_801BDAE8,blood_suck_packet_buffers,the effect's two buffers for drawing commands
+m_q_shu,func_801B0010,AbsorbingPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_q_shu,D_801BDAE8,absorbing_packet_buffers,the effect's two buffers for drawing commands
+m_q_shu,D_801D5AE8,absorbing_packet_pointer,where the next drawing command goes
+m_rakuseki,func_801B0040,FallingRockPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_rakuseki,D_801C2A3C,falling_rock_packet_buffers,the effect's two buffers for drawing commands
+m_reiki,func_801B0020,ColdWavePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_reiki,D_801D6294,cold_wave_packet_buffers,the effect's two buffers for drawing commands
+m_reito,func_801B12E4,FreezeRayPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_reito,D_801D4B98,freeze_ray_packet_buffers,the effect's two buffers for drawing commands
+m_re_do,func_801B045C,BlueEnergyPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_re_do,D_801D5738,blue_energy_packet_buffers,the effect's two buffers for drawing commands
+m_rmissile,func_801B045C,MissileVolleyPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_rmissile,D_801D4850,missile_volley_packet_buffers,the effect's two buffers for drawing commands
+m_rocket,func_801B045C,RocketPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_rocket,D_801D85B4,rocket_packet_buffers,the effect's two buffers for drawing commands
+m_rollfire,func_801B0864,FourFlamesPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_rollfire,D_801BCE60,four_flames_packet_buffers,the effect's two buffers for drawing commands
+m_saikyo,func_801B0020,SonicBlastPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_saikyo,D_801D60F4,sonic_blast_packet_buffers,the effect's two buffers for drawing commands
+m_scope,func_801B0464,ScorpionLaserPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_scope,D_801BD964,scorpion_laser_packet_buffers,the effect's two buffers for drawing commands
+m_search,func_801B0020,SearchBeamPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_search,D_801B545C,search_beam_packet_buffers,the effect's two buffers for drawing commands
+m_seed,func_801B0000,SeedShotPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_seed,D_801B3E8C,seed_shot_packet_buffers,the effect's two buffers for drawing commands
+m_sekika,func_801B1160,PetrifyRayPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_sekika,D_801CD86C,petrify_ray_packet_buffers,the effect's two buffers for drawing commands
+m_shaku,func_801B045C,WaveArtilleryPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_shaku,D_801D5768,wave_artillery_packet_buffers,the effect's two buffers for drawing commands
+m_shaku,D_801ED768,wave_artillery_packet_pointer,where the next drawing command goes
+m_shield,func_801B0074,ArmShotPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_shield,D_801B0F50,arm_shot_packet_buffers,the effect's two buffers for drawing commands
+m_shield,D_801C8F50,arm_shot_packet_pointer,where the next drawing command goes
+m_shower,func_801B0020,PoisonShowerPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_shower,D_801C3454,poison_shower_packet_buffers,the effect's two buffers for drawing commands
+m_s_beam,func_801B21C0,SatelliteBeamPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_s_beam,D_801C5640,satellite_packet_buffers,the effect's two buffers for drawing commands
+m_renbaku,func_801B0000,ChainExplosionPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_night,D_801DBEE4,nightmare_packet_buffer_task,the task that changes the buffer for drawing commands
+m_queig,D_801E5550,quake3_packet_buffer_task,the task that changes the buffer for drawing commands
+m_queir,D_801DC4A4,quake2_packet_buffer_task,the task that changes the buffer for drawing commands
+m_renbaku,D_801D9170,chain_explosion_packet_buffer_task,the task that changes the buffer for drawing commands
+m_sdust,D_801E15FC,stardust_ray_packet_buffer_task,the task that changes the buffer for drawing commands
+m_sennkoku,D_801CD5A0,roulette_packet_buffer_task,the task that changes the buffer for drawing commands; nothing here is known to set it
+m_queik,D_801D0AE8,quake1_packet_pointer,where the next drawing command goes
+m_sailess,D_801D0E7C,silence_packet_pointer,where the next drawing command goes
+m_sennkoku,D_801CD59C,roulette_packet_pointer,where the next drawing command goes
+m_napalm,D_801B18F0,napalm_textures,the textures of Napalm
+m_night,D_801B25F4,nightmare_textures,the textures of Nightmare
+m_onsen,D_801B084C,hot_spring_textures,the textures of the hot water
+m_queig,D_801B3430,quake3_textures,the textures of Quake 3
+m_queir,D_801B2E48,quake2_textures,the textures of Quake 2
+m_q_shu,D_801B10A4,absorbing_textures,the textures of the attack
+m_raise,D_801B2084,life_2_textures,the textures of Life 2 and Angel Whisper
+m_renbaku,D_801B0948,chain_explosion_textures,the textures of Chain Explosion
+m_rmissile,D_801B178C,missile_volley_textures,the textures of the volley of missiles
+m_rocket,D_801B1800,rocket_textures,the textures of the rocket
+m_rollfire,D_801B093C,four_flames_textures,the textures of the four streams of flames
+m_sdust,D_801B35D8,stardust_ray_textures,the textures of Stardust Ray
+m_shaku,D_801B1B38,wave_artillery_textures,the textures of Wave Artillery
+m_shower,D_801B0DC4,poison_shower_textures,the textures of the poison shower
+m_odin1,D_801DD640,odin_lance_battle_data,the data that the start of the summon gives to the battle
+m_odin2,D_801DCCD0,odin_sword_battle_data,the data that the start of the summon gives to the battle
+m_riva,D_801DD26C,leviathan_battle_data,the data that the start of the summon gives to the battle
+m_sdust,D_801B7A00,stardust_ray_battle_data,the data that the start of the limit break gives to the battle
+m_s_beam,D_801C3740,satellite_battle_data,the data that the start of the limit break gives to the battle
+m_sennkoku,D_801B0A70,roulette_battle_data,the data that the start of the two skills gives to the battle
+m_odin1,func_801B0040,OdinLanceEntry,the way into the summon; gives its data back
+m_odin2,func_801B0040,OdinSwordEntry,the way into the summon; gives its data back
+m_riva,func_801B0040,LeviathanEntry,the way into the summon; gives its data back
+m_napalm,D_801D8860,napalm_ring_turn,turn of the ring
+m_rocket,D_801D8584,rocket_ring_turn,turn of the ring
+m_rocket,D_801D8180,rocket_black_smoke_picture_count,how many pictures a cloud of the dark dust has
+m_netsu,D_801D601C,heat_wave_dust_cloud_picture_count,how many pictures a cloud of dust has
+m_night,D_801DBEE8,nightmare_targets,the targets as bits
+m_night,D_801DBEF0,nightmare_attacker,the attacker's number
+m_nonoshi,func_801B0A48,DrawMeshWithoutFade,draws an effect's mesh from its four lists of faces; the request's fade is not used
+m_reito,func_801B0A48,DrawMeshWithoutFade,draws an effect's mesh from its four lists of faces; the request's fade is not used
+m_sekika,func_801B0A50,DrawMeshWithoutFade,draws an effect's mesh from its four lists of faces; the request's fade is not used
+m_nonoshi,D_801C5938,curse_hit_spark_frames,how many frames a spark at the target lasts
+m_odin1,func_801B00F8,MoveOdinLanceSky,puts the points of the sky between where they were and another shape
+m_odin1,func_801B2FFC,StartOdinLanceShake,starts a shake of the screen
+m_odin2,D_801F1DC0,odin_sword_camera_eye,the eye of the camera and how it moves
+m_odin2,D_801F1DEC,odin_sword_camera_look_at,the point the camera looks at and how it moves
+m_odin2,D_801F1E18,odin_sword_camera_point,the point the camera script works on
+m_odin2,D_801F1E1C,odin_sword_camera_other_point,the other one of the two points
+m_riva,D_801F3678,leviathan_camera_eye,the eye of the camera and how it moves
+m_riva,D_801F36A4,leviathan_camera_look_at,the point the camera looks at and how it moves
+m_riva,D_801F36D0,leviathan_camera_point,the point the camera script works on
+m_riva,D_801F36D4,leviathan_camera_other_point,the other one of the two points
+m_oil,D_801D471C,oil_jet_request,how the jet of oil is drawn
+m_oil,D_801D473C,oil_jet_turn,how the jet's model is turned before it points at the target
+m_oil,D_801D4744,oil_jet_quarters,how many quarters of its way the jet reaches
+m_onsen,D_801B0D3C,hot_spring_place,the place the hot water comes from
+m_onsen,D_801C8D48,hot_spring_drops,the drops of the hot water
+m_otsunami,D_801C0F80,big_wave_splash_animations,the splashes' two animations
+m_otsunami,D_801C0F88,big_wave_light,the water's light
+m_otsunami,D_801C0F8A,big_wave_speed,how fast the wave runs
+m_pink,func_801B008C,DrawPinkHeartsSplash,draws one splash; nothing in this program starts it
+m_pink,D_801C9A28,pink_hearts_splash_frames,how many frames a splash lasts
+m_quasar,func_801B008C,DrawKueisaExplosion,draws an explosion; nothing in this program starts it
+m_quasar,D_801D7344,kueisa_explosion_pictures,how many pictures the explosion has
+m_queig,D_801CCC60,quake3_quarter_sine,a quarter of a sine wave
+m_queir,D_801C3C6C,quake2_quarter_sine,a quarter of a sine wave
+m_queir,D_801C4480,quake2_stone_matrix,the matrix a stone is drawn with
+m_queik,D_801B840C,quake1_block_model,the model of the block that rises at the target
+m_q_ketsu,func_801B007C,DrawBloodSuckAttackerSpark,draws one spark near the attacker
+m_q_ketsu,func_801B03FC,DrawBloodSuckBallSpark,draws one spark that a ball of light leaves behind
+m_q_ketsu,func_801B0F5C,StartBloodSuckOnTarget,starts the attack on one target
+m_q_ketsu,D_801BD84C,blood_suck_ball_spark_pictures,how many pictures a spark behind a ball of light has
+m_q_ketsu,D_801BD9CC,blood_suck_attacker_spark_pictures,how many pictures a spark near the attacker has
+m_q_shu,func_801B007C,DrawAbsorbingAttackerSpark,draws one spark near the attacker
+m_q_shu,func_801B03FC,DrawAbsorbingBallSpark,draws one spark that a ball of light leaves behind
+m_q_shu,func_801B0F5C,StartAbsorbingOnTarget,starts the attack on one target
+m_q_shu,D_801BD84C,absorbing_ball_spark_pictures,how many pictures a spark behind a ball of light has
+m_q_shu,D_801BD9CC,absorbing_attacker_spark_pictures,how many pictures a spark near the attacker has
+m_q_shu,D_801BD8E4,absorbing_whirl_pictures,how many pictures a light of the whirl has
+m_q_shu,D_801BD9AC,absorbing_ball_pictures,how many pictures a ball of light has
+m_q_shu,D_801BDAA8,absorbing_drop_animations,the two animations of a drop
+m_q_shu,D_801BDAD4,absorbing_brightness,how bright the model is
+m_q_shu,D_801BDAD8,absorbing_model_scale,the size of the model
+m_rakuseki,D_801C26A8,falling_rock_spark_frames,how many pictures a spark where the rock strikes has
+m_reazer,func_801B16C8,DrawLaserSkillLine,draws a line between two points in the battle; nothing is known to call it
+m_reiki,D_801D10D8,cold_wave_ball_shell_model,model of the ball's outer shell
+m_reiki,D_801D61C8,cold_wave_ball_request,how the models of the ball are drawn
+m_reiki,D_801D61D8,cold_wave_ball_models,the ten models that take turns inside the ball
+m_reiki,D_801D620C,cold_wave_ball_light,light of the ball
+m_reiki,D_801D6264,cold_wave_ball_scale,size of the ball
+m_reiki,D_801D6084,cold_wave_dust_picture_count,how many pictures a cloud has
+m_reito,D_801D481C,freeze_hit_burst_frames,how many frames a puff of mist at the target lasts
+m_reito,D_801D4ADC,freeze_muzzle_light_turn,the turn of the shine against the way of the ray
+m_reito,D_801D4AE4,freeze_muzzle_light_scale,the size of the shine where the ray leaves the attacker
+m_reito,D_801D4B6C,freeze_splinter_scale,the size of a flying piece of ice
+m_reito,D_801D4B7C,freeze_splinter_request,how a flying piece of ice is drawn
+m_reito,D_801D4B8C,freeze_splinter_turn,the turn that lays a flying piece of ice along its way
+m_re_do,D_801D1C08,blue_energy_wave_model_1,the first model of the wave
+m_re_do,D_801D220C,blue_energy_wave_model_2,the second model of the wave
+m_re_do,D_801D2810,blue_energy_ball_model_1,the first of the three models of the ball
+m_re_do,D_801D37B4,blue_energy_ball_model_2,the second model of the ball
+m_re_do,D_801D4758,blue_energy_ball_model_3,the third model of the ball
+m_re_do,D_801D5620,blue_energy_screen_glow,how bright the screen glows
+m_re_do,D_801D563C,blue_energy_stone_scale,the size of a rock
+m_re_do,D_801D565C,blue_energy_stone_models,the models of the rocks
+m_re_do,D_801D566C,blue_energy_charge_ring_turn,the turn of the flash at the attacker
+m_re_do,D_801D5684,blue_energy_shell_turn,the turn of a ring that the ball leaves behind
+m_re_do,D_801D56B4,blue_energy_wave_brightness,how bright the wave is
+m_re_do,D_801D56C8,blue_energy_wave_turn,the turn of the wave
+m_re_do,D_801D56D0,blue_energy_ball_brightness,how bright the ball is
+m_re_do,D_801D56D4,blue_energy_ball_scale,the size of the ball
+m_re_do,D_801D5700,blue_energy_ball_turn,the turn of the ball's models
+m_re_do,D_801D5708,blue_energy_fragment_angle,the random angle a glowing piece flies off at
+m_re_do,func_801B05A8,DrawBlueEnergyUnusedBurst,draws one burst until its animation ends; nothing in this program starts it
+m_re_do,func_801B0CC0,DrawBlueEnergyExplosion,draws one explosion at a target
+m_shaku,D_801D1C38,wave_artillery_wave_model_1,the first model of the wave
+m_shaku,D_801D223C,wave_artillery_wave_model_2,the second model of the wave
+m_shaku,D_801D2840,wave_artillery_ball_model_1,the first of the three models of the ball
+m_shaku,D_801D37E4,wave_artillery_ball_model_2,the second model of the ball
+m_shaku,D_801D4788,wave_artillery_ball_model_3,the third model of the ball
+m_shaku,D_801D566C,wave_artillery_rock_scale,the size of a rock
+m_shaku,D_801D568C,wave_artillery_rock_models,the models of the rocks
+m_shaku,D_801D569C,wave_artillery_muzzle_flash_turn,the turn of the flash at the attacker
+m_shaku,D_801D56B4,wave_artillery_trail_ring_turn,the turn of a ring that the ball leaves behind
+m_shaku,D_801D56E4,wave_artillery_wave_brightness,how bright the wave is
+m_shaku,D_801D56F8,wave_artillery_wave_turn,the turn of the wave
+m_shaku,D_801D5700,wave_artillery_ball_brightness,how bright the ball is
+m_shaku,D_801D5704,wave_artillery_ball_scale,the size of the ball
+m_shaku,D_801D5730,wave_artillery_ball_turn,the turn of the ball's models
+m_shaku,D_801D5738,wave_artillery_fragment_angle,the random angle a glowing piece flies off at
+m_shaku,func_801B05A8,DrawWaveArtilleryUnusedBurst,draws one burst until its animation ends; nothing in this program starts it
+m_shaku,func_801B0CC0,DrawWaveArtilleryExplosion,draws one explosion at a target
+m_shaku,D_801D573C,wave_artillery_way_matrix,the turn of the way the ball goes
+m_shaku,D_801D5760,wave_artillery_target_center,the middle of the targets
+m_rmissile,func_801B04C8,DrawMissileVolleyUnusedExplosion,draws one explosion; nothing in this program starts it
+m_rmissile,func_801B1654,StartMissileVolleyOnTarget,starts the volley on one target
+m_rmissile,D_801D4700,missile_volley_unused_explosion_picture_count,how many pictures the explosion has that nothing in this program starts
+m_rollfire,func_801B02F4,ClearFourFlames,makes all bits of fire free
+m_rollfire,func_801B0320,TakeFourFlamesBit,takes a free bit of fire
+m_rollfire,D_801DCE6C,four_flames_bits,all bits of fire
+m_saikyo,D_801D5DA4,sonic_blast_dust_frames,how many pictures a cloud of dust has
+m_sailess,D_801B84D8,silence_sign_model,the model of the sign
+m_satan,func_801B00E0,StartSatanSlam,the way into the program: starts Satan Slam
+m_scope,D_801BD910,scorpion_laser_hit_request,how a puff of smoke where a beam ends is drawn
+m_search,func_801B008C,SetSearchBillboardMatrix,"sets the view for something flat that faces the camera, turned and with a size; nothing here is known to call it"
+m_search,D_801B5280,search_beam_spark_frames,how many pictures a light where a beam ends has
+m_seed,D_801B3D88,seed_shot_hit_mark_frames,how many frames the mark where the seeds hit lasts
+m_sekika,D_801CD778,petrify_ray_hit_request,how a spark where a beam ends is drawn
+m_sekika,D_801CD7C4,petrify_light_turn,the turn of the light's model
+m_sennkoku,func_801B0054,StartDeathSentenceEffect,starts Death Sentence
+m_sennkoku,func_801B0084,StartRouletteEffect,starts Roulette
+m_sflea,D_801D3C48,shadow_flare_flicker_pictures,which picture a flickering spark shows in each frame
+m_sflea,D_801D3C84,shadow_flare_light_request,how a light is drawn
+m_shield,func_801B0010,StartDoubleArmShotEffect,starts the attack with a shot from both arms
+m_shield,func_801B0048,StartSingleArmShotEffect,starts the attack with a shot from one arm
+m_shield,func_801B0388,MoveArmShot,moves a flying shot on and leaves an image of it at every place
+m_shield,func_801B07EC,StartArmShotOnTarget,starts the attack on one target
+m_shield,D_801B0F2C,arm_shot_double,1 for a shot from both arms; never set back
+m_shield,D_801B0F30,arm_shot_angles,the turn of the shot's model before it is turned to its way
+m_shield,D_801B0F48,arm_shot_models,the models of the two shots
+m_siva,func_801B0054,StartShivaSummon,starts the summon Shiva; gives its data back to the battle
+m_siva,func_801B25C4,ClearShivaGlitters,empties the list of glitter
+m_siva,D_801D9E98,shiva_data,the summon's data the battle gets back
+m_sldfang,func_801B0054,StartSledFang,starts the limit break Sled Fang
+m_sldfang,func_801B007C,StartBloodFang,starts the limit break Blood Fang
+m_sldfang,func_801B0650,DrawFangLine,draws a straight line between two places; nothing here is known to call it
+m_sldfang,D_801B94D4,fang_battle_data,the program's data the battle gets back
+m_slow,func_801B079C,SlowPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_slow,D_801BB148,slow_packet_buffers,the effect's two buffers for drawing commands
+m_smkball,func_801B0250,SmokeBombPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_smkball,D_801B6738,smoke_bomb_packet_buffers,the effect's two buffers for drawing commands
+m_smog2,func_801B0020,SmogPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_smog2,D_801D1A18,smog_packet_buffers,the effect's two buffers for drawing commands
+m_southern,func_801B0020,SouthernCrossPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_southern,D_801B0F28,southern_cross_textures,textures of Southern Cross
+m_southern,D_801CB5EC,southern_cross_burst_second_model,the model of a burst that is drawn second
+m_southern,D_801CB6E8,southern_cross_burst_first_model,the model of a burst that is drawn first
+m_southern,D_801CC270,southern_cross_big_star_request,how a big falling star is drawn
+m_southern,D_801CC280,southern_cross_burst_scale,the size of a burst
+m_southern,D_801CC294,southern_cross_packet_buffers,the effect's two buffers for drawing commands
+m_southern,D_801E4294,southern_cross_packet_pointer,where the next drawing command goes
+m_spade1,D_801B1258,spade_strike_textures,textures of the attack with the card
+m_spade1,D_801B2D00,spade_strike_card_model,the model of the card
+m_spade1,D_801B2D5C,spade_strike_forward_axis,the axis that points forward
+m_spade1,D_801B2D6C,spade_strike_swing_axis,the axis the card swings round
+m_spade1,D_801CAD7C,spade_strike_packet_pointer,where the next drawing command goes
+m_spade1,D_801CAD80,spade_strike_packet_task,the task that changes the buffer for drawing commands
+m_spade1,D_801CAD84,spade_strike_targets,the targets as bits
+m_spade1,D_801CAD88,spade_strike_target,the target's number
+m_spade1,D_801CAD8C,spade_strike_attacker,the attacker's number
+m_spade1,D_801CAD90,spade_strike_card_place,where the attacker holds the card and which way he looks
+m_spade1,D_801CAD98,spade_strike_turned_forward,the forward axis turned as the attacker stands
+m_spade1,D_801CADA8,spade_strike_turned_swing,the swing axis turned as the attacker stands
+m_spade2,func_801B048C,DrawSpadeHealDrawnCard,draws the card that swings up beside the attacker
+m_spade2,func_801B06E0,DrawSpadeHealScreenCard,draws the card in front of the camera
+m_spade2,func_801B08F8,DrawSpadeHealFlyingCard,draws the card that is thrown at the target
+m_spade2,func_801B0B30,RunSpadeHealCard,runs the card from its first sight to the throw
+m_spade2,func_801B0E9C,NoteSpadeHealPlaces,notes where the attacker holds the card and which way he looks
+m_spade2,func_801B13C0,AwaitSpadeHealEnd,starts the healing when the card has reached the target
+m_spade2,func_801B1444,BeginSpadeHeal,starts the card and the healing that follows it
+m_spade2,D_801B160C,spade_heal_textures,textures of the card and of the sparkles
+m_spade2,D_801B319C,spade_heal_card_model,the model of the card
+m_spade2,D_801B31F8,spade_heal_forward_axis,the axis that points forward
+m_spade2,D_801B3208,spade_heal_swing_axis,the axis the card swings round
+m_spade2,D_801CB224,spade_heal_packet_pointer,where the next drawing command goes
+m_spade2,D_801CB228,spade_heal_packet_task,the task that changes the buffer for drawing commands
+m_spade2,D_801CB22C,spade_heal_targets,the targets as bits
+m_spade2,D_801CB230,spade_heal_target,the target's number
+m_spade2,D_801CB234,spade_heal_attacker,the attacker's number
+m_spade2,D_801CB238,spade_heal_card_place,where the attacker holds the card and which way he looks
+m_spade2,D_801CB240,spade_heal_turned_forward,the forward axis turned as the attacker stands
+m_spade2,D_801CB250,spade_heal_turned_swing,the swing axis turned as the attacker stands
+m_spark,func_801B0054,StartLivewireEffect,the way into the program: starts Livewire
+m_spark,D_801B228C,livewire_textures,textures of Livewire
+m_spark,D_801E39B8,livewire_packet_task,the task that changes the buffer for drawing commands
+m_sting,func_801B1CA8,TakeRubyTentacleGroundPicture,draws the stage's ground through a matrix into the texture memory
+m_sting,D_801CC6F8,ruby_tentacle_ground_picture_request,what to draw for the picture of the ground
+m_sting,D_801CC88C,ruby_tentacle_ground_picture_restore,the command that brings the normal drawing settings back
+m_sting,D_801CC8CC,ruby_tentacle_ground_picture_clip,the command that sets the drawing area
+m_sting,D_801CC8D8,ruby_tentacle_ground_picture_offset,the command that sets the drawing offset
+m_sting,D_801CC8E4,ruby_tentacle_ground_picture_corner,"the area's corner, for the command that sets the offset"
+m_sting,D_801CC8E8,ruby_tentacle_camera_eye,the eye of the camera as the script moves it
+m_sting,D_801CC914,ruby_tentacle_camera_aim,the point the camera looks at as the script moves it
+m_sting,D_801CC940,ruby_tentacle_camera_point,the one of the two camera points the script works on
+m_sting,D_801CC944,ruby_tentacle_camera_other_point,the other camera point
+m_stop,func_801B02AC,DrawStopDisc,draws the half clear disc behind the hands of the clock
+m_stop,D_801B2E94,stop_hand_model,"the model of a hand of the clock, a long kite"
+m_stop,D_801B2EF0,stop_clock_model,"the model of the clock's body, a prism with eight sides"
+m_stop,D_801B3194,stop_disc_model,the model of the half clear disc with eight sides
+m_stop,D_801B3270,stop_hand_copy_angles,how far each fainter copy of a hand is turned from it
+m_stop,D_801B3278,stop_hand_copy_fades,how faint each copy of a hand is
+m_stop,D_801CB280,stop_packet_pointer,where the next drawing command goes
+m_sumi,func_801B0000,InkPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_sumi,func_801B0B38,StartInkOnTargets,starts the ink on all its targets
+m_sumi,D_801B5060,ink_packet_buffers,the effect's two buffers for drawing commands
+m_suna,func_801B0000,SandBlastPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_suna,D_801BAC6C,sand_blast_packet_buffers,the effect's two buffers for drawing commands
+m_tail,func_801B0020,TailLaserPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_tail,D_801D2BD0,tail_laser_explosion_request,how an explosion is drawn
+m_tail,D_801D2BDC,tail_laser_explosion_animations,the animations an explosion can have
+m_tail,D_801D2C84,tail_laser_packet_buffers,the effect's two buffers for drawing commands
+m_tan,func_801B0000,RefusePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_tan,D_801B2054,refuse_packet_buffers,the effect's two buffers for drawing commands
+m_tbreath,func_801B045C,ElectricBlastPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_tbreath,func_801B063C,RunElectricBlastBlue,turns the whole picture blue and back again
+m_tbreath,D_801D69C4,electric_blast_dust_frames,how many pictures the animation of a puff of dust has
+m_tbreath,D_801D715C,electric_blast_packet_buffers,the effect's two buffers for drawing commands
+m_tbreath,D_801D7178,electric_blast_blue,how blue the picture is
+m_tbreath,D_801D7258,electric_blast_stone_models,the model of each kind of stone
+m_tbreath,D_801D72B0,electric_blast_stone_scale,the size of a stone
+m_tears,func_801B0304,StartTranquilizerAtTarget,starts Tranquilizer at one target
+m_tears,func_801B0384,TranquilizerPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_tears,D_801B0460,tranquilizer_packet_buffers,the effect's two buffers for drawing commands
+m_threat,func_801B0304,SmokeShotPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_threat,D_801B8554,smoke_shot_packet_buffers,the effect's two buffers for drawing commands
+m_thunder,func_801B066C,Bolt1PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_thunder,D_801C0E78,bolt_packet_buffers,the effect's two buffers for drawing commands
+m_thunder2,D_801D2174,ground_lightning_explosion_request,how an explosion is drawn
+m_thunder2,D_801D2180,ground_lightning_explosion_animations,the animations an explosion can have
+m_thunder2,D_801D21FC,ground_lightning_shock_wave_scale,the size of the whirl at the ground
+m_thundera,func_801B0894,Bolt2PacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_thundera,D_801C90EC,bolt_2_packet_buffers,the effect's two buffers for drawing commands
+m_thundg1,func_801B0E0C,StartBolt3OneOnTarget,starts Bolt 3 at its one target
+m_thundg2,func_801B0EB4,Bolt3AllPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_thundg2,D_801D1E8C,bolt_3_all_packet_buffer,one of the two buffers for drawing commands; the other is the place of the textures
+m_tifa,func_801B107C,DrawTifaLine,draws a straight line between two places; nothing here is known to call it
+m_tifa,D_801CDC20,tifa_battle_data,the program's data the battle gets back
+m_titan,func_801B0040,StartTitanSummon,starts the summon Titan; gives its data back to the battle
+m_titan,D_801C0EC8,titan_data,the summon's data the battle gets back
+m_titan,D_801D39A8,titan_camera_eye,the eye of the camera as the script moves it
+m_titan,D_801D39D4,titan_camera_aim,the point the camera looks at as the script moves it
+m_titan,D_801D3A00,titan_camera_point,the one of the two camera points the script works on
+m_titan,D_801D3A04,titan_camera_other_point,the other camera point
+m_toboe,func_801B0020,WarCryPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_toboe,D_801B1570,war_cry_wave_request,how a ring of sound is drawn
+m_toboe,D_801B1580,war_cry_wave_turn,the turn that lays the ring's model across its way
+m_toboe,D_801B1598,war_cry_light_turn,the turn of the light's model
+m_toboe,D_801B15B0,war_cry_packet_buffers,the effect's two buffers for drawing commands
+m_todo,D_801B058C,toad_textures,textures of Toad
+m_todo,D_801CE998,toad_packet_task,the task that changes the buffer for drawing commands
+m_triangle,func_801B0020,TriangleAttackPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_triangle,D_801D31C0,triangle_attack_packet_buffers,the effect's two buffers for drawing commands
+m_tsol,func_801B0054,StartToySoldiersEffect,the way into the program: starts Toy Soldiers
+m_tsol,D_801B0760,toy_soldiers_battle_data,the program's data the battle gets back
+m_tsol,D_801CDBB0,toy_soldiers_packet_task,the task that changes the buffer for drawing commands
+m_tsurara,D_801D1B4C,icicle_packet_buffers,the effect's two buffers for drawing commands
+m_tupon,func_801B0040,StartTyphonSummon,starts the summon Typhon; gives its data back to the battle
+m_tupon,func_801B1E1C,ClearTyphonPieces,frees all places for flying pieces
+m_tupon,D_801D90DC,typhon_data,the summon's data the battle gets back
+m_tupon,D_801ED8E0,typhon_ground_picture_request,what to draw for the picture of the ground
+m_tupon,D_801EDD34,typhon_camera_eye,the eye of the camera as the script moves it
+m_tupon,D_801EDD60,typhon_camera_aim,the point the camera looks at as the script moves it
+m_tupon,D_801EDD8C,typhon_camera_point,the one of the two camera points the script works on
+m_tupon,D_801EDD90,typhon_camera_other_point,the other camera point
+m_tupon,D_801EDD94,typhon_ground_picture_restore,the command that brings the normal drawing settings back
+m_tupon,D_801EDDD4,typhon_ground_picture_clip,the command that sets the drawing area
+m_tupon,D_801EDDE0,typhon_ground_picture_offset,the command that sets the drawing offset
+m_tupon,D_801EDDEC,typhon_ground_picture_corner,"the area's corner, for the command that sets the offset"
+m_vahamut,func_801B0040,StartBahamutSummonEffect,the way into the program: starts the summon Bahamut and gives its data back to the battle
+m_vahamut,func_801B1484,StartBahamutCameraShake,starts to shake the camera
+m_vahamut,D_801EF2FC,bahamut_camera_eye,the eye of the camera as the script moves it
+m_vahamut,D_801EF328,bahamut_camera_aim,the point the camera looks at as the script moves it
+m_vahamut,D_801EF354,bahamut_camera_point,the one of the two camera points the script works on
+m_vahamut,D_801EF358,bahamut_camera_other_point,the other camera point
+m_vahamut0,func_801B0060,StartBahamutZeroSummon,starts the summon Bahamut ZERO; gives its data back to the battle
+m_vahamut0,func_801B24A4,ClearBahamutZeroSparks,empties the list of sparks
+m_vahamut0,D_801D823C,bahamut_zero_data,the summon's data the battle gets back
+m_vahamut2,func_801B0040,StartNeoBahamutSummon,starts the summon Neo Bahamut; gives its data back to the battle
+m_vahamut2,func_801B29A8,StartNeoBahamutShake,starts to shake the screen
+m_vahamut2,D_801D8EAC,neo_bahamut_data,the summon's data the battle gets back
+m_vahamut2,D_801EEE20,neo_bahamut_ground_picture_request,what to draw for the picture of the ground
+m_vahamut2,D_801EF3E4,neo_bahamut_ray_corners,the three points of a ray of light
+m_vahamut2,D_801EF4AC,neo_bahamut_ground_picture_restore,the command that brings the normal drawing settings back
+m_vahamut2,D_801EF4EC,neo_bahamut_ground_picture_clip,the command that sets the drawing area
+m_vahamut2,D_801EF4F8,neo_bahamut_ground_picture_offset,the command that sets the drawing offset
+m_vahamut2,D_801EF504,neo_bahamut_ground_picture_corner,"the area's corner, for the command that sets the offset"
+m_vahamut2,D_801EF508,neo_bahamut_camera_eye,the eye of the camera as the script moves it
+m_vahamut2,D_801EF534,neo_bahamut_camera_aim,the point the camera looks at as the script moves it
+m_vahamut2,D_801EF560,neo_bahamut_camera_point,the one of the two camera points the script works on
+m_vahamut2,D_801EF564,neo_bahamut_camera_other_point,the other camera point
+m_veget,func_801B08E0,ThrownGreensPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_veget,func_801B0940,StartThrownGreens,starts the throw of the greens
+m_veget,D_801B09B0,greens_textures,textures of the greens
+m_veget,D_801C461C,greens_packet_buffers,the effect's two buffers for drawing commands
+m_wall,func_801B0670,WallPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_wall,D_801B170C,wall_packet_buffers,the effect's two buffers for drawing commands
+m_wep3,D_801B22F8,emerald_beam_textures,textures of Emerald Beam
+m_wep3,D_801EB6B4,emerald_beam_packet_task,the task that changes the buffer for drawing commands
+m_whirl,D_801C11B0,water_spout_whirl_model,the first model of the whirl of water
+m_whirl,D_801C1E84,water_spout_second_whirl_model,the second model of the whirl of water
+m_whirl,D_801C2EEC,water_spout_whirl_request,how the whirl of water is drawn
+m_whirl,D_801C2EFC,water_spout_whirl_turn,the turn of the whirl of water
+m_whirl,D_801C6A80,water_spout_packet_buffers,the effect's two buffers for drawing commands
+m_wlaser,D_801C8E48,twin_laser_picture_animations,the animations of the short pictures at the target
+m_wlaser,D_801C8E68,twin_laser_packet_buffers,the effect's two buffers for drawing commands
+m_wlaser,D_801E0E68,twin_laser_packet_pointer,where the next drawing command goes
+m_wpsi,func_801B0928,DrawCidLine,draws a straight line between two places; nothing here is known to call it
+m_zenbaku,D_801B08E4,full_blast_textures,textures of Full Blast
+m_northern,func_801B0020,NorthernCrossPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_northern,D_801CC274,northern_cross_packet_buffers,the two buffers for drawing commands
+m_onpa,func_801B0020,SoundWavePacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_onpa,D_801B0B1C,sound_wave_packet_buffers,the two buffers for drawing commands
+m_osen,func_801B0020,PollutionPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_osen,D_801D2D48,pollution_packet_buffers,the two buffers for drawing commands
+m_punch,func_801B0074,FlyingFistPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_ranto,func_801B0028,BigBrawlPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_ranto,D_801B9668,big_brawl_packet_buffers,the two buffers for drawing commands
+m_refrec,func_801B04AC,ReflectPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_refrec,D_801B0C18,reflect_packet_buffers,the two buffers for drawing commands
+m_resist,func_801B0504,ResistPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_resist,D_801C0770,resist_packet_buffers,the two buffers for drawing commands
+m_seija,func_801B0028,DoomOfTheLivingPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_seija,D_801C7528,doom_of_the_living_packet_buffers,the two buffers for drawing commands
+m_shinra,func_801B0028,AllCreationPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_shinra,D_801BC8C0,all_creation_packet_buffers,the two buffers for drawing commands
+m_s_guard,func_801B0AFC,PlanetProtectorPacketBufferTask,gives the drawing commands the other of the two buffers in every frame
+m_s_guard,D_801B3B88,planet_protector_packet_buffers,the two buffers for drawing commands
+m_osen,D_801D2D28,pollution_backdrop_matrix,the matrix of the backdrop
+m_phoenix,D_801EC880,phoenix_camera_eye,the eye of the camera and how it moves
+m_phoenix,D_801EC8AC,phoenix_camera_look_at,the point the camera looks at and how it moves
+m_phoenix,D_801EC8D8,phoenix_camera_point,the point the camera script works on
+m_phoenix,D_801EC8DC,phoenix_camera_other_point,the other one of the two points
+m_ranto,func_801B0000,StartBigBrawlEffect,the way in: starts Big Brawl and hands its movements to the battle
+m_ranto,func_801B079C,StartBigBrawl,starts Big Brawl
+m_ranto,D_801B0830,big_brawl_textures,the textures of the dust
+m_ranto,D_801B6C2C,big_brawl_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_ranto,D_801C9668,big_brawl_next_packet,where the next drawing command goes
+m_ranto,D_801C966C,big_brawl_targets,the targets as bits
+m_resist,D_801E0770,resist_next_packet,where the next drawing command goes
+m_seija,D_801B0DE8,doom_of_the_living_textures,the textures of the attack
+m_seija,D_801C3C28,doom_of_the_living_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_seija,D_801D752C,doom_of_the_living_targets,the targets as bits
+m_seija,D_801D7530,doom_of_the_living_centre,the middle of the targets
+m_shinra,func_801B0000,StartAllCreationEffect,the way in: starts All Creation and hands its movements to the battle
+m_shinra,D_801BAD68,all_creation_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_s_guard,D_801B10DC,planet_protector_movements,the movements the limit break brings with it for body and weapon; the battle gets them back
+m_scope,D_801BD720,scope_spark_animation_first,the animation of the first kind of spark
+m_scope,D_801BD7E8,scope_spark_animation_second,the animation of the second kind of spark
+m_sekika,D_801CD2F8,petrify_spark_animation_first,the animation of the first kind of spark
+m_sekika,D_801CD3C0,petrify_spark_animation_second,the animation of the second kind of spark
+battle,D_800F38A5,ignoresCover,"1 when all living enemies can be chosen, covered ones too; 0 when only those that nobody covers"

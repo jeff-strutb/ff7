@@ -1,0 +1,456 @@
+segment,address,text,here
+m_gravira,801B06D4,.attachPart8,.centerPart
+m_tsurara,801B0B78,.attachPart5,.centerPart
+m_kaen,801B080C,"{ 0x800, 0x1200, 0x800 }","{ 0x800, 0xC00, 0x800 }"
+m_spark,801B2200,Starts the limit break Earth Rave.,Starts the limit break Livewire.
+eqipmenu,801D0164,which nothing.,which does nothing. Nothing is known to call this one.
+eqipmenu,801D1BDC,Nothing is known to call it.,The list of what a materia changes uses it.
+shopmenu,801D01C0,Nothing is known to call it.,The list of what a materia changes uses it.
+itemmenu,801D0CE8,has all his hit points,has all his magic points
+itemmenu,801D0CE8,Compares them with the most he can have.,"Compares them with the most he can have. The records are taken four bytes on, so that the\n *      fields for HP read the MP."
+mgicmenu,801D03B4,has all his hit points,has all his magic points
+mgicmenu,801D03B4,Compares them with the most he can have.,"Compares them with the most he can have. The records are taken four bytes on, so that the\n *      fields for HP read the MP."
+namemenu,801D18B0,for the screen of the results.,"in the values, though nothing here reads them."
+main,80033A70,"WHAT IT DOES: Calls OrderEnd, which order A0: ends a track.","WHAT IT DOES: The sound orders E0 to E7, FA to FC and FF, which have no meaning: ends the track."
+main,80033A70,HOW: Nothing but the call.,"HOW: Calls OrderEnd, the routine of order A0."
+main,8002CFA0,Calls SpuSetTransferCallback.,Sets that nothing is called when samples have been sent. Nothing is known to call it.
+main,8002CFA0,HOW: Nothing but the call.,HOW: Calls SpuSetTransferCallback with 0.
+m_hikari2,801B039C,The screen goes\n *      white from frame 4 on and comes back from 20 on.,A blue glow\n *      comes in frame 4 and goes from 20 on.
+m_hikari3,801B035C,The screen goes\n *      white from frame 4 on and comes back from 20 on.,A red glow\n *      comes in frame 4 and goes from 20 on.
+m_tupon,801B2258,Brings the screen back from white over some pictures.,Takes the white cover off the screen over some pictures.
+m_tupon,801B2258,when no white lies over it,when there is no cover
+highway,800B2E58,Effect 2: adds a colour,Adds a colour
+chocobo,800B00DC,Effect 2: adds a colour,Adds a colour
+chocobo,800B0E7C,Effect 1: makes a model,Makes a model
+chocobo,800B0E7C,one byte: 1 for see-through,one byte: not 0 for see-through
+highway,800B0148,takes a free object from the pool,takes a free place for an effect from the pool
+highway,800B0148,the object's number,the place's number
+highway,800B017C,gives an object back to the pool,gives an effect's place back to the pool
+highway,800B017C,the object's number,the place's number
+jet,800A84A4,puts three points on the screen. Nothing is known to call it.,puts the three corners of a triangle on the screen.
+jet,800A7AF8,the counts and pointers of this file's routines,the counts and pointers of the routines that make a model
+snobo,800B00A0,on piece 138,on piece 146
+snobo,800B035C,on piece 138,on piece 156
+snobo,800AC2A8,Lets a snowman stand,Lets a dome of snow stand
+snobo,800AC820,Lets a snowman stand,Lets a rock stand
+snobo,800ACDE4,Lets a snowman stand,Lets a moogle stand
+snobo2,800B3AB4,the crystal cave,the cave on the second course
+snobo2,800B3370,Leaves a stalactite on,Leaves fallen ice on
+snobo2,800B01EC,"a piece of a dome, or what else was thrown up, fly",a piece of a dome fly
+snobo2,800B43C8,Lets a snowman stand,Lets whatever has been hit stand
+snobo2,800AD4C4,As DrawShadedFaces.,As DrawShadedFaces.
+snobo2,800AD714,As DrawShadedFaces.,As DrawShadedFaces.
+snobo2,800AD958,As DrawShadedFaces.,As DrawShadedFaces.
+snobo2,800A9200,Entry: see above.,"Entry: the rider, whether the step is new, the fast RAM."
+snobo2,800A946C,Entry: see above.,"Entry: the rider, whether the step is new, the fast RAM."
+snobo2,800A99C8,Entry: see above.,"Entry: the rider, whether the step is new, the fast RAM."
+snobo2,800A9AC0,Entry: see above.,"Entry: the rider, whether the step is new, the fast RAM."
+snobo2,800A93EC,Entry: see above; fall_pose_choice has,"Entry: the rider, whether the step is new, the fast RAM; fall_pose_choice has"
+m_antlion,801B1F10,at the place where the summon stands.,at the place of the effect.
+m_antlion,801B1F10,When the summon is turned round,When the effect is turned round
+m_beam,801B0054,which starts the laser in either colour.,"which starts the laser, in its first colour."
+m_brizag2,801B3474,a shard that sticks in the target until the block of ice takes its place.,a shard that stays at the middle of the targets until the volleys are over.
+m_cbreath,801B0148,a free place for a bubble,a free place for a flake
+m_cbreath,801B0148,Exit: the bubble with,Exit: the flake with
+m_daisenp,801B0054,which starts the whirlwind in the form that was chosen before.,"which starts the whirlwind, in the form that stays at the targets."
+m_daisenp,801B007C,which starts the whirlwind in the form that was chosen before.,"which starts the whirlwind, in the form that goes across the field."
+m_daisenp,801B007C,The same few steps as StartEmeraldLaserSecondColour of m_beam.,Sets the form first.
+m_debaria,801B0314,the pieces the block will come apart into over a single target.,the pieces the barrier breaks into.
+m_debaria,801B0CD4,Draws the block of ice in its pieces while it melts away.,Draws the barrier while it breaks into its pieces.
+m_debaria,801B0CD4,frames since the block broke.,the frame of the barrier.
+m_debucho,801B0040,The same few steps as AlexanderEntry of m_alex.,Hands the data of the summon back to the battle.
+m_dise,801B0054,which gets the attack with a card ready.,which gets the throw of the dice ready.
+m_dise,801B0494,how many frames a jump takes,how many frames a spring of the die takes
+m_dise,801B0494,"Goes through the jump frame by frame as the creature does,","Goes through it frame by frame as the die does,"
+m_dise,801B1634,the attack with a card ready.,the throw of the dice ready.
+m_dokufuki,801B031C,Lets the jet give one drop in each frame.,Lets the jet give one puff in each frame.
+m_dokufuki,801B031C,The drop's step points,The puff's step points
+m_dokufuki,801B031C,Later drops start,Later puffs start
+m_dokufuki,801B0454,so that a drop is at the target,so that a puff is at the target
+m_dokufuki,801B0454,two splashes start,two clouds start
+m_dynamite,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_echoes,801B0000,which starts the limit break,which starts the item Echo Screen
+m_echoes,801B0404,Starts the limit break.,Starts the item Echo Screen.
+m_elecball,801B0B10,Starts the limit break at one target.,Starts the attack Electric Shock at one target.
+m_energy,801B04C8,Draws a burst that stays in its place.,Draws one cloud of dust that stays in its place.
+m_energy,801B04C8,Nothing in this program starts it.,The dome of light starts six of them a frame.
+m_erave,801B0054,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_fire,801B037C,which nothing.,which does nothing.
+m_flame,801B0138,HOW: The same few steps as StartEmeraldLaserSecondColour of m_beam.,HOW: Notes first that the fire has its second set of colours.
+m_flame,801B1014,Starts the limit break.,Starts a stream of fire at every target.
+m_flame,801B1084,Starts the limit break.,Starts a stream of fire from another body part of the attacker at every target.
+m_freeze,801B0000,which starts the limit break,which starts the spell Freeze
+m_freeze,801B17D0,Starts the limit break.,Starts the spell Freeze.
+m_fullcare,801B0EF8,Starts Comet at one target.,Starts FullCure at one target.
+m_gaisei,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_gaisei,801B18D4,one glowing piece of the burst stick,one glowing piece that the flying shot throws up
+m_gaishu,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_garyu,801B0060,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_garyu,801B0088,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_gas,801B0010,which starts the energy shot,which starts the attack Gas Shell
+m_gas,801B0F84,Starts the energy shot.,Starts the attack Gas Shell.
+m_geki1,801B0180,Draws the explosion at the target.,Draws one puff of smoke that the wave leaves behind on the ground.
+m_geki1,801B0180,the battle's packet pointer,the packet pointer
+m_gospel,801B0048,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_gospel,801B3394,Starts Comet at one target.,Starts the sparkles round one target.
+m_graviga1,801B00E8,Moves the bolt to the target.,Moves the ball to the target.
+m_graviga1,801B00E8,leaves a spark at each place it comes to,leaves one ball of the trail at each place it comes to
+m_graviga1,801B1348,Starts Bio on one target.,Starts Demi3 on one target.
+m_graviga1,801B1348,the number of the action,the attacker
+m_gravira,801B0000,the spell Demi.,the spell Demi2.
+m_gravira,801B0108,Moves the bolt to the target.,Moves the ball to the target.
+m_gravira,801B0108,leaves a spark at each place it comes to,leaves one ball of the trail at each place it comes to
+m_gravira,801B06D4,"it arrives: the glow, two rings of sparks, one of them turned a quarter,\n *      the crackle","it arrives: the ball that closes, two rings of sparks, one of them turned a\n *      quarter, the crackle"
+m_gravira,801B06D4,sends the bolt from,sends the ball from
+m_gravira,801B0C10,Starts the spell Demi.,Starts the spell Demi2.
+m_grenade,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_h_blow,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_h_blow,801B11B4,Starts the limit break.,Starts the limit break Hammerblow.
+m_hades,801B0040,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the summon's data back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_hado,801B0000,which starts the energy shot,which starts the wave shot
+m_hado,801B04C8,Draws a burst that stays in its place.,Draws one cloud of dust that stays in its place.
+m_hado,801B04C8,Nothing in this program starts it.,The dome of light starts six of them a frame.
+m_hado,801B0584,thrown up by the energy shot,thrown up by the wave shot
+m_hado,801B08E8,where the energy shot hits,where the wave shot hits
+m_hado,801B1850,Starts the energy shot on,Starts the wave shot on
+m_hado,801B1990,Starts the energy shot.,Starts the wave shot.
+m_hadoho,801B0000,which starts Ultima Beam,which starts the wave cannon
+m_hadoho,801B09E8,at the muzzle as the shot leaves it.,at the muzzle while the power gathers.
+m_hadoho,801B0EB4,Draws the wave that shoots out of the muzzle when the beam fires.,Draws the beam that shoots out of the muzzle when the cannon fires.
+m_hadoho,801B0EB4,the way the beam points,the way the cannon points
+m_hadoho,801B1978,Starts Ultima Beam.,Starts the wave cannon.
+m_hakou,801B0010,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_hakou,801B0038,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_hakugek1,801B0000,which starts the energy shot,which starts the twin mortar
+m_hakugek1,801B1290,Starts the energy shot.,Starts the twin mortar.
+m_hakugek2,801B0000,which starts the energy shot,which starts the single mortar
+m_hakugek2,801B10A0,the task of the twin mortar,the task of the single mortar
+m_hakugek2,801B117C,Starts the energy shot.,Starts the single mortar.
+m_heart1,801B0F9C,Draws one sparkle of the healing effects.,Draws one of the sparkles on the target.
+m_heart1,801B10D8,Throws the sparkles of the healing effects around a target,Throws sparkles around the target
+m_heart1,801B131C,The routine that throws the sparkles is shared by the healing effects.,
+m_heart1,801B131C,Starts the sparkles of Cure on one target.,Starts the sparkles on the target.
+m_heart2,801B1518,Draws one actor into the hole.,Draws one actor into the vortex.
+m_hiwind,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_hmoon,801B0054,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_hmoon,801B0054,the limit break Earth Rave,the limit break Howling Moon
+m_hmoon,801B1140,the limit break Earth Rave,the limit break Howling Moon
+m_ho_den,801B0000,which starts the energy shot,which starts the discharge
+m_ho_den,801B10B0,Starts the energy shot.,Starts the discharge.
+m_hvshot,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_hvshot,801B0F88,Starts the limit break at,Starts the limit break Big Shot at
+m_hvshot,801B103C,Starts the limit break.,Starts the limit break Big Shot.
+m_hyper,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_hyper,801B1490,Draws the explosion at the target.,Draws the explosion on the ground under the attacker.
+m_ifleet,801B0040,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the summon's data back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_iyashi,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_jaki,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the movements that the attack brings with it back to the battle.\n * Entry: that of what it calls. Exit: the address of the movements' table.
+m_jaki,801B0970,Starts Comet at one target.,Starts Seal Evil at one target.
+m_jammer,801B0000,starts the energy shot,starts the effect on the targets
+m_jibasiri,801B0000,starts the energy shot,starts the attack on the targets
+m_kaen2,801B0000,starts the energy shot,starts the attack on the targets
+m_magend,801B0000,starts the energy shot,starts the effect on the targets
+m_mod,801B0000,starts the energy shot,starts the limit break with the dragon
+m_jammer,801B0B44,Starts the energy shot.,Starts the effect.
+m_jammer,801B0B44,"lets the shots at the targets follow each other, 4 frames apart","starts the effect at each target, 4 frames apart"
+m_jibasiri,801B1094,Starts the energy shot.,Starts the attack.
+m_jibasiri,801B1094,"lets the shots at the targets follow each other, 4 frames apart","starts the attack at each target, 4 frames apart"
+m_kaen2,801B10BC,Starts the energy shot.,Starts the attack.
+m_kaen2,801B10BC,"lets the shots at the targets follow each other, 4 frames apart","starts the attack at each target, 4 frames apart"
+m_magend,801B0448,Starts the energy shot.,Starts the effect.
+m_magend,801B0448,"lets the shots at the targets follow each other, 4 frames apart","starts the effect at each target, 4 frames apart"
+m_mod,801B1350,Starts the energy shot.,Starts the limit break with the dragon.
+m_mod,801B1350,"lets the shots at the targets follow each other, 4 frames apart","starts the limit break at each target, 4 frames apart"
+m_jammer,801B008C,which of six animations it is,which of three animations it is
+m_jammer,801B0324,Draws one ring that flies,Draws one piece that flies
+m_jammer2,801B04FC,Draws one ring that flies,Draws one piece that flies
+m_jibaku1,801B006C,Draws one explosion near the target.,Draws one explosion near the user.
+m_jibasiri,801B02DC,Draws the explosion at the target.,Draws one burst of dust on the way of the wave.
+m_jibasiri,801B0FD0,Starts Ground Shock at one target.,Starts the attack at one target.
+m_lasboss,801B141C,Draws the explosion at the target.,Draws one hit picture at the edge of the orb.
+m_mizufuki,801B017C,Draws the explosion at the target.,Draws the burst at the attacker.
+m_mizufuki,801B03B0,Draws one puff of dust and moves it on.,Draws one puff that flies out of the fountain and moves it on.
+m_jinrai,801B0028,Draws one puff of the light that covers the target.,Draws one flash at the target.
+m_joker1,801B1198,Starts the summon that has been loaded.,Starts the creature at the target.
+m_kaen,801B04D8,Draws one cloud of gas.,Draws one burst of fire.
+m_kaen,801B04D8,The cloud of the shot is smaller,The burst at the attacker is smaller
+m_kaen,801B05DC,piece of the burst shell,piece of the burst ball of fire
+m_kaen2,801B0658,piece of the burst shell,piece of a burst ball of fire
+m_kaen,801B080C,Draws the shell on its flight,Draws the ball of fire on its flight
+m_kaen,801B080C,the way the shell flies,the way the ball flies
+m_kaen,801B080C,After 8 frames the shell ends and leaves a\n *      cloud near its place.,After 8 frames the ball ends and starts a\n *      burst near its place.
+m_kafun,801B008C,Draws one explosion.,Draws one puff at the target.
+m_kafun,801B0308,a free place for a bubble,a free place for a grain
+m_kafun,801B0308,Exit: the bubble with,Exit: the grain with
+m_kien,801B0214,One of five sprites,One of six sprites
+m_korosi,801B0640,Draws the flash of the last blow.,Draws one of the three flashes at the target.
+m_kujata,801B0040,The same few steps as AlexanderEntry of m_alex.,Starts it and hands its data back to the battle.
+m_kujata,801B7F24,Starts the spell at one target.,Starts the task that lets one actor go up and down with the wave.
+m_kujata,801B7F24,Nothing here is known to call it; the next routine does the same and is the one in use.,The summon has the battle call it for the actors 4 to 9.
+m_kusai,801B0054,starts the eerie cloud,starts the enemy skill Bad Breath
+m_kusai,801B04E4,Starts the eerie cloud.,Starts the enemy skill Bad Breath.
+m_lasboss,801B1224,Gives Omnislash the buffer,Gives the effect the buffer
+m_lasboss2,801B008C,Sets the matrix for the backdrop from,Sets the matrix for one of the pictures and shells in the sky from
+m_laser2,801B065C,a thread's tip,a ray's tip
+m_laser2,801B065C,the thread's middle,the ray's middle
+m_laser2,801B065C,"Entry: the thread,","Entry: the ray,"
+m_laser2,801B0D30,the threads go round,the rays go round
+m_lgirl,801B0054,starts the limit break Earth Rave,starts the limit break Lucky Girl
+m_lgirl,801B0054,The same few steps as StartBeastFlare of m_beast.,Hands the targets and the attacker on and gives back 0.
+m_lgirl,801B0C9C,Earth Rave,Lucky Girl
+m_mrain,801B0054,starts the limit break Earth Rave,starts the limit break Meteorain
+m_mrain,801B289C,Earth Rave,Meteorain
+m_lunatic,801B0054,gets the attack with a card ready,gets the limit break Lunatic High ready
+m_lunatic,801B0D44,Gets the attack with a card ready.,Gets the limit break Lunatic High ready.
+m_magend,801B03F4,Starts the task of the crackle of destruction for one target.,Starts the task that throws the pieces and hits one target.
+m_magikal,801B0074,Moves and draws one puff of the stream.,Moves and draws one ball of light.
+m_magikal,801B0074,The puff drifts sideways,The ball flies sideways
+m_magikal,801B058C,"Finds where the stream comes from and goes to, and starts it.","Finds where the balls come from and go to, and starts the task that throws them."
+m_magikal,801B058C,The stream leaves from,The balls leave from
+m_magikal,801B058C,The box it goes to,The box they go to
+m_matra,801B04A8,Draws one blast at the end of the fuse.,Draws the blast of one missile.
+m_mdance,801B01B8,sparkles of Cure3,sparkles of the dance
+m_mdance,801B0460,Starts the sparkles of Cure3 on one target.,Starts the healing sparkles on one target.
+m_mgbeam,801B0864,the harrier shots for one target,the attack on one target
+m_nadare,801B1910,Draws one explosion.,Draws one burst at a target.
+m_jibaku2,801B0020,Gives the middle of all targets.,Gives the middle of all targets. Nothing here is known to call it.
+m_kaen,801B0030,Gives the middle of all targets.,Gives the middle of all targets. Nothing here is known to call it.
+m_kaen2,801B0020,Gives the middle of all targets.,Gives the middle of all targets. Nothing here is known to call it.
+m_kakusan,801B01CC,Gives a random point on a shell above the origin.,Gives a random point on a shell above the origin. Nothing here is known to call it.
+m_jibaku2,801B02FC,with a turn and a size of its own.,with a turn and a size of its own.\n *      Nothing here is known to call it.
+m_kaen,801B030C,with a turn and a size of its own.,with a turn and a size of its own.\n *      Nothing here is known to call it.
+m_kaen2,801B02FC,with a turn and a size of its own.,with a turn and a size of its own.\n *      Nothing here is known to call it.
+m_kakusan,801B02FC,with a turn and a size of its own.,with a turn and a size of its own.\n *      Nothing here is known to call it.
+m_mrain,801B0158,by an angle round any axis.,by an angle round any axis. Nothing here is known to call it.
+m_mrain,801B0EA8,until its animation ends.,until its animation ends. Nothing here is known to start it.
+m_nadare,801B0A48,Draws an effect's mesh without fading it.,Draws an effect's mesh without fading it. Nothing here is known to call it.
+m_jibasiri,801B02DC,Exit: the battle's packet pointer moves on.,Exit: the effect's packet pointer moves on.
+m_lasboss,801B141C,Exit: the battle's packet pointer moves on.,Exit: the effect's packet pointer moves on.
+m_mizufuki,801B017C,Exit: the battle's packet pointer moves on.,Exit: the effect's packet pointer moves on.
+m_mizufuki,801B03B0,Exit: the battle's packet pointer moves on.,Exit: the effect's packet pointer moves on.
+m_napalm,801B1884,Starts the energy shot.,Starts Napalm.
+m_napalm,801B1884,lets the shots at the targets follow each other,lets the attacks on the targets follow each other
+m_napalm,801B0000,starts the energy shot,starts Napalm
+m_rmissile,801B1720,Starts the energy shot.,Starts the volley of missiles.
+m_rmissile,801B1720,lets the shots at the targets follow each other,lets the attacks on the targets follow each other
+m_rmissile,801B0000,starts the energy shot,starts the volley of missiles
+m_shower,801B0D58,Starts the energy shot.,Starts the poison shower.
+m_shower,801B0D58,lets the shots at the targets follow each other,lets the showers on the targets follow each other
+m_shower,801B0000,starts the energy shot,starts the poison shower
+m_netsu,801B0430,Draws one explosion near the target.,Draws one cloud of dust that the ring throws up.
+m_night,801B2528,Gets the attack with a card ready.,Gets Nightmare ready.
+m_night,801B0054,gets the attack with a card ready,gets Nightmare ready
+m_night,801B0E58,Draws a ring.,Draws one streak.
+m_night,801B0ECC,the token's trail,a ghost's trail
+m_night,801B0948,the model of the wind,the model of the whirl
+m_nonoshi,801B1600,Draws one splash.,Draws one spark at the target.
+m_odin1,801B00F8,the ways of GetAlexanderGroundOffsets,the ways worked out beforehand
+m_oil,801B01FC,jet of water,jet of oil
+m_onsen,801B078C,Starts Ground Water.,Starts the attack with hot water from the ground.
+m_onsen,801B0000,starts Ground Water,starts the attack with hot water from the ground
+m_otsunami,801B07CC,Runs the wave of sewage.,Runs the great wave of water.
+m_pink,801B0148,bubble,ring
+m_pink,801B01C8,bubble,ring
+m_pink,801B008C,Draws one splash.,Draws one splash. Nothing in this program starts it.
+m_pink,801B1030,all puffs of the stream,all hearts
+m_pink,801B1030,the puff's number,the heart's number
+m_pink,801B1030,the tint of the screen is over,the pink of the screen is over
+m_pink,801B110C,places for puffs,places for hearts
+m_pink,801B1164,a free place for a puff,a free place for a heart
+m_pink,801B1164,the puff's number,the heart's number
+m_q_ketsu,801B007C,Draws one explosion near the target.,Draws one spark near the attacker.
+m_q_ketsu,801B03FC,Draws the explosion at the target.,Draws one spark that a ball of light leaves behind.
+m_q_ketsu,801B0F5C,Starts the flashes at one target.,Starts the attack on one target.
+m_q_ketsu,801B0F5C,Their task starts,Its task starts
+m_q_shu,801B007C,Draws one explosion near the target.,Draws one spark near the attacker.
+m_q_shu,801B03FC,Draws the explosion at the target.,Draws one spark that a ball of light leaves behind.
+m_q_shu,801B0F5C,Starts the flashes at one target.,Starts the attack on one target.
+m_q_shu,801B0F5C,Their task starts,Its task starts
+m_quasar,801B008C,Draws the explosion at the target.,Draws an explosion. Nothing in this program starts it.
+m_queig,801B1898,of the large sign,of the rock
+m_queig,801B1898,since the sign broke,since the rock broke
+m_queir,801B05EC,the large sign,the ground
+m_queir,801B17F4,of the large sign,of the ground
+m_queir,801B17F4,since the sign broke,since the ground broke
+m_raise,801B1FF8,Starts the limit break Earth Rave.,Starts the scene of Life 2 and Angel Whisper.
+m_raise,801B1FF8,starts the attack,starts the task that sets the scene up
+m_rakuseki,801B0464,Draws one explosion.,Draws one spark where the rock strikes.
+m_re_do,801B09E0,Draws the flash at the muzzle as the shot leaves it.,Draws the flash at the attacker when the power begins to gather.
+m_re_do,801B09E0,the way the shot goes,the way the ball will go
+m_re_do,801B0EAC,shoots out of the muzzle when the beam fires,shoots out from the attacker when the ball is fired
+m_re_do,801B0EAC,the way the beam points,the way the ball goes
+m_re_do,801B0B3C,the ball of the wave cannon,the ball of blue energy
+m_re_do,801B0B3C,the way the cannon points,the way the ball goes
+m_re_do,801B0CC0,an explosion of the wave cannon at a target,an explosion at a target
+m_re_do,801B10A0,the ball of the wave cannon,the ball of blue energy
+m_shaku,801B09E0,Draws the flash at the muzzle as the shot leaves it.,Draws the flash at the attacker when the power begins to gather.
+m_shaku,801B09E0,the way the shot goes,the way the ball will go
+m_shaku,801B0EAC,shoots out of the muzzle when the beam fires,shoots out from the attacker when the ball is fired
+m_shaku,801B0EAC,the way the beam points,the way the ball goes
+m_shaku,801B0B3C,the ball of the wave cannon,the ball of Wave Artillery
+m_shaku,801B0B3C,the way the cannon points,the way the ball goes
+m_shaku,801B0CC0,an explosion of the wave cannon at a target,an explosion at a target
+m_shaku,801B10A0,the ball of the wave cannon,the ball of Wave Artillery
+m_re_do,801B04C8,while the beam fires,while the ball flies
+m_shaku,801B1970,Starts Ultima Beam.,Starts Wave Artillery.
+m_shaku,801B0000,starts Ultima Beam,starts Wave Artillery
+m_reiki,801B0430,Draws one explosion near the target.,Draws one cloud that the ring of cold throws up.
+m_reiki,801B016C,the ball of glowing air,the ball of cold light
+m_reito,801B1350,the flame at the muzzle of the gun,the shine where the ray leaves the attacker
+m_reito,801B221C,Starts the task of the harrier shots for one target and aims the gun.,Starts Freeze Ray at one target and finds the way there.
+m_reito,801B221C,the place of the gun,where the ray starts
+m_reito,801B1C2C,one ray on its way,one piece of ice on its way
+m_reito,801B15CC,Draws one spark at a target,Draws one puff of mist at the target
+m_renbaku,801B08C4,Starts the spell.,Starts Chain Explosion.
+m_renbaku,801B0054,starts the spell,starts Chain Explosion
+m_rmissile,801B0584,Draws a burst that stays in its place.,Draws one cloud of dust round the dome of light.
+m_rmissile,801B0584,of the sprite. Nothing in this program starts it.,of the sprite.
+m_rmissile,801B04C8,Draws one explosion near the target.,Draws one explosion. Nothing in this program starts it.
+m_rocket,801B060C,the black smoke round the dome of fire,the dark dust round the dome of light
+m_rollfire,801B08C4,Starts Climhazzard.,Starts the four streams of flames.
+m_rollfire,801B0000,starts Climhazzard,starts the four streams of flames
+m_saikyo,801B0758,Draws one puff of the light that covers the target.,Draws one cloud of dust that a ring throws up.
+m_satan,801B0104,Finishing Touch,Satan Slam
+m_satan,801B672C,Finishing Touch,Satan Slam
+m_satan,801B672C,told to end at\n *      once.,told to end\n *      at once.
+m_satan,801B045C,points up. Nothing here is\n *      known to call it.,points up.
+m_scope,801B05B4,Draws a spark that runs along a beam.,Draws one puff of smoke where a beam ends.
+m_sekika,801B11CC,Draws a spark that runs along a beam.,Draws one spark where a beam ends.
+m_search,801B0170,Draws one explosion.,Draws one light where a beam ends.
+m_sdust,801B355C,Starts the spell.,Starts the limit break Stardust Ray.
+m_sdust,801B355C,picks the course,sets the attack up
+m_sdust,801B0054,starts the spell,starts the limit break Stardust Ray
+m_seed,801B006C,where the rays hit,where the seeds hit
+m_sekika,801B1A5C,the pieces of the letters,the pieces of the stone
+m_shield,801B0010,both fists,both arms
+m_shield,801B0010,a fist flies,a shot flies
+m_shield,801B0048,one fist,one arm
+m_shield,801B0048,a fist flies,a shot flies
+m_shield,801B01D8,Draws a fist at,Draws a shot at
+m_shield,801B01D8,the way the fist flies,the way the shot flies
+m_shield,801B01D8,the fist in stepC,in stepC which shot it is
+m_shield,801B0388,a flying fist,a flying shot
+m_shield,801B0388,which fist it is,which shot it is
+m_shield,801B0388,the step and the fist,the step and which shot it is
+m_shield,801B0388,the fist has arrived,the shot has arrived
+m_sennkoku,801B0054,starts the skill,starts Death Sentence
+m_sennkoku,801B0084,starts the skill,starts Roulette
+m_odin1,801B0040,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the data that belongs to it back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_odin2,801B0040,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the data that belongs to it back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_riva,801B0040,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the data that belongs to it back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_s_beam,801B0000,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the data that belongs to it back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_sdust,801B0054,HOW: The same few steps as AlexanderEntry of m_alex.\n * Entry and exit: those of what it calls.,HOW: Hands the data that belongs to it back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_sennkoku,801B0054,HOW: The same few steps as StartLifeEffect of m_raise.\n * Entry and exit: those of what it calls.,HOW: Hands the data that belongs to it back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_sennkoku,801B0084,HOW: The same few steps as StartAngelWhisperEffect of m_raise.\n * Entry and exit: those of what it calls.,HOW: Hands the data that belongs to it back to the battle.\n * Entry: that of what it calls. Exit: the address of the data.
+m_siva,801B25C4,Empties the list of puffs.,Empties the list of glitter.
+m_vahamut0,801B24A4,Empties the list of puffs.,Empties the list of sparks.
+m_southern,801B0E30,Starts Northern Cross.,Starts Southern Cross.
+m_southern,801B0000,starts Northern Cross,starts Southern Cross
+m_spade2,801B13C0,starts the attack when,starts the healing when
+m_spade2,801B1444,the attack that follows it,the healing that follows it
+m_spade2,801B1540,Gets the attack with a card ready.,Gets the card that heals ready.
+m_spade2,801B1540,the globals of the attack,the globals of the effect
+m_spade2,801B0054,gets the attack with a card ready,gets the card that heals ready
+m_spark,801B0054,the limit break Earth Rave,the limit break Livewire
+m_sting,801B1F3C,the ways of GetAlexanderGroundOffsets,the ways of StartRubyTentacleShape
+m_stop,801B0074,Draws the core.,Draws the clock.
+m_stop,801B0074,the running task is the core.,the running task is the clock.
+m_stop,801B02AC,Draws one rim.,Draws one of the two half clear discs before and behind the clock.
+m_stop,801B02AC,the running task is the rim.,the running task is the disc.
+m_stop,801B0510,Draws one ring.,Draws one of the two hands of the clock.
+m_stop,801B0510,"the ring turns on,","the hand turns on,"
+m_stop,801B0510,the running task is the ring.,the running task is the hand.
+m_stop,801B0890,Starts the five models at the target.,"Starts the clock at the target, with a disc and a hand on each side."
+m_stop,801B0890,The core stands,The clock stands
+m_stop,801B0890,"The rims lie a fifth of it before and behind the core, the rings about a quarter. The rims grow, the rings start","The discs lie a fifth of it before and behind the clock, the hands about a quarter. The discs grow, the hands start"
+m_sumi,801B0B38,Starts Smog on all its targets.,"Starts the attack Ink on all its targets, one after the other."
+m_sumi,801B0B38,start the smoke on one target,start the ink on one target
+m_suna,801B0160,a free place for a bubble,a free place for a grain of sand
+m_suna,801B0160,the bubble with its age,the grain with its age
+m_tail,801B008C,One of two animated sprites,One of six animated sprites
+m_thunder2,801B00B0,One of two animated sprites,One of four animated sprites
+m_wlaser,801B008C,One of two animated sprites,One of three animated sprites
+m_tbreath,801B045C,Gives Omnislash the buffer,Gives Electric Blast the buffer
+m_tbreath,801B0DD4,one puff of the light that covers the target,one puff on the ground under the rings that spread
+m_tbreath,801B0FFC,One of sixteen pictures,One of seven pictures
+m_tears,801B0304,Starts Comet at one target.,Starts the flakes of the Tranquilizer over one target.
+m_thundg1,801B0E0C,Starts Bio on one target.,Starts Bolt 3 on one target.
+m_tifa,801B11D8,the head of the token's trail,the head of a trail's ring
+m_todo,801B04E8,Begins Mini.,Begins Toad.
+m_todo,801B04E8,the ring of stars begins at its first place,the puffs begin at their first place
+m_todo,801B0054,begins Mini,begins Toad
+m_toybox,801B0960,one cloud of dust of Magic Hammer and moves it,one cloud of the dust that the hammer throws up and moves it
+m_toybox,801B0074,one of its four things,the question mark
+m_toybox,801B0074,BEAT_RUSH);,1);  /* the question mark */
+m_toybox,801B0094,one of its four things,the fat chocobo
+m_toybox,801B0094,SOMERSAULT);,2);  /* the fat chocobo */
+m_toybox,801B00B4,one of its four things,the Hell House
+m_toybox,801B00B4,WATERKICK);,3);  /* the Hell House */
+m_tsol,801B0054,begins Mog Dance,begins Toy Soldiers
+m_tsol,801B06EC,Begins Mog Dance.,Begins Toy Soldiers.
+m_tsol,801B06EC,finds the moogle's place,finds the soldiers' place
+m_tsurara,801B0B78,Starts Falling Rock at one target.,Starts Icicle at one target.
+m_tupon,801B1E1C,Frees all places for drops.,Frees all places for pieces of ground and smoke.
+m_vahamut2,801B6EAC,Starts the spell at one target.,Starts the ride of one enemy through the sky.
+m_vahamut2,801B6EAC,The task gets the target's number. Nothing here is known to call it; the next routine does the same and is the one in use.,"The task gets the enemy's number. The battle calls this for every enemy, when the timetable asks for it."
+m_vahamut2,801B6EAC,Entry: the target's number.,Entry: the enemy's number.
+m_veget,801B0940,Starts the limit break.,Starts the throw of the greens.
+m_wep3,801B0F78,flies away from the target,flies away from the eye
+m_wep3,801B226C,Starts the limit break Earth Rave.,Starts the attack Emerald Beam.
+m_wep3,801B0054,the limit break Earth Rave,the attack Emerald Beam
+m_whirl,801B0020,for a new dot,for a new drop
+m_whirl,801B0020,the place in its trail,the place in its tail
+m_whirl,801B07CC,for a new dot,for a new streak
+m_whirl,801B07CC,the place in its trail,the place in its band
+m_whirl,801B0844,Runs all the dots.,Runs all the drops.
+m_whirl,801B0844,no dot is left,no drop is left
+m_whirl,801B0A08,the funnel of the tornado,the whirl of water
+m_whirl,801B0C78,Leads the spell on one target.,Leads the attack on one target.
+m_whirl,801B0C78,the funnel and the tasks for the dots,the whirl and the tasks for the drops
+m_whirl,801B0C78,a new dot in each and a\n *      new streak,a new drop in each\n *      and a new streak
+m_whirl,801B0F4C,Starts the spell on one target.,Starts the attack on one target.
+m_whirl,801B0F4C,All dots and streaks,All drops and streaks
+m_whirl,801B0F4C,The tornado stands,The whirl stands
+m_whirl,801B105C,Gives the spell the buffer,Gives the attack the buffer
+m_whirl,801B10E0,Starts the spell.,Starts the attack.
+m_whirl,801B10E0,gives the spell its packets,gives the attack its packets
+m_whirl,801B0000,starts the spell,starts the attack
+m_wlaser,801B07A8,Starts the limit break at one target.,Starts the attack at one target.
+m_wpsi,801B00FC,one that tumbles,one that flies straight
+m_wpsi,801B0170,one that tumbles,one that flies straight
+m_wpsi,801B028C,one that tumbles,one that flies straight
+m_wpyu,801B008C,one that tumbles,one that flies out and back
+m_wpyu,801B0100,one that tumbles,one that flies out and back
+m_wpyu,801B0258,one that tumbles,one that flies out and back
+m_wpyu,801B02D0,one that tumbles,one that flies out and back
+m_wpyu,801B021C,throwing the Spirit Lance.,"throwing one kind of weapon, one that comes again as seven blades."
+m_wpyu,801B021C,"Sets the lance's model and motion 2, the flight with two bands of light, and",Sets the weapon's model and motion 2 and
+m_wpyu,801B0294,throwing the Spirit Lance.,"throwing one kind of weapon, one that comes again as seven blades."
+m_wpyu,801B0294,"Sets the lance's model and motion 2, the flight with two bands of light, and",Sets the weapon's model and motion 2 and
+m_yami,801B008C,the battle's packet pointer,the effect's packet pointer
+m_zenbaku,801B0860,Starts the spell.,Starts Full Blast.
+m_zenbaku,801B0860,finds the middle of the targets,works out the field of the explosions
+m_zenbaku,801B0054,starts the spell,starts Full Blast
+battle,800D7340,WHAT IT DOES: Starts the summon that has been loaded.,WHAT IT DOES: Starts the task that turns the screen white for two pictures. Nothing is known to call it.
+battle,800E5960,WHAT IT DOES: Gives the size of a number without its sign. Nothing is known to call it.,WHAT IT DOES: Gives the row of an arena reel from a remainder that may be below 0: its size without the sign.
+battle,800A8E34,which step: fills the work record,which fills the work record
+world,800B22E4,which one step of the search for the path,which does one step of the search for the path
+world,800A3908,Nothing is known to reach it: the next routine\n *      has the same code in place.,The map calls it when it\n *      ends and before the main menu opens.
+world,800BB568,As NumberToFieldText,As WriteWorldNumber
+world,800BB7DC,Makes a text of the field the name of a character.,Makes a text of the map the name of a character.
+world,800B90C0,As RunFieldMessage,As RunWorldWindow
+world,800B962C,1 when the field has no texts,1 when the map has no texts
+world,800C31F0,"Like effect 3, but","Like ModelLight, but"
+world,800C2450,Effect 2: adds a colour,Adds a colour
+world,800C5CD4,Effect 3: lights a model,Lights a model
+world,800C4148,Effect 12: draws a model,Drawing kind 12: draws a model
+m_hadoho,801B1978,(D_801518DD[actor].unk038[2]),(battleModels[actor].attachPart8)
+m_hadoho,801B1978,extern ActorFigure D_801518DD[];,extern ActorFigure battleModels[];
+m_shaku,801B1970,(D_801518DD[actor].unk038[2]),(battleModels[actor].attachPart8)
+m_shaku,801B1970,extern ActorFigure D_801518DD[];,extern ActorFigure battleModels[];
+m_hadoho,801B1978,#define D_801518DD actors,#define battleModels actors
+m_hadoho,801B1978,extern ActorState D_801518DD[];,extern ActorState battleModels[];
+m_hadoho,801B1978,#undef D_801518DD,#undef battleModels
+m_shaku,801B1970,#define D_801518DD actors,#define battleModels actors
+m_shaku,801B1970,extern ActorState D_801518DD[];,extern ActorState battleModels[];
+m_shaku,801B1970,#undef D_801518DD,#undef battleModels

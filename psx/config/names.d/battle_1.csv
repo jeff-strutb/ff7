@@ -1,0 +1,213 @@
+segment,token,name,meaning
+battle,func_800A1158,BattleMainLoop,runs a battle from its first screen to its results and the battles that follow it at once
+battle,func_800A1798,BattleActionCarryOut,carries out one action
+battle,func_800A22C0,SetTurnActor,makes an actor the one whose turn it is and closes the turn of the one before
+battle,func_800A23BC,ClearReadyActor,forgets the actor whose turn it is when it is the one given
+battle,func_800A23E0,RunActionQueue,takes the next action up to a given priority from the queue and carries it out
+battle,func_800A283C,BuildCommandStepIndex,finds where each command's list of steps begins
+battle,func_800A2894,QueueSevensAttacks,queues an attack for each party member that stands at 7777 HP
+battle,func_800A2974,StealFromTarget,steals an item or gil from the target
+battle,func_800A2B28,SetAttackExtraFlags,sets flags and the power bonus of the current attack from an extra byte
+battle,func_800A2BF4,FindAttackMagicSlot,"finds the place of the current attack in the actor's magic, summon or enemy skill list"
+battle,func_800A2CC4,AddAttackAnimRecord,adds an animation record for the action at work
+battle,func_800A2D0C,GetTargetHurtAnimation,gives the animation the target plays when it is hit
+battle,func_800A2D68,NoteAttackReaction,notes something in the first free place of the current attack's list of eight
+battle,func_800A2DB0,MorphTargetIntoItem,turns a target killed by Morph into an item
+battle,func_800A2EFC,SaveAnimQueuePlace,"remembers the ends of the animation, target and damage lists"
+battle,func_800A2F24,RestoreAnimQueuePlace,sets the ends of the lists back to the remembered place
+battle,func_800A2F4C,NewAnimRecord,takes the next free record in the list of animations to play
+battle,func_800A2FD0,NewTargetResult,takes the next free record in the list of target results
+battle,func_800A304C,KeepLastDeathOnly,lets each actor fall only once in a show
+battle,func_800A311C,NewDamageRecord,takes the next free damage record and ties it to a target result
+battle,func_800A317C,EndTargetResults,closes the list of target results of one animation with an end mark
+battle,func_800A31A0,AddAnimRecord,adds an animation record without targets
+battle,func_800A3208,SetLastAnimRecordAction,changes the action and the command of the newest animation record
+battle,func_800A3240,ClearLastAnimRecordCamera,takes the camera number out of the newest animation record
+battle,func_800A3278,ClearAnimQueue,empties the lists of animations and target results
+battle,func_800A329C,DropLastAnimRecord,takes back the newest animation record
+battle,func_800A32C0,TellMenuShowRuns,tells the menu whether the battle is busy with a show
+battle,func_800A3354,RunBattleAnimations,plays the queued animations and empties the list
+battle,func_800A345C,RunPendingAnimations,plays the queued animations when there are any
+battle,func_800A3488,KeepActorStanding,keeps an actor on its feet in the queued target results
+battle,func_800A34CC,ReplaceQueuedReaction,changes the animation of an actor in the queued target results
+battle,func_800A3534,ShowDamageOnGauges,sets the HP and MP shown for a target to those in its damage record
+battle,func_800A35F8,RunBattleArenaInterval,runs the screen between two arena battles and gives the next battle or 0xffff
+battle,func_800A37F8,BattleMenuState,sets or reads what the player is doing in the battle menus
+battle,func_800A3828,AreGaugesHeld,says whether the turn gauges stand still in this frame
+battle,func_800A38FC,UpdateAtbGauges,fills the turn gauges and queues a turn for every actor whose gauge is full
+battle,func_800A3D4C,QueueBattleAction,puts an action record in the action queue by its priority
+battle,func_800A3E98,QueueBattleCommand,"makes an action record of actor, command, argument and targets and puts it in the queue"
+battle,func_800A3ED0,UpdateBattleTurnState,"each tick handles running away, player commands, idle animations and countdowns"
+battle,func_800A4350,QueuePlayerCommand,puts a command in the ring of commands that wait for the action queue
+battle,func_800A4480,CopyHpMpToDisplay,copies the HP and MP of the actors to the values the gauges show
+battle,func_800A44D8,GetControllingMember,finds the party member behind an enemy that is under control
+battle,func_800A4540,UpdateTargetMasks,"works out which actors are active, dead, turned to stone or can be aimed at"
+battle,func_800A4844,AnswerBattlePrompt,takes the answer the player gave to a question asked in battle
+battle,func_800A4860,RunArenaPrompt,asks between two arena battles whether to go on
+battle,func_800A4954,RunPartySwitchPrompt,lets the player change to another party in a battle fought by several parties
+battle,func_800A4A80,IsBattlePictureBusy,says whether the drawing part holds the battle's time
+battle,func_800A4ACC,GiveMateriaAp,gives ability points to the materia of a party member
+battle,func_800A4AF4,WaitForBattleMessage,draws until no battle message is on the screen
+battle,func_800A4B3C,SetActorAimBone,sets or reads the bone of an actor that attacks and marks aim at
+battle,func_800A4BA4,SetupAttackCommand,sets up the first command of a party member and remembers it
+battle,func_800A4CA8,GetFirstCommand,gives the first command of a party member
+battle,func_800A4CC8,GetCommandedActor,gives the actor a party member chooses for
+battle,func_800A4D2C,AddReadyActor,puts an actor at the end of the line for a command
+battle,func_800A4D88,RemoveReadyActor,takes an actor out of the line for a command
+battle,func_800A4E00,GetFirstReadyActor,gives the actor that is first in line for a command
+battle,func_800A4E40,MoveReadyActorToEnd,moves the first ready actor to the end of the line
+battle,func_800A4E80,ReadyLimitCommand,puts Limit in place of the attack command when the gauge is full
+battle,func_800A4F14,ClearLimitCommand,lets the gauge run at its own speed again after the limit
+battle,func_800A4F60,RefreshActorMenu,works out again which entries of one part of an actor's battle menu can be used
+battle,func_800A50E0,LockUnusableSpells,locks the spells of one part of the list that cannot be used now
+battle,func_800A5250,RefreshCommandList,makes the list of commands of a party member again
+battle,func_800A555C,AddEnemySkillToMenu,writes an enemy skill into the list of a party member
+battle,func_800A55BC,ClearReservedItems,empties the table of items that are set aside
+battle,func_800A55F4,RemoveReservedItem,"takes one of an item, and lifts its reservation, from the battle items"
+battle,func_800A5660,ReserveItem,sets an item aside for an actor
+battle,func_800A56B0,ReturnReservedItems,gives back the items an actor had reserved but not used
+battle,func_800A5750,AddReturnedItems,puts the items of the ring into the battle items
+battle,func_800A5990,PickRandomSpareWeapon,picks at random a weapon from the battle items and takes it out
+battle,func_800A5A5C,PickRandomReactionCommand,draws one command out of seven
+battle,func_800A5A88,PickRandomMagic,draws a spell
+battle,func_800A5AA8,PickRandomSummon,draws a summon
+battle,func_800A5AC8,GetReactionCommand,turns what a materia reacts with into a command and its argument
+battle,func_800A5BC8,QueueMateriaReactions,queues what the materia of a party member do at an event
+battle,func_800A5E0C,FillBattleText,copies a text and puts its values in
+battle,func_800A5EB0,MakeBattleMessage,"puts values into a text, stores it with the battle messages and returns its number"
+battle,func_800A5F90,GetBattleMessage,gives a kept battle message
+battle,func_800A5FB0,FindAiScript,finds the script an owner has for an event
+battle,func_800A6000,RunActorAiScript,runs the script an actor has for an event
+battle,func_800A61D4,RunFormationAiScripts,runs the scene's own scripts for the events that have happened
+battle,func_800A6278,HandleActorDeath,does what follows the death of an actor
+battle,func_800A64A0,SetCharacterAiScript,sets which battle script a character uses
+battle,func_800A64B4,TakeBattleItem,takes one item from a line of the battle items
+battle,func_800A653C,EventEndTurn,empties the gauge of an actor after its turn
+battle,func_800A65B0,EventClearLimit,takes the ready limit of a party member away
+battle,func_800A661C,EventCloseMenu,closes the menu of an actor and puts it in line again when its gauge is full
+battle,func_800A66A4,EventRemoveFromTurns,"takes an actor out of the turns of the battle, as when it falls"
+battle,func_800A6720,EventAddWonItem,sets an item aside that the party has won
+battle,func_800A6748,EventResetGauge,empties the gauge of an actor and closes its menu
+battle,func_800A6798,EventSetMenuState,"sets what the battle is busy with, for the modes where time waits"
+battle,func_800A67B8,EventActAlone,"lets a party member act by itself, as when it is berserk"
+battle,func_800A6834,EventActByMenu,lets a party member be chosen for again
+battle,func_800A6858,EventSetControl,"puts an actor under the control of another, or frees it"
+battle,func_800A68FC,EventLoseRandomItem,takes a random item from the battle items
+battle,func_800A6A3C,EventMarkMenuParts,has some lists of an actor made again
+battle,func_800A6A70,EventLearnEnemySkill,teaches a party member an enemy skill
+battle,func_800A6AC4,EventClearEnemyMarks,clears all marks of the six enemies
+battle,func_800A6B1C,EventReopenMenus,lets the party members that have chosen choose again
+battle,func_800A6B88,EventTakeItem,takes one item of a kind from the battle items
+battle,func_800A6C04,EventShowNamedMessage,shows a message with the name of a character
+battle,func_800A6C5C,EventSetStolenItem,sets the item an actor has stolen or holds
+battle,func_800A6CC0,EventStatusTimeOver,a status of an actor has run out
+battle,func_800A6D10,EventDeathSentence,queues the attack that ends the death sentence of an actor
+battle,func_800A6D3C,EventTurnToStone,an actor that was turning to stone is stone
+battle,func_800A6D88,EventPoisonHurts,the poison of an actor hurts it
+battle,func_800A6E0C,EventEmptyLimitGauge,empties the limit gauge of a party member
+battle,func_800A6E6C,EventPassSkillToMenu,passes the learning of an enemy skill on to the menu
+battle,func_800A6E9C,EventRemoveMembers,takes party members out of the battle for good
+battle,func_800A7034,EventShowNumberMessage,shows text 83 with a value in it
+battle,func_800A7060,EventRefreshMenu,has the menu make lists of an actor again
+battle,func_800A7090,EventSetActorFlag40,sets bit 6 of the second flags of an actor
+battle,func_800A70C4,EventShowSpellEffect,shows the effect of a spell on an actor without casting it
+battle,func_800A7130,EventSetShownMaxima,changes the largest HP and MP the menu shows for a party member
+battle,func_800A71E8,NextEventPlace,gives the place after another in a queue of events
+battle,func_800A71F4,ClearBattleEvents,empties the three event queues
+battle,func_800A7254,QueueBattleEvent,puts an event with an actor and a value in one of the battle's event queues
+battle,func_800A72C8,RunBattleEvents,carries out all events that wait in one event queue
+battle,func_800A73C0,StepUseMagic,the argument is the number of a spell
+battle,func_800A73D8,StepUseSummon,the argument is the number of a summon
+battle,func_800A73F8,StepUseItem,the argument is an item to use
+battle,func_800A7458,StepThrowWeapon,the argument is a weapon to throw
+battle,func_800A7560,StepThrowGil,"the argument is an amount of gil to throw, in tens"
+battle,func_800A76AC,StepUseEnemySkill,the argument is the number of an enemy skill
+battle,func_800A76CC,StepChangeRow,the actor changes its row
+battle,func_800A7784,StepNothing,does nothing
+battle,func_800A778C,StepUseLimit,the argument is the number of a limit
+battle,func_800A784C,StepUseEnemyAttack,the argument is the place of an enemy's attack in the list of the scene
+battle,func_800A7940,StepManipulate,the action puts its target under control
+battle,func_800A795C,StepShowText,shows the argument as a text
+battle,func_800A79A8,StepTargetSelf,the actor is its own target
+battle,func_800A79CC,StepLoadAttackRecord,fills the current attack from the attack's record
+battle,func_800A80DC,StepLoadItemRecord,fills the current attack from the item's record
+battle,func_800A81B8,StepLoadWeapon,fills the current attack from the weapon in the actor's hand
+battle,func_800A8424,StepPlayAnimation,the actor plays its animation without a hit on anyone
+battle,func_800A8528,StepStrikeFourTimes,the action strikes four times
+battle,func_800A853C,StepRunTargetScripts,runs the scripts of the targets for the event the argument names
+battle,func_800A85A0,StepStrikeTwice,the action strikes twice
+battle,func_800A85B4,StepPoison,prepares the damage of poison
+battle,func_800A85FC,StepAttackByOther,another actor makes the attack in place of the actor
+battle,func_800A866C,StepSense,shows what is known of each target
+battle,func_800A8A6C,StepMimic,does again what the party did last
+battle,D_80062D78,heldButtons,"buttons that are held now, one bit each"
+battle,D_80063014,currentAttack,the action at work as its steps hand it to each other
+battle,D_80062F54,currentBattleFormation,number of the formation that is being fought
+battle,D_80082884,characterAiScripts,the battle scripts of the characters
+battle,D_800707BC,battleRequest,the battle to load and how it ended
+battle,D_800707C4,commandRecords,facts about each battle command
+battle,D_800708C4,attackRecords,facts about each common attack
+battle,D_80071C24,accessoryRecords,facts about each accessory
+battle,D_80071E44,armorRecords,facts about each armour
+battle,D_800722CC,itemRecords,facts about each item
+battle,D_800738A0,weaponTable,the data of all weapons
+battle,D_8009C6E4,savedGame,the saved game
+battle,D_8009D84C,memberBattleRecords,"the battle values of the three party members, 0x440 bytes each"
+battle,D_800A0000,commandStarts,"animation, damage formula and flags each command starts with"
+battle,D_800A0098,commandSteps,"the lists of steps of all commands, one after the other"
+battle,D_800A0108,effectKindChanges,which commands are shown as another command
+battle,D_800A01A8,memberHurtAnimations,the animations a party member plays when it is hit
+battle,D_800A0278,randomReactionCommands,the seven commands a reaction can draw from
+battle,D_800A0280,reactionPickers,"the routines that draw a command, a spell or a summon"
+battle,D_800A028C,reactionCommands,the command that belongs to each kind of reaction
+battle,D_800A02A0,skillAnimations,"the animation for each attack from 96 on, 255 for none of its own"
+battle,D_800A04D0,timedStatusBits,the status bit that belongs to each of the status timers
+battle,D_800E7A38,turnActor,"the actor whose turn it is, -1 for none"
+battle,D_800E7A48,readyActors,"the actors in line for a command, 255 for a free place"
+battle,D_800E7A58,characterAiScriptSets,which set of battle scripts each character uses
+battle,D_800E7B1C,battleEventRoutines,the routines of the three event queues
+battle,D_800E7B28,commandStepRoutines,the routine of each step
+battle,D_800F3896,battleInputWindow,"the battle window that has the input; 0 while a target is chosen, -1 for none"
+battle,D_800F38AC,commandStepStarts,where the steps of each command begin
+battle,D_800F3944,animRecordCount,number of animation records in the list
+battle,D_800F3948,targetResultCount,number of target results in the list
+battle,D_800F394C,nextDamageRecord,place of the next damage record
+battle,D_800F3950,savedAnimRecordCount,number of animation records that is gone back to
+battle,D_800F3954,savedTargetResultCount,number of target results that is gone back to
+battle,D_800F3958,playerCommands,the ring of commands that wait for the action queue
+battle,D_800F39D8,playerCommandRead,place of the next command to take from the ring
+battle,D_800F39DC,playerCommandWrite,place of the next command to put in the ring
+battle,D_800F39E0,battleMenuState,what the player is doing in the battle menus
+battle,D_800F39E4,battleMenuStateTime,how long the state of the menus has lasted
+battle,D_800F39E8,countdownFrames,frames counted for the shrinking gauges of the final duel
+battle,D_800F39EC,battlePromptAnswer,the answer to a question asked in battle
+battle,D_800F39F0,firstCommands,the first command of each party member
+battle,D_800F3A04,attackCommands,the plain attack that can replace the first command
+battle,D_800F3A18,returnedItemRead,place of the next returned item to take from the ring
+battle,D_800F3A1C,returnedItemWrite,place of the next returned item to put in the ring
+battle,D_800F3A20,returnedItems,the ring of items that go back to the battle items
+battle,D_800F3A40,reservedItems,the items that are set aside and for whom
+battle,D_800F3A80,battleMessageTexts,the battle messages that are kept
+battle,D_800F4280,battleMessagePlaces,where each battle message begins
+battle,D_800F4300,battleMessageEnd,where the next battle message goes
+battle,D_800F4304,nextBattleMessage,number of the next battle message
+battle,D_800F4308,battleEvents,the three queues of events
+battle,D_800F4908,battleEventRead,place of the next event to carry out in each queue
+battle,D_800F4914,battleEventWrite,place of the next event to put in each queue
+battle,D_800F5BB8,battleWork,all the rules of the battle keep from one action to the next
+battle,D_800F7DE8,battleTimeStopped,1 while the turn gauges stand still
+battle,D_800F83A4,battleScriptVars,what the battle scripts can read and write
+battle,D_800F9DA4,battleMessageFlags,2 while a battle message is on the screen; bit 1 would keep the turn gauges still
+battle,D_800F9F3C,damageRecords,damage numbers and hit sounds of the queued animations
+battle,D_800FA9D0,targetResults,what each animation does to each of its targets
+battle,D_800FAFDC,cinematicEffectActive,1 while an effect has the camera and the menu text is hidden
+battle,D_801517B8,mimicActionsLeft,number of mimicked actions still to come that are not counted as turns
+battle,D_801518E4,battleModels,the model of each actor
+battle,D_80163614,battleSetup,setup record of the battle and what the drawing side reads
+battle,D_801636B8,shownActors,what the drawing side of the battle needs to know of each actor
+battle,D_80163790,savedPartyMembers,the party as it was at the start of the battle
+battle,D_80163798,animRecords,"the list of animations and changes to be shown, in order"
+battle,D_80163C7C,battleShowState,"how far the battle picture is: 4 running, 5 ending, otherwise loading"
+battle,D_80166F74,battleItemRows,"rows of two items in the battle's item list, three at least"
+battle,D_80166F75,battleItemsChanged,"set when an item was used or added, so the open item list starts again"
+battle,D_801671B8,battleItems,the 320 item places of the party during the battle

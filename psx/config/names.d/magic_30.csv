@@ -1,0 +1,136 @@
+segment,token,name,meaning
+m_odin2,func_801B114C,DrawOdinSwordBodyPart,draws one part of an actor's body with a palette and texture place of its own
+m_odin2,func_801B1C40,DrawOdinSwordGlow,draws the glow round the summon's sword
+m_odin2,func_801B2400,DrawOdinSwordSky,draws the clouds of the night sky
+m_odin2,func_801B25F8,DrawOdinSwordMoon,draws the moon behind the clouds
+m_odin2,func_801B26D0,DrawOdinSwordRock,draws the rock the summon stands on
+m_odin2,func_801B27A8,DrawOdinSwordMist,draws the mist at the rock
+m_odin2,func_801B29C8,DrawOdinSwordTargetBody,draws the body of an actor
+m_odin2,func_801B2B20,DrawOdinSwordTargetPicture,draws an actor into a square of the video RAM
+m_odin2,func_801B2D88,InitOdinSwordCutHalves,prepares the two halves of a target's picture
+m_odin2,func_801B2F70,MoveOdinSwordCutHalf,moves one half of a target's picture along the cut
+m_odin2,func_801B30B4,DrawOdinSwordCutTarget,cuts one target in two
+m_odin2,func_801B33DC,CutOdinSwordTargets,"goes from target to target, shows each one and cuts it"
+m_odin2,func_801B379C,DrawOdinSwordSmoke,draws one puff of smoke from the summon
+m_odin2,func_801B3860,StartOdinSwordSmoke,starts some puffs of smoke at the summon
+m_odin2,func_801B3A10,DrawOdinSwordAfterimage,draws one faint copy of the sword
+m_odin2,func_801B3B3C,StartOdinSwordAfterimages,leaves a faint copy of the sword in each frame of a swing
+m_odin2,func_801B3D10,DrawOdinSwordTrailPiece,draws one piece of the trail behind the sword
+m_odin2,func_801B3F54,BuildOdinSwordTrail,builds the trail of the sword during a swing
+m_odin2,func_801B4434,ToggleOdinSwordTargetsHeld,makes the bodies of all targets stand still or lets them move again
+m_odin2,func_801B447C,MoveOdinSwordRider,moves the summon through his whole appearance
+m_odin2,func_801B4B98,InvertOdinSwordPalettes,turns the kept palettes into grey ones with light and dark changed over
+m_odin2,func_801B4C38,FlashOdinSwordStroke,the flash of one stroke
+m_odin2,func_801B4DD4,RunOdinSwordScene,starts every part of the summon at its frame
+m_odin2,func_801B5264,StartOdinSwordScene,starts the summon Odin who cuts all enemies with his sword
+m_odin2,D_801B53B0,odin_sword_textures,textures of the summon
+m_odin2,D_801DC83C,odin_sword_smoke_animation,animation of the smoke
+m_odin2,D_801DCCA8,odin_sword_summon_matrix,the summon's own space
+m_odin2,D_801DCCC8,odin_sword_summon_turn,turn of the summon's own space
+m_odin2,D_801F1A4C,odin_sword_camera_script_1,first of the two camera scripts
+m_odin2,D_801F1B44,odin_sword_camera_script_2,second of the two camera scripts
+m_odin2,D_801F1C5C,odin_sword_cloud_request,request that draws the clouds
+m_odin2,D_801F1C68,odin_sword_cloud_scroll,how far the clouds have moved
+m_odin2,D_801F1C6C,odin_sword_moon_request,request that draws the moon
+m_odin2,D_801F1C78,odin_sword_rock_request,request that draws the rock
+m_odin2,D_801F1C88,odin_sword_rock_matrix,matrix of the rock
+m_odin2,D_801F1CA8,odin_sword_rock_work,working matrix of the rock
+m_odin2,D_801F1CAC,odin_sword_mist_request,request that draws the mist
+m_odin2,D_801F1CB8,odin_sword_mist_matrix,matrix of the mist
+m_odin2,D_801F1CD8,odin_sword_mist_scroll,how far the mist has moved
+m_odin2,D_801F1CDC,odin_sword_clearing_tile,tile that empties the target's picture
+m_odin2,D_801F1CEC,odin_sword_zero_point,the point nought
+m_odin2,D_801F1CF4,odin_sword_picture_area,where in the video RAM the target's picture lies
+m_odin2,D_801F1CFC,odin_sword_half_set,which of the two sets of halves is drawn
+m_odin2,D_801F1D04,odin_sword_cut_work,working memory for the cut
+m_odin2,D_801F1D08,odin_sword_smoke_request,request that draws the smoke
+m_odin2,D_801F1D14,odin_sword_smoke_parts,parts of the body the smoke comes from
+m_odin2,D_801F1D20,odin_sword_afterimage_request,request that draws a copy of the sword
+m_odin2,D_801F1D30,odin_sword_afterimage_work,working matrix of a copy
+m_odin2,D_801F1D34,odin_sword_trail_colour,colour of the trail
+m_odin2,D_801F1D38,odin_sword_blade_ends,the two ends of the blade
+m_odin2,D_801F1D48,odin_sword_trail_work,working memory for the trail
+m_odin2,D_801F1D4C,odin_sword_rider_place,place of Odin in the summon's space
+m_odin2,D_801F1D54,odin_sword_summon_actor,the summon as an actor of the battle
+m_odin2,D_801F1D58,odin_sword_shade_matrix,matrix of the model on the ground under Odin
+m_odin2,D_801F1D78,odin_sword_shade_request,request that draws the model on the ground
+m_odin2,D_801F1D88,odin_sword_glow_request,request that draws the glow of the sword
+m_odin2,D_801F1D98,odin_sword_glow_shown,set while the glow is drawn
+m_odin2,D_801F1D9C,odin_sword_glow_count,frame of the glow
+m_odin2,D_801F1DA0,odin_sword_rider_work,working memory for Odin's place
+m_odin2,D_801F1DAC,odin_sword_palette_source,area the actors' palettes are read from
+m_odin2,D_801F1DB4,odin_sword_palette_target,area the kept palettes are written to
+m_odin2,D_801F1E20,odin_sword_picture_order,order list for the target's picture
+m_odin2,D_801F5E20,odin_sword_picture_offset,where the target's picture is drawn to
+m_odin2,D_801F5E24,odin_sword_offset_command,command that sets the place of drawing
+m_odin2,D_801F5E30,odin_sword_area_command,command that sets the area of drawing
+m_odin2,D_801F5E3C,odin_sword_settings_command,command that brings back the drawing settings
+m_odin2,D_801F5E7C,odin_sword_cut_slope,slope of the cut
+m_odin2,D_801F5E80,odin_sword_first_half_shift,how far the first half has moved
+m_odin2,D_801F5E84,odin_sword_second_half_shift,how far the second half has moved
+m_odin2,D_801F5E88,odin_sword_half_speed,speed of the halves
+m_odin2,D_801F5E8C,odin_sword_half_colour,"colour that is counted down, nothing uses it"
+m_odin2,D_801F5E90,odin_sword_half_colour_step,what is taken off that colour in a frame
+m_odin2,D_801F5E94,odin_sword_cut_aim,the point the camera looks at during the cuts
+m_odin2,D_801F5E9C,odin_sword_cut_eye,place of the camera's eye during the cuts
+m_odin2,D_801F5EA4,odin_sword_afterimage_matrices,matrices of the copies of the sword
+m_odin2,D_801F5FC4,odin_sword_trail_edges,edges of the trail
+m_odin2,D_801F6210,odin_sword_palette_move,command that copies palettes in the video RAM
+m_odin2,D_801F6238,odin_sword_view_matrix,the summon's own space as it is seen
+m_odin2,D_801F6258,odin_sword_targets,the targets as a set of bits
+m_odin2,D_801F625C,odin_sword_cut_frames,how many frames all cuts take together
+m_odin2,D_801F6260,odin_sword_kept_palettes,copy of the actors' palettes
+m_odin2,D_801F7260,odin_sword_kept_flags,display flags of the targets before the cut
+m_odin2,D_801F7270,odin_sword_script_frames,the frames of all cuts as the camera script reads them
+m_odin2,D_801F7284,odin_sword_half_quads,"quads of the two halves, two sets"
+m_odin2,D_801F7324,odin_sword_half_corners,corners of the two halves
+m_oil,func_801B008C,DrawOilSplash,draws one splash of oil at the target
+m_oil,func_801B03B4,DrawOilPuddle,draws the puddle of oil under the target
+m_oil,func_801B057C,RunOilEffect,runs the attack Oil on one target
+m_oil,func_801B0AC4,StartOilOnTargets,starts the attack Oil on all its targets
+m_oil,D_801B0B40,oil_textures,textures of the attack
+m_oil,D_801D4708,oil_splash_request,request that draws a splash
+m_oil,D_801D4714,oil_splash_animations,animations of the kinds of splash
+m_oil,D_801D4746,oil_puddle_fade,count the puddle's fade is made from
+m_oil,D_801D4748,oil_puddle_request,request that draws the puddle
+m_oil,D_801D4758,oil_puddle_models,the eight shapes of the puddle
+m_oil,D_801EC778,oil_packets,where the effect puts its next drawing command
+m_onpa,func_801B0080,DrawSoundWaveSpark,draws one spark that flies away from the target
+m_onpa,func_801B0158,DrawSoundWaveRing,draws one ring of sound on its way to the target
+m_onpa,func_801B02D0,RunSoundWaveEffect,runs the attack Sound Wave on one target
+m_onpa,func_801B04DC,StartSoundWaveOnTarget,starts the attack Sound Wave on one target
+m_onpa,func_801B059C,StartSoundWaveOnTargets,starts the attack Sound Wave on all its targets
+m_onpa,D_801B0894,sound_wave_spark_animation,animation of a spark
+m_onpa,D_801B0AF8,sound_wave_spark_request,request that draws a spark
+m_onpa,D_801B0B04,sound_wave_ring_request,request that draws a ring
+m_onpa,D_801B0B14,sound_wave_ring_turn,turn that lays the ring's model across its way
+m_onpa,D_801C0B1C,sound_wave_packets,where the effect puts its next drawing command
+m_onsen,func_801B05AC,RunHotSpringEffect,runs the attack on one target and lays a grey over the picture
+m_onsen,D_801B0D38,hot_spring_light,brightness of the grey over the picture
+m_osen,func_801B008C,DrawPollutionExplosion,draws one explosion at a target
+m_osen,func_801B0174,DrawPollutionSpark,draws one spark at a target
+m_osen,func_801B02DC,DrawPollutionScreenPicture,draws a picture that turns in front of the whole view
+m_osen,func_801B040C,DrawPollutionRibbon,draws a ribbon that waves to the sides
+m_osen,func_801B0718,DrawPollutionSlime,draws one drop of slime on its way to the targets
+m_osen,func_801B08F0,DrawPollutionBackdrop,draws a model far in front of the camera
+m_osen,func_801B0AA0,RunPollutionEffect,starts every part of the attack at its frame
+m_osen,func_801B100C,StartPollutionTask,starts the attack on all its targets at once
+m_osen,D_801B10DC,pollution_textures,textures of the attack
+m_osen,D_801D27BC,pollution_explosion_frames,length of the explosion's animation
+m_osen,D_801D2944,pollution_spark_frames,length of the spark's animation
+m_osen,D_801D2A08,pollution_slime_animation,animation of the slime
+m_osen,D_801D2CD0,pollution_explosion_request,request that draws an explosion
+m_osen,D_801D2CDC,pollution_spark_request,request that draws a spark
+m_osen,D_801D2CE8,pollution_screen_request,request that draws the picture in front of the view
+m_osen,D_801D2CF4,pollution_screen_light,count the light of that picture is made from
+m_osen,D_801D2CF8,pollution_slime_request,request that draws the slime
+m_osen,D_801D2D04,pollution_backdrop_fade,count the backdrop's fade is made from
+m_osen,D_801D2D08,pollution_backdrop_scale,size of the backdrop
+m_osen,D_801D2D18,pollution_backdrop_request,request that draws the backdrop
+m_osen,D_801EAD48,pollution_packets,where the effect puts its next drawing command
+m_osen,D_801EAD4C,pollution_targets,the targets as a set of bits
+m_otsunami,func_801B0BC8,StartBigWaveTask,starts the attack with the great wave
+m_otsunami,D_801B0D20,big_wave_textures,textures of the attack
+m_otsunami,D_801C0F70,big_wave_direction,which way the wave runs
+m_otsunami,D_801D8F90,big_wave_sines,table of sines
+m_otsunami,D_801DAF90,big_wave_targets,the targets as a set of bits

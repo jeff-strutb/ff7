@@ -1,0 +1,202 @@
+segment,token,name,meaning
+world,func_800B5C7C,DrawWorldEntityShadow,draws the shadow of an entity on the ground
+world,func_800B5DD8,RestoreWorldModel,has all parts of a model drawn again
+world,func_800B5E28,PrepareWorldModel,"sets place, angles, light and animation of a model and draws it"
+world,func_800B624C,SetWorldModelColor,sets the colour a model is drawn with
+world,func_800B6348,KeepWorldMusic,keeps the pieces of music that came with the map's first file
+world,func_800B63E0,SetWorldMusicChangeOn,lets the music change with the place or holds it
+world,func_800B63F0,PlayWorldMusic,starts a piece of music of the world map
+world,func_800B64A0,RestartWorldMusic,starts the present piece of music again
+world,func_800B64C8,GetWorldMusic,gives the piece of music that plays
+world,func_800B64D8,PlayWorldSound,plays a sound effect
+world,func_800B650C,EndWorldSounds,ends the sounds of the world map
+world,func_800B6570,SetWorldMusicVolume,sets the volume of the music
+world,func_800B65E0,SetWorldVehicleSound,plays the lasting sound of a vehicle; its negative number stops it
+world,func_800B667C,ResetWorldModels,clears the table of loaded models
+world,func_800B6724,LightWorldModel,gives a model that was just loaded its light
+world,func_800B69A4,LoadWorldLeaderModel,starts loading the model of the party's leader
+world,func_800B6A4C,SetUpWorldLeaderModel,makes the leader's model ready to be drawn
+world,func_800B6AEC,FinishWorldLeaderModel,goes on when the file of the leader's model is in memory
+world,func_800B6B28,SetUpWorldModelSet,makes the map's own set of models ready to be drawn
+world,func_800B6C84,LoadWorldExtraModels,starts loading the extra models
+world,func_800B6D10,SetUpWorldExtraModels,marks the extra models as loaded
+world,func_800B6DCC,FinishWorldExtraModels,goes on when the file of the extra models is in memory
+world,func_800B6E08,GiveUpWorldExtraModels,gives up the extra models
+world,func_800B6E78,UpdateWorldModelLoad,"goes on loading models, once in each frame"
+world,func_800B6EFC,GetWorldModel,gives the loaded model of a model number
+world,func_800B7104,SetWorldModelSet,chooses the map's own set of models
+world,func_800B7134,CancelWorldModelLoad,stops loading models
+world,func_800B715C,SetHighwindUpgraded,sets whether the airship flies with its jets
+world,func_800B716C,IsHighwindUpgraded,tells whether the airship flies with its jets
+world,func_800B717C,GetWorldStoryStage,turns the story progress into the number of a stage of the world map
+world,func_800B7200,IsWorldStoryAt1000To1199,says whether the story's progress is from 1000 to 1199
+world,func_800B7218,GetSavedWorldMapKind,gives the kind of map from the saved state
+world,func_800B7228,LoadWorldState,"puts entities, view and options back from the saved state"
+world,func_800B7480,SaveWorldState,"writes entities, view and options into the saved state"
+world,func_800B7620,EndWorldMap,gives the reason why the map ends and saves its state
+world,func_800B76A8,BoardSavedVehicle,puts the player on the vehicle he was saved on
+world,func_800B7714,SetWorldFieldEntry,looks up the place in a field for an entry number of the table
+world,func_800B77A8,SetWorldBattle,sets the battle the world map ends with
+world,func_800B77F4,StartWorldCountdown,starts the countdown
+world,func_800B7820,EndWorldCountdown,ends the countdown
+world,func_800B7838,SetWorldExitKindTwo,sets the end reason to 2
+world,func_800B785C,GetWorldExitKind,gives the reason why the map ends or was left
+world,func_800B786C,GetWorldExitNumber,gives the number that goes with the reason
+world,func_800B787C,UpdateFieldParty,brings the field's party up to that of the menu
+world,func_800B79B8,GetPartyLeaderModel,"gives the model for the party's leader: 0 Cloud, 1 Tifa, 2 Cid"
+world,func_800B7A40,UpdateWorldPartyAfterMenu,changes the player's model when the menu changed the party
+world,func_800B7AC0,SaveWorldPlaceName,writes the name of the region into the saved state
+world,func_800B7B1C,SetBattleChocoboRating,keeps how good the chocobo of the coming battle is
+world,func_800B7B2C,GetBattleChocoboRating,gives how good the chocobo of the last battle is
+world,func_800B7B3C,GetBattleExitFlag8,gives bit 3 of the flags the last battle left
+world,func_800B7B54,GetEncounterRate,"gives how often battles come, as the party's equipment has it"
+world,func_800B7B78,GetPreemptiveRate,"gives the chance of a first strike, as the party's equipment has it"
+world,func_800B7BA0,AreBackAttacksHalved,says whether the party's equipment halves the attacks from behind
+world,func_800B7BB0,GetChocoboLure,gives how strongly the party's equipment lures chocobos
+world,func_800B7BC0,MayYuffieAppear,says whether Yuffie may appear
+world,func_800B7BD0,MayBackAttackCome,says whether attacks from behind may come: always
+world,func_800B7BD8,MaySideAttackCome,says whether an attack from the side may come: with two members or more
+world,func_800B7C14,MayPincerAttackCome,says whether an attack from both sides may come: always
+world,func_800B7C1C,ResetWorldEncounters,clears the counter that leads to a battle
+world,func_800B7C44,DelayWorldEncounters,keeps battles away for some time
+world,func_800B7C58,DelayWorldEncountersShortly,keeps battles away for a short time
+world,func_800B7C6C,SetWorldEncountersOn,switches battles on the map on or off
+world,func_800B7C7C,ChooseWorldBattle,"says whether a battle comes now, and which"
+world,func_800B832C,UpdateWorldEncounters,counts the player's steps and starts a battle by chance
+world,func_800B8488,StartWorldMessages,resets the message window of the world map
+world,func_800B84D8,ShowWorldMessage,shows a message
+world,func_800B851C,ShowWorldChoice,shows a message with a choice
+world,func_800B857C,IsWorldMessageOpen,says whether the message window is open
+world,func_800B858C,CloseWorldMessage,closes the message window
+world,func_800B85D4,UpdateWorldMessages,moves and draws the message window
+world,func_800B86C4,GetWorldChoice,gives the line the player chose
+world,func_800B86E8,SetWorldMessageRect,sets the place and size of the message window
+world,func_800B8720,SetWorldMessageStyle,sets how the message window looks and closes
+world,func_800B8750,ShowDebugValue,empty: showed a value for a test
+world,func_800B8758,ShowDebugError,empty: showed an error for a test
+world,func_800B8760,InitWorldWindows,sets the message windows up
+world,func_800B87D8,ResetWorldWindow,resets a message window
+world,func_800B8A98,ClearWorldWindows,closes the message windows at once
+world,func_800B95E8,PlayWorldChoiceSound,plays the sound of the hand in a choice
+world,func_800B9B2C,WriteWorldMessage,writes the next letters of a message into its window
+world,func_800BAC70,ShrinkWorldWindow,closes a message window by one step
+world,func_800BAE60,GetWorldMessageNumber,gives the number a text shows next
+world,func_800BB450,FormatPaddedNumber,writes a number in five places with letter 63 in front instead of zeros
+world,func_800BB650,CopyWorldPlaceName,writes one of the map's texts where the menu shows the name of the place
+world,func_800BB8B0,ResetWorldBoarding,clears what the player is getting on or off
+world,func_800BB8E8,StepPlayerAside,"moves the player off the thing he got off, or out of a place he may not be in"
+world,func_800BB9A0,PushRiderModel,keeps the model the player had before he got on something
+world,func_800BB9D0,PopRiderModel,takes back the model the player had before
+world,func_800BBA0C,GetRiderModel,gives the model the player had before
+world,func_800BBA34,SetWalkingModel,"changes the first model that waits below, the one on foot"
+world,func_800BBA44,IsPlayerRiding,says whether the player is on something
+world,func_800BBA5C,BoardWorldEntity,has the player get on the entity he stands at
+world,func_800BBBB0,MayDismountHere,says whether the player may get off on the ground below
+world,func_800BBC4C,StartWorldDismount,starts getting off what the player rides
+world,func_800BBD0C,RequestWorldDismount,asks for the player to get off what he rides
+world,func_800BBD20,UpdateWorldBoarding,does the steps of getting on and off vehicles and chocobos
+world,func_800BC1AC,GetWorldDismountStep,gives the step reached in getting off
+world,func_800BC1BC,SetTakeOffAllowed,sets whether model 5 changes between ground and air when the player asks to get on
+world,func_800BC1CC,InitWorldRadar,makes the polygons of the radar
+world,func_800BC420,DrawWorldRadar,draws the small map or the large one with its markers
+world,func_800BC9E8,SetWorldRadarMode,"chooses between the small map, the large one and none"
+world,func_800BCA38,GetWorldRadarMode,gives which map is shown
+world,func_800BCA48,LeaveHighwindRadar,takes the large map of the airship away when the player gets off
+world,func_800BCA78,BendWorldBlock,copies the corners of a block to the fast RAM and bends the ground down at a distance
+world,func_800BCB2C,ProjectWorldBlock,projects the corners of a block in the fast RAM
+world,func_800BCBE8,DrawWorldTriangles,draws the triangles of a block of ground
+world,func_800BCECC,GetTriangleHeight,"says whether a point lies above a triangle of the ground, and how high the ground is there"
+world,func_800C3DB0,SetModelPartBlend,"makes a part of a model see-through and drawn in its texture's own colours, or takes that back"
+world,func_800C6598,GetWorldModelSize,gives how much memory a model takes for its matrices and packets
+world,D_800BD130,world_ordering_table,the ordering table of the picture that is made
+world,D_800BD134,world_near_depth,depth up to which ground can cover the view
+world,D_800BD138,world_fog_start,depth from which the ground gets darker; 0 for no fog
+world,D_800BD13C,worldViewBlocked,set when near ground covers the middle of the screen
+world,D_800BD148,world_ground_textures,colour table and texture page of each texture of the ground
+world,D_800BD948,yuffieEncounters,"battles against Yuffie, each for party levels up to a limit"
+world,D_800BD968,chocobo_ratings,the 32 battles with a chocobo and how good it is
+world,D_800BD9E8,world_encounters,battles for each of 16 regions and four kinds of ground
+world,D_800BF5F0,worldFieldEntries,places in fields the world map leads to
+world,D_800C70DC,model_tints,colours SetWorldModelColor chooses from
+world,D_800C7114,world_model_sets,for each of the map's sets which model a number has
+world,D_800C72B4,encounter_grounds,"the four kinds of ground with battles of their own, for each region"
+world,D_800C72F4,yuffie_chances,"chance out of 256 that Yuffie comes, for each region"
+world,D_800C7304,digit_letters,the letters of the ten digits
+world,D_800C7314,radar_large_polygons,"the large map, one for each picture buffer"
+world,D_800C7364,radar_small_sprites,"the small map, one for each picture buffer"
+world,D_800C738C,radar_arrows,the triangle that shows where the view looks
+world,D_800C73C4,radar_marker_colors,colour of each marker
+world,D_800C73DC,radar_marker_models,model whose place each marker shows; the first is the player
+world,D_800C74C4,world_model_files,sector and size of the three leader models and the extra ones
+world,D_800C752C,world_model_ordering,picture buffer and ordering table as the drawing of models takes them
+world,D_8010CB20,world_vehicle_sound,number of the lasting sound that plays
+world,D_8010D9C0,world_music_data,the seven pieces of music
+world,D_801159C0,world_music_pieces,where each piece of music starts
+world,D_801159DC,world_music_may_change,1 when the music changes with the place
+world,D_801159E0,world_music,number of the piece of music that plays
+world,D_801159E8,world_model_slots,"for each model number which loaded model it has, -1 for none"
+world,D_80115A14,extra_model_ready,for each model number whether its packets are made
+world,D_80115A40,extra_model_file,file with the extra models
+world,D_80115A44,extra_model_packets,memory for the next packets of the extra models
+world,D_80115A48,leader_model_loaded,1 when the leader's model can be drawn
+world,D_80115A4C,model_set_loaded,1 when the map's own set can be drawn
+world,D_80115A50,extra_models_loaded,1 when the extra models can be drawn
+world,D_80115A58,world_model_set,number of the map's own set of models
+world,D_80115A5C,leader_model,number of the leader's model
+world,D_80115A60,world_model_loading,1 while a file with models is loaded
+world,D_80115A64,section_load_delay,frames until the loading of map sections goes on
+world,D_80115A68,highwind_upgraded,1 when the airship flies with its jets
+world,D_8011626C,world_exit_kind,"reason why the map ends or was left: 0 a field, 1 a battle, or 2"
+world,D_80116270,world_exit_number,number that goes with the reason
+world,D_80116274,world_exit_battle,battle the map ends with
+world,D_80116278,world_countdown_started,1 when a countdown was started on the map
+world,D_8011627C,encounter_steps,steps counted towards the next try for a battle
+world,D_80116280,world_encounters_on,1 when battles may come
+world,D_80116284,world_encounter_danger,grows until a battle comes
+world,D_80116288,choice_first_line,first line of the choice in the message
+world,D_8011628C,choice_last_line,last line of the choice in the message
+world,D_80116290,choice_line,line the player chose
+world,D_80116298,message_texts,the texts of the map with their table
+world,D_8011629C,message_hold_frames,how long the button that speeds up the text is held
+world,D_801162A0,message_credit,what is left for writing letters in this frame
+world,D_801162AC,message_name_at,letter reached in a name inside the text
+world,D_801162B0,message_from,letter of the text that comes next
+world,D_801162B4,message_page,letters of the page that is shown
+world,D_801163B4,message_number_kinds,for each of the four numbers of a window where it comes from
+world,D_801163B8,message_numbers,the four numbers of a window or where they are kept
+world,D_801163C0,message_number,which of the four numbers comes next
+world,D_801163C4,message_number_at,"letter reached in a number, -1 before its first"
+world,D_801163C8,message_number_text,letters of the number that is written
+world,D_801163D0,message_wait,frames a text waits
+world,D_801163D4,dismount_step,step reached in getting off
+world,D_801163D8,boarding_wait,frames until getting on or off is possible again
+world,D_801163DC,dismount_button_frames,frames the button for getting off is held
+world,D_801163E0,rider_models,"models the player had before, the one on foot first"
+world,D_801163E8,rider_models_end,end of that list
+world,D_801163EC,take_off_allowed,1 when model 5 may change between ground and air
+world,D_801163F0,radar_markers,the markers on the radar for each picture buffer
+world,D_801164B0,radar_map_modes,draw mode for the small map
+world,D_801164C8,radar_marker_modes,draw mode for the markers
+world,D_801164E0,radar_arrow_modes,draw mode for the arrow
+world,D_801164F8,world_radar_mode,"0 the small map, 1 the large one, 2 none"
+world,D_801164FC,kept_radar_mode,the map chosen outside the airship
+world,D_80116500,radar_scale,"scale of the radar: 8 for the small map, 24 for the large one"
+world,D_80116510,previous_world_music,the piece of music before the present one
+world,D_8013A800,model_set_count,number of models in the map's own set
+world,D_8013A804,model_set_models,the models of the map's own set
+world,D_8014A608,leader_textures_at,where the pictures of the leader's model start in its file
+world,D_8014A610,leader_model_slot,the leader's model
+main,D_80083274,fieldWindows,the message windows
+main,D_8008326C,windowOwner,"entity each message window belongs to, 255 for none"
+main,D_800722C4,currentEntity,"entity whose script runs, 255 for none"
+main,D_80071E2C,openWindowCount,number of open message windows
+main,D_8009C6DC,fieldScript,the file with scripts and texts
+main,D_8009C6E0,fieldState,the state of the field that scripts and engine share
+main,D_8009D288,savedVars,variables of the scripts that are saved with the game
+main,D_80075E24,tempVars,variables of the scripts that are not saved
+main,D_8009D268,countdownTime,"time left on the countdown, in seconds"
+main,D_8009D5F0,mapName,name of the place as the menu shows it
+main,D_8009D7D0,fieldMessageSpeed,"how fast field messages are written, set in the options"
+main,D_800707BE,battleExitFlags,flags a battle leaves behind
+main,D_8009A004,sound_first_value,first value of the command for the sound driver
+main,D_8009A008,sound_second_value,second value of the command for the sound driver

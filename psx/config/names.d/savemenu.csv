@@ -1,0 +1,86 @@
+segment,token,name,meaning
+savemenu,func_801D05C0,PrepareSaveMenu,"sets the first step, puts video memory aside, loads the portraits and makes the cards ready"
+savemenu,func_801D0670,RestoreSaveVideoMemory,puts the video memory back as it was before the save screen
+savemenu,func_801D06B0,UpdateSaveMenu,draws the save screen and does what the buttons ask for one picture
+savemenu,func_801D1774,RunSaveMenu,runs the save screen by itself until the player leaves it
+savemenu,func_801D1950,ComputeSaveChecksum,works out the 16 bit checksum of a saved game
+savemenu,func_801D19C4,PrepareMemoryCards,opens the events of the memory cards and forgets the state of both slots
+savemenu,func_801D1BA4,CloseMemoryCards,does nothing; it is called when a screen closes
+savemenu,func_801D1BAC,TestCardEvent,asks if one of the eight events of the card has come; nothing calls it
+savemenu,func_801D1BE0,AreFileNamesEqual,tells whether two names of files are the same
+savemenu,func_801D1C2C,FindSaveFiles,finds which of the fifteen files lie on a card
+savemenu,func_801D1D1C,GetSavePreview,gives the preview of one file of the list
+savemenu,func_801D1D40,ReadSavePreview,reads the preview of one file
+savemenu,func_801D1F40,ReadSaveFile,loads a saved game
+savemenu,func_801D2150,IsRareShiftJisByte,tells whether a byte begins one of the rarer letters of Shift-JIS; nothing calls it
+savemenu,func_801D2184,IsShiftJisLeadByte,tells whether a byte begins a letter of two bytes in Shift-JIS; nothing calls it
+savemenu,func_801D21B8,CopySaveTitle,copies the 64 bytes of a file's title
+savemenu,func_801D21E0,SetSaveTextLength,sets how many letters the next names may have
+savemenu,func_801D21F0,CopySaveText,copies a name up to its closing 255
+savemenu,func_801D224C,FillSavePreview,"writes the preview of a saved game: party, level, money, time, place and window colors"
+savemenu,func_801D2408,WriteSaveFile,writes the saved game to a file with its head and checksum
+savemenu,func_801D2A34,SaveGameToFile,saves the game to one of the fifteen files and brings the list up to date
+savemenu,func_801D2DA8,MoveSaveListCursor,moves the cursor of a list in the save and load screens by the buttons
+savemenu,func_801D32C0,ClearCardEvents,throws away what the card has told before
+savemenu,func_801D3318,ClearCardDriverEvents,throws away what the card's driver has told before
+savemenu,func_801D3370,WaitForCard,waits until the card answers
+savemenu,func_801D33F4,WaitForCardDriver,waits until the card's driver answers
+savemenu,func_801D3478,CheckMemoryCard,finds out whether a card is in a slot and whether it is formatted
+savemenu,func_801D3668,CheckMemoryCards,looks at both cards in every 64th frame
+savemenu,func_801D3698,TryReadSavePreview,reads the preview of one file with up to twenty tries
+savemenu,func_801D370C,DrawSavePreviewLow,draws one saved game of the list on the 320 by 240 screen
+savemenu,func_801D39C4,PrepareLoadMenu,"sets the first step, brings the title picture into the video memory and makes the cards ready"
+savemenu,func_801D3AB0,UpdateLoadMenu,draws the load screen and does what the buttons ask for one picture
+savemenu,func_801D4C38,RestoreLoadVideoMemory,puts the video memory back as it was before the load screen
+savemenu,func_801D4CC0,RunLoadMenu,runs the load screen until a game is loaded or a new one is chosen
+savemenu,D_801D4EC8,save_slot_window,the window with the two slots in the save screen
+savemenu,D_801D4ED0,save_question_window,the window that asks if the player is sure
+savemenu,D_801D4EDC,save_list_packets,"the packets of the list of files, one buffer for each picture; first it holds the title picture"
+savemenu,D_801DEEDC,save_screen_label,the word Save
+savemenu,D_801DEEE4,save_frames,three frames of a file in the list and that of the word Save
+savemenu,D_801DEF08,shift_jis_letters,"letters in Shift-JIS, two bytes each, from the blank on"
+savemenu,D_801DF120,save_icons,the fifteen pictures of the files with their palettes
+savemenu,D_801E2C78,save_file_names,the names of the fifteen files
+savemenu,D_801E2CB4,save_text_length,how many letters a name may have
+savemenu,D_801E2CB8,save_file_titles,the titles of the fifteen files in Shift-JIS
+savemenu,D_801E2CF8,load_step,what the load screen is doing
+savemenu,D_801E2CFC,save_texts,"the short texts of both screens, 36 letters each"
+savemenu,D_801E3230,card_texts,"the texts about memory cards, 48 letters each"
+savemenu,D_801E3650,load_frames,three frames of a file in the list and the window of the choice
+savemenu,D_801E3684,save_level_label,the word Level
+savemenu,D_801E368C,load_window_colours,the colours of the windows in the load screen
+savemenu,D_801E3698,new_game_chosen,1 if the player wants a new game
+savemenu,D_801E36A0,save_unused_flag,set to 0 before the files are read; nothing reads it
+savemenu,D_801E36A4,save_wait,pictures until the save screen goes on
+savemenu,D_801E36A8,save_files_unknown,1 until it is known which files lie on the card
+savemenu,D_801E36AC,save_file_read,number of the file that is read for the list
+savemenu,D_801E36B0,save_screen_state,"0 it opens, 1 open, 2 it closes, -1 closed"
+savemenu,D_801E36B4,save_picture,number of the picture
+savemenu,D_801E36B8,save_separate,the save screen runs by itself and not as a part of the menu
+savemenu,D_801E36BC,save_draw_envs,where the two pictures are drawn
+savemenu,D_801E3774,save_disp_envs,which picture is shown
+savemenu,D_801E379C,save_cursors,the cursors of the save screen by its steps
+savemenu,D_801E3850,save_step,what the save screen is doing
+savemenu,D_801E3854,save_draw_list,the drawing list of this picture
+savemenu,D_801E3858,save_draw_lists,the two drawing lists
+savemenu,D_801E3860,save_card_wait,counts down 240 pictures; until then another text says that no card is there
+savemenu,D_801E3864,save_previews,the previews of the fifteen files
+savemenu,D_801E3D50,save_file_number,number of the file that is written
+savemenu,D_801E3D54,load_screen_state,"0 it opens, 1 open, 2 it closes, -1 closed"
+savemenu,D_801E3D58,load_picture,number of the picture
+savemenu,D_801E3D5C,load_draw_list,the drawing list of this picture
+savemenu,D_801E3D60,load_draw_lists,the two drawing lists
+savemenu,D_801E3D80,load_cursors,the cursors of the load screen by its steps
+savemenu,D_801E3E34,load_draw_envs,where the two pictures are drawn
+savemenu,D_801E3EEC,load_disp_envs,which picture is shown
+savemenu,D_801E3F14,load_unused_flag,set to 0 before the files are read; nothing reads it
+savemenu,D_801E3F18,load_wait,pictures until the load screen goes on
+savemenu,D_801E3F1C,load_files_unknown,1 until it is known which files lie on the card
+savemenu,D_801E3F20,load_file_read,number of the file that is read for the list
+savemenu,D_801E3F2C,load_palette_backup,video memory at 256 493 as it was before the load screen
+savemenu,D_801E4538,save_text_backup,video memory at 384 0 as it was before the screen
+savemenu,D_801E6D38,save_header,"the head of the file: title, picture and its palette"
+savemenu,D_801E6F38,save_buffer,the file as it is read or written
+savemenu,D_801E8F38,card_states,"what is known of the two cards: present, failed, not formatted"
+savemenu,D_801E8F40,save_bytes_left,bytes that are still to read or write
+savemenu,D_801E8F44,save_portrait_backup,video memory at 832 388 as it was before the screen

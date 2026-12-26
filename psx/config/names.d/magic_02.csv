@@ -1,0 +1,203 @@
+segment,token,name,meaning
+battle,func_800D41FC,MakeMatrixRelative,"works out a matrix as seen from another one, mostly the camera"
+battle,func_800D4484,ChangeTexturePage,puts a change of the texture page into an order list
+battle,func_800D574C,GetTargetsSoundPan,gives the side a sound at the middle of the targets comes from
+m_altema,func_801B0074,RunUltimaSpark,draws one spark and moves it on
+m_altema,func_801B01E0,RunUltimaTunnel,draws one piece of the tunnel and moves it on
+m_altema,func_801B0420,RunUltimaLight,draws the light in the middle
+m_altema,func_801B0580,DrawUltimaWhiteBands,covers the screen with bands of one colour
+m_altema,func_801B0650,DrawUltimaOpeningBands,draws the white that opens from the middle of the screen
+m_altema,func_801B0850,RunUltimaScreen,"makes the screen white, opens it on the tunnel and brings the stage back"
+m_altema,func_801B0BBC,RunUltimaBurst,runs the burst of sparks and then starts the light and the bands
+m_altema,func_801B0E7C,SetUpUltima,"puts the burst in its own place, one frame after the start"
+m_altema,func_801B0EC4,StartUltimaTasks,starts the spell Ultima
+m_altema,D_801B0F54,ultima_textures,the pictures for the texture memory
+m_altema,D_801C1074,ultima_tunnel_model,the model of the tunnel
+m_altema,D_801C1810,ultima_light_model,the model of the light in the middle
+m_altema,D_801C1DEC,ultima_spark_request,how a spark is drawn
+m_altema,D_801C1DFC,ultima_spark_matrix,size and place of the spark that is being drawn
+m_altema,D_801C1E1C,ultima_stage_level,"how far the stage is mixed with black, 0x1000 for all"
+m_altema,D_801C1E20,ultima_spark_steps_x,the sparks' speeds along x
+m_altema,D_801C1E50,ultima_spark_steps_y,the sparks' speeds along y
+m_altema,D_801C1E80,ultima_spark_steps_z,the sparks' speeds along z
+m_altema,D_801D9EB0,ultima_packet,where the next drawing command goes
+m_altema,D_801D9EB4,ultima_buffer_task,the task that changes the buffer for drawing commands
+m_altema,D_801D9EB8,ultima_targets,the targets as bits
+m_angermax,func_801B0028,DrawAngermaxFlash,draws the flash of a hit for one frame
+m_angermax,func_801B00B0,DrawAngermaxCloud,draws the cloud of a hit
+m_angermax,func_801B0170,DrawAngermaxSpark,draws one spark and moves it on
+m_angermax,func_801B0350,StartAngermaxBurst,starts what is seen where a shot hits
+m_angermax,func_801B06B8,DrawAngermaxWeaponGlow,draws a glow beside the weapon; nothing starts it
+m_angermax,func_801B08C0,DrawAngermaxMuzzleFlash,draws the fire at the weapon for one frame
+m_angermax,func_801B09F0,RunAngermax,fires the shots one after the other at the targets of a list
+m_angermax,func_801B0BEC,StartAngermax,starts the limit break Angermax
+m_angermax,D_801B0C60,angermax_textures,the pictures for the texture memory
+m_angermax,D_801BD498,angermax_cloud_animation,the animated sprite of a hit's cloud
+m_angermax,D_801BDDC4,angermax_flash_request,how the flash of a hit is drawn
+m_angermax,D_801BDDD4,angermax_cloud_request,how the cloud of a hit is drawn
+m_angermax,D_801BDDE4,angermax_spark_work,"working memory of a spark, in the fast RAM"
+m_angermax,D_801BDDE8,angermax_hit_work,"working memory of a hit, in the fast RAM"
+m_angermax,D_801BDDEC,angermax_glow_corner_0,first corner of the glow beside the weapon
+m_angermax,D_801BDDF4,angermax_glow_corner_1,second corner of the glow
+m_angermax,D_801BDDFC,angermax_glow_corner_2,third corner of the glow
+m_angermax,D_801BDE04,angermax_glow_corner_3,fourth corner of the glow
+m_angermax,D_801BDE0C,angermax_glow_matrix,turn and place of the glow
+m_angermax,D_801BDE2C,angermax_glow_turn,the turn that matrix is made of
+m_angermax,D_801BDE34,angermax_glow_place,where the glow stands beside the weapon
+m_angermax,D_801BDE3C,angermax_glow_work,"working memory of the glow, in the fast RAM"
+m_angermax,D_801BDE40,angermax_muzzle_matrix_a,the first model of the fire as seen from the weapon
+m_angermax,D_801BDE60,angermax_muzzle_matrix_b,the second model of the fire as seen from the weapon
+m_angermax,D_801BDE80,angermax_muzzle_request_a,how the first model of the fire is drawn
+m_angermax,D_801BDE90,angermax_muzzle_request_b,how the second model of the fire is drawn
+m_angermax,D_801BDEA0,angermax_muzzle_work,"a matrix for the fire, in the fast RAM"
+m_angermax,D_801BDEA4,angermax_shot_target,the target of the shot that is being fired
+m_angermax,D_801BDEAC,angermax_shot_frames,the frame of each shot
+m_angermax,D_801DDED4,angermax_packet,where the next drawing command goes
+m_angermax,D_801DDED8,angermax_targets,the targets as bits
+m_angermax,D_801DDEDC,angermax_attacker,the attacker's number
+m_antlion,func_801B0B20,TakeWhirlsandGroundPicture,draws the stage's ground through a matrix into the texture memory
+m_antlion,func_801B0D60,EaseWhirlsandShare,bends an even move so that it begins or ends softly
+m_antlion,func_801B0E58,GetWhirlsandActorPlace,tells where an actor or its bone is as seen from a matrix
+m_antlion,func_801B0F48,RunWhirlsandCamera,runs a camera script
+m_antlion,func_801B1FA0,BuildWhirlsandPit,builds the mesh of the pit
+m_antlion,func_801B22D4,SetWhirlsandPit,gives the rings of the pit their heights and their light
+m_antlion,func_801B241C,DrawWhirlsandGround,draws the pit with the picture of the stage's ground
+m_antlion,func_801B290C,RunWhirlsandPit,"opens the pit, keeps it open and closes it"
+m_antlion,func_801B2A7C,RunWhirlsandGround,draws the pit's ground for 120 frames
+m_antlion,func_801B2B0C,DrawWhirlsandSand,draws one layer of sand over the pit
+m_antlion,func_801B2DF8,RunWhirlsandSand,draws the two layers of turning sand
+m_antlion,func_801B2FB0,GetWhirlsandDepth,tells how high the sand stands at a place
+m_antlion,func_801B30C4,PlaceWhirlsandActor,puts an actor on the sand and draws its shadow
+m_antlion,func_801B325C,RunWhirlsandBystander,keeps an actor that is no target on the sand
+m_antlion,func_801B338C,RunWhirlsandVictim,draws a target down to the middle of the pit
+m_antlion,func_801B3708,DrawWhirlsandGrain,draws one grain and moves it on
+m_antlion,func_801B3910,StartWhirlsandGrains,"starts the grains, up to three in each frame"
+m_antlion,func_801B3B24,StartWhirlsandActor,starts the task of one actor
+m_antlion,func_801B3BD8,RunWhirlsand,runs the effect's timetable
+m_antlion,func_801B3D30,StartWhirlsand,starts the effect Whirlsand
+m_antlion,D_801B3DE4,whirlsand_textures,the pictures for the texture memory
+m_antlion,D_801E3F04,whirlsand_turn,the turn whirlsand_space is made of
+m_antlion,D_801E3F0C,whirlsand_space,"where the pit lies, as a matrix"
+m_antlion,D_801E3F2C,whirlsand_picture_request,what to draw for the picture of the ground
+m_antlion,D_801E3F3C,whirlsand_picture_clear,the rectangle that clears the picture
+m_antlion,D_801E3F4C,whirlsand_picture_cover,the quad that goes over the picture
+m_antlion,D_801E3F74,whirlsand_camera_script,the camera script
+m_antlion,D_801E3FC8,whirlsand_pit,the mesh of the pit
+m_antlion,D_801E4014,whirlsand_ground_side,which of the ground's two sets of drawing commands is next
+m_antlion,D_801E4018,whirlsand_ground_work,working memory of the ground's drawing
+m_antlion,D_801E4020,whirlsand_sand_side,which of the sand's four sets of drawing commands is next
+m_antlion,D_801E4024,whirlsand_sand_work,working memory of the sand's drawing
+m_antlion,D_801E4028,whirlsand_sand_turn_a,the turn of the faster layer of sand
+m_antlion,D_801E4030,whirlsand_sand_turn_b,the turn of the slower layer of sand
+m_antlion,D_801E4038,whirlsand_shadow_request,how an actor's shadow is drawn
+m_antlion,D_801E4048,whirlsand_shadow_work,working memory of a shadow
+m_antlion,D_801E404C,whirlsand_victim_turn,how far the targets have circled round the middle
+m_antlion,D_801E4054,whirlsand_victim_work,working memory of a target's way
+m_antlion,D_801E4058,whirlsand_grain_colour,"the colour of the grains, with the kind of their packet"
+m_antlion,D_801E405C,whirlsand_grain_work,working memory of a grain
+m_antlion,D_801E4060,whirlsand_grain_amount,adds up how many grains were asked for; nothing reads it
+m_antlion,D_801E4084,whirlsand_picture_restore,the command that brings the normal drawing settings back
+m_antlion,D_801E40C4,whirlsand_picture_clip,the command that sets the drawing area
+m_antlion,D_801E40D0,whirlsand_picture_offset,the command that sets the drawing offset
+m_antlion,D_801E40DC,whirlsand_picture_corner,"the area's corner, for that command"
+m_antlion,D_801E40E0,whirlsand_eye,the camera's eye as the script moves it
+m_antlion,D_801E410C,whirlsand_aim,the point looked at as the script moves it
+m_antlion,D_801E4138,whirlsand_point,the one of the two that is being worked on
+m_antlion,D_801E413C,whirlsand_other_point,the other one
+m_antlion,D_801E4140,whirlsand_view,the pit's matrix as the camera sees it
+m_antlion,D_801E4160,whirlsand_targets,the targets as bits
+m_antlion,D_801E4164,whirlsand_radius,"how far the pit is open, 0x1000 for all"
+m_aqua,func_801B0074,DrawAqualungBubbles,draws the two bubbles that were started in one frame
+m_aqua,func_801B0254,RunAqualung,"starts bubbles, colours the stage and hits the targets"
+m_aqua,func_801B05C4,SetUpAqualung,"starts the task of the bubbles, one frame after the start"
+m_aqua,func_801B0680,BeginAqualung,starts the enemy skill Aqualung
+m_aqua,D_801B0720,aqualung_textures,the pictures for the texture memory
+m_aqua,D_801C098C,aqualung_bubble_request,how a bubble is drawn
+m_aqua,D_801D8998,aqualung_packet,where the next drawing command goes
+m_aqua,D_801D899C,aqualung_buffer_task,the task that changes the buffer for drawing commands
+m_aqua,D_801D89A0,aqualung_targets,the targets as bits
+m_aqua,D_801D89A4,aqualung_next_bubble,number of the next bubble to start
+m_aqua,D_801D89A8,aqualung_bubbles,the bubbles
+m_atomic,func_801B0020,AtomicPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_atomic,func_801B008C,SetAtomicPictureMatrix,sets the matrix for a picture that always faces the camera; nothing calls it
+m_atomic,func_801B0168,DrawAtomicHit,draws one burst at the target
+m_atomic,func_801B0268,DrawAtomicBeam,draws the beam from the ball to the target
+m_atomic,func_801B03AC,DrawAtomicSpark,draws one spark that circles round the target
+m_atomic,func_801B0548,DrawAtomicLight,draws the light at one end of the beam
+m_atomic,func_801B0654,DrawAtomicDome,draws the dome of light where a flash has struck the ground
+m_atomic,func_801B08E4,DrawAtomicLightning,draws one flash of lightning
+m_atomic,func_801B09C8,DrawAtomicSmokeRing,draws one ring of smoke
+m_atomic,func_801B0B44,DrawAtomicBall,draws the ball and lets it rise
+m_atomic,func_801B0E88,DrawAtomicGround,draws the light on the ground
+m_atomic,func_801B1050,RunAtomic,runs Atomic Ray against one target
+m_atomic,func_801B18B8,StartAtomicOnTarget,starts the attack on one target
+m_atomic,func_801B1978,PlayAtomic,starts Atomic Ray
+m_atomic,D_801B19F4,atomic_textures,the pictures for the texture memory
+m_atomic,D_801D1E60,atomic_ball_turning_model,the model that turns round the ball
+m_atomic,D_801D4418,atomic_dome_model_a,the first model of the dome of light
+m_atomic,D_801D46BC,atomic_dome_model_b,the second model of the dome of light
+m_atomic,D_801D4890,atomic_dome_model_c,the model of the dome that has its own shade
+m_atomic,D_801D4AD4,atomic_ball_model_a,the first model round the ball
+m_atomic,D_801D5278,atomic_ball_model_b,the second model round the ball
+m_atomic,D_801D6878,atomic_hit_request,how a burst at the target is drawn
+m_atomic,D_801D6884,atomic_hit_animations,the animated sprites of the bursts
+m_atomic,D_801D6898,atomic_beam_request,how the beam is drawn
+m_atomic,D_801D68A4,atomic_beam_frames,the beam's picture for each of its 48 frames
+m_atomic,D_801D6904,atomic_spark_request,how a spark is drawn
+m_atomic,D_801D6910,atomic_light_request,how the light at an end of the beam is drawn
+m_atomic,D_801D691C,atomic_light_animations,the animated sprites of those lights
+m_atomic,D_801D6924,atomic_dome_request,how the dome of light is drawn
+m_atomic,D_801D6934,atomic_dome_glow_request,how the glow in the dome is drawn
+m_atomic,D_801D6940,atomic_lightning_request,how a flash of lightning is drawn
+m_atomic,D_801D694C,atomic_lightning_animations,the animated sprites of the lightning
+m_atomic,D_801D6954,atomic_lightning_frames,the picture of the lightning for each frame
+m_atomic,D_801D698C,atomic_smoke_request,how a ring of smoke is drawn
+m_atomic,D_801D699C,atomic_ball_light,counts the light of the ball
+m_atomic,D_801D699E,atomic_ball_picture,which entry of atomic_ball_pictures is shown
+m_atomic,D_801D69A0,atomic_ball_scale,size of the ball
+m_atomic,D_801D69B0,atomic_ball_turning_scale,size of the model that turns round the ball
+m_atomic,D_801D69C0,atomic_ball_request,how the ball is drawn
+m_atomic,D_801D69D0,atomic_ball_shell_request,how the models round the ball are drawn
+m_atomic,D_801D69E0,atomic_ball_models,the models of the ball
+m_atomic,D_801D69F4,atomic_ball_pictures,the number of the ball's model for each step
+m_atomic,D_801D6A36,atomic_ground_light,counts the light on the ground
+m_atomic,D_801D6A38,atomic_ground_request,how the light on the ground is drawn
+m_atomic,D_801D6A48,atomic_dome_light,the light of the dome in this frame
+m_atomic,D_801D6A4C,atomic_dome_scale,size of the dome of light
+m_atomic,D_801D6A5C,atomic_smoke_scale,size of a ring of smoke
+m_atomic,D_801D6A6C,atomic_ground_scale,size of the light on the ground
+m_atomic,D_801D6A80,atomic_beam_direction,the matrix that turns the beam along its way
+m_atomic,D_801D6AA0,atomic_ball_task,the task of the ball; its place is where the beam begins
+m_atomic,D_801D6AA4,atomic_packet_buffers,the two buffers for drawing commands
+m_atomic,D_801EEAA4,atomic_packet,where the next drawing command goes
+m_awa,func_801B008C,DrawFoamSplash,draws one splash
+m_awa,func_801B0148,DrawFoamWaterBubble,"draws the bubble of water, whose rows move from side to side"
+m_awa,func_801B0458,RunFoamWaterBubble,shows the bubble of water for 40 frames
+m_awa,func_801B0560,NewFoamBubble,finds a free place for a bubble and marks it
+m_awa,func_801B05E0,DrawFoamBubbles,draws all bubbles of the stream
+m_awa,func_801B0904,RunFoamBubbles,"draws the stream's bubbles, starts new ones and ends old ones"
+m_awa,func_801B0B04,DrawFoamSwirl,draws the swirl from the one actor to the other
+m_awa,func_801B0CB4,RunFoamJet,runs the foam against one target
+m_awa,func_801B1128,StartFoamJet,starts the foam
+m_awa,D_801B1620,foam_textures,the pictures for the texture memory
+m_awa,D_801C9704,foam_splash_length,number of frames of a splash
+m_awa,D_801C9828,foam_splash_request,how a splash is drawn
+m_awa,D_801C9834,foam_water_light,the light of the bubble of water
+m_awa,D_801C9836,foam_water_size,"size of the bubble of water, for its matrix"
+m_awa,D_801C9838,foam_bubble_request,how a bubble of the stream is drawn
+m_awa,D_801C9844,foam_swirl_light,counts the light of the swirl
+m_awa,D_801C9848,foam_swirl_scale,size of the swirl
+m_awa,D_801C9858,foam_swirl_request,how the swirl is drawn
+m_awa,D_801C9868,foam_bubbles,the bubbles of the stream
+m_awa,D_801E1EA8,foam_packet,where the next drawing command goes
+m_ayasii,func_801B0074,DrawEeriePictures,draws the four pictures that were started in one frame
+m_ayasii,func_801B0190,RunEerieCloud,starts the cloud's pictures and hits the targets
+m_ayasii,func_801B0428,BeginEerieCloud,"starts the cloud's task, one frame after the start"
+m_ayasii,func_801B04E4,StartEerieCloud,starts the eerie cloud
+m_ayasii,D_801B0584,eerie_textures,the pictures for the texture memory
+m_ayasii,D_801B6980,eerie_picture_request,how a picture of the cloud is drawn
+m_ayasii,D_801CE98C,eerie_packet,where the next drawing command goes
+m_ayasii,D_801CE990,eerie_buffer_task,the task that changes the buffer for drawing commands
+m_ayasii,D_801CE994,eerie_targets,the targets as bits
+m_ayasii,D_801CE998,eerie_next_picture,number of the next picture to start
+m_ayasii,D_801CE99C,eerie_pictures,place and size of each picture

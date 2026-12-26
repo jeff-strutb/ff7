@@ -1,0 +1,302 @@
+segment,token,name,meaning
+snobo,func_800B18B0,PlaceStoryTrees,puts four trees on a piece of the course
+snobo,func_800B1AE4,PlaceStoryPiece236Trees,puts a balloon worth one point and the trees on piece 236 of the course
+snobo,func_800B1C5C,PlaceStoryPiece239Trees,puts a balloon worth one point and the trees on piece 239 of the course
+snobo,func_800B1DD4,PlaceStoryPiece243Trees,puts a balloon worth one point and the trees on piece 243 of the course
+snobo,func_800B1F4C,PlaceStoryPiece248Trees,puts a balloon worth one point and the trees on piece 248 of the course
+snobo,func_800B20C4,PlaceStoryPiece252Trees,puts a balloon worth one point and the trees on piece 252 of the course
+snobo,func_800B223C,PlaceStoryPiece256Trees,puts a balloon worth one point and the trees on piece 256 of the course
+snobo,func_800B23B4,PlaceStoryPiece265Snowmen,puts two chocobos made of snow and a balloon worth one point on piece 265 of the course
+snobo,func_800B27A0,PlaceStoryPiece269Snowman,puts a chocobo made of snow on piece 269 of the course
+snobo,func_800B28F4,PlaceStoryPiece270Snowmen,puts two chocobos made of snow and a balloon worth three points on piece 270 of the course
+snobo,func_800B2CE4,PlaceStoryPiece301Balloon,"puts a balloon worth no points on piece 301 of the course, when the rider has more than 60 points"
+snobo,func_800B2E5C,PlaceStoryPiece316IceRocks,puts two rocks of ice on piece 316 of the course
+snobo,func_800B30B0,PlaceStoryPiece326IceRocks,puts two rocks of ice on piece 326 of the course
+snobo,func_800B3304,PlaceStoryPiece327IceRocks,puts two rocks of ice on piece 327 of the course
+snobo,func_800B3558,PlaceStoryPiece329IceRocks,puts two rocks of ice on piece 329 of the course
+snobo,func_800B37AC,PlaceStoryPiece331CrossingSnowball,puts a snowball that rolls across the way and two rocks of ice on piece 331 of the course
+snobo,func_800B3A38,PlaceStoryPiece338IceRocks,puts two rocks of ice on piece 338 of the course
+snobo,func_800B3C8C,PlaceStoryPiece340IceRocks,puts two rocks of ice on piece 340 of the course
+snobo,func_800B3EE0,PlaceStoryPiece342IceRock,puts a rock of ice and two snowballs that roll across the way on piece 342 of the course
+snobo,func_800B4064,PlaceStoryPiece344IceRocks,puts two rocks of ice on piece 344 of the course
+snobo,func_800B42B8,PlaceStoryPiece346IceRocks,puts two rocks of ice on piece 346 of the course
+snobo,func_800B450C,PlaceStoryPiece358PatrolMoogle,puts a moogle that runs to and fro on piece 358 of the course
+snobo,func_800B469C,PlaceStoryPiece359PatrolMoogle,puts a moogle that runs to and fro on piece 359 of the course
+snobo,func_800B482C,PlaceStoryPiece360PatrolMoogle,puts a moogle that runs to and fro on piece 360 of the course
+snobo,func_800B49BC,PlaceStoryPiece361PatrolMoogle,puts a moogle that runs to and fro on piece 361 of the course
+snobo,func_800B4B4C,PlaceStoryPiece362PatrolMoogle,puts a moogle that runs to and fro on piece 362 of the course
+snobo,func_800B4CDC,PlaceStoryPiece363PatrolMoogles,puts two moogles that run to and fro on piece 363 of the course
+snobo,func_800B4FE4,PlaceStoryPiece374CrossingMoogle,puts a moogle that runs across the way on piece 374 of the course
+snobo,func_800B5164,PlaceStoryPiece376CrossingMoogle,puts a moogle that runs across the way on piece 376 of the course
+snobo,func_800B52E4,PlaceStoryPiece380CrossingMoogles,puts two moogles that run across the way on piece 380 of the course
+snobo,func_800B55D0,PlaceStoryPiece383SnowDomes,puts two domes of snow on piece 383 of the course
+snobo,func_800B5824,PlaceStoryPiece384CrossingMoogles,puts two moogles that run across the way on piece 384 of the course
+snobo,func_800B5B10,PlaceStoryPiece393SnowDomes,puts two domes of snow on piece 393 of the course
+snobo,func_800B5D64,PlaceStoryPiece394CrossingMoogles,puts two moogles that run across the way on piece 394 of the course
+snobo,func_800B6050,PlaceStoryPiece401Balloon,"puts a balloon worth no points on piece 401 of the course, when the rider has more than 80 points"
+snobo,func_800B61C8,HitStoryCeiling,lets the rider hit the ceiling of the crystal cave
+snobo,func_800B6228,PlaceStoryPiece415CrystalGroup,"puts a group of white crystals on piece 415 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B63E0,PlaceStoryPiece416CrystalGroups,"puts a group of yellow crystals and a group of purple crystals on piece 416 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B66D8,PlaceStoryPiece417CrystalGroup,"puts a group of white crystals, a single white crystal and a single yellow crystal on piece 417 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B6B10,PlaceStoryPiece424CrystalGroups,"puts a group of yellow crystals and a group of purple crystals on piece 424 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B6E08,PlaceStoryPiece425CrystalGroup,"puts a group of white crystals on piece 425 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B6FC0,PlaceStoryPiece426CrystalGroups,"puts a group of yellow crystals and a group of purple crystals on piece 426 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B72B8,PlaceStoryPiece427CrystalGroup,"puts a group of white crystals, a single purple crystal and a single white crystal on piece 427 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B76F0,PlaceStoryPiece428CrystalGroups,"puts a group of yellow crystals and a group of purple crystals on piece 428 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B79E8,PlaceStoryPiece429CrystalGroup,"puts a group of white crystals, a single yellow crystal and a single purple crystal on piece 429 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B7E20,PlaceStoryPiece430CrystalGroups,"puts a group of yellow crystals and a group of purple crystals on piece 430 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B8118,PlaceStoryPiece431CrystalGroup,"puts a group of white crystals, a single yellow crystal and a single purple crystal on piece 431 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B8550,PlaceStoryPiece432CrystalGroups,"puts a group of yellow crystals, a group of purple crystals, a single white crystal and a single yellow crystal on piece 432 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B8AC8,PlaceStoryPiece439CrystalGroup,"puts a group of white crystals on piece 439 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B8C80,PlaceStoryPiece440CrystalGroups,"puts a group of yellow crystals and a group of purple crystals on piece 440 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B8F78,PlaceStoryPiece441CrystalGroup,"puts a group of white crystals, a single purple crystal, two single yellow crystals and a single purple crystal on piece 441 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B9630,PlaceStoryPiece442CrystalGroups,"puts a group of yellow crystals and a group of purple crystals on piece 442 of the course, and keeps the rider under the ceiling there"
+snobo,func_800B9928,PlaceStoryPiece465SnowyRocks,puts two rocks with snow on them on piece 465 of the course
+snobo,func_800B9B94,PlaceStoryPiece467SnowyRocks,puts two rocks with snow on them on piece 467 of the course
+snobo,func_800B9E00,PlaceStoryPiece469SnowyRocks,puts two rocks with snow on them on piece 469 of the course
+snobo,func_800BA06C,PlaceStoryPiece473SnowyRocks,puts two rocks with snow on them on piece 473 of the course
+snobo,func_800BA2D8,PlaceStoryPiece474SnowyRocks,puts two rocks with snow on them on piece 474 of the course
+snobo,func_800BA544,PlaceStoryPiece475SnowyRocks,puts two rocks with snow on them on piece 475 of the course
+snobo,func_800BA7B0,PlaceStoryPiece479SnowyRocks,puts two rocks with snow on them on piece 479 of the course
+snobo,func_800BAA1C,PlaceStoryPiece480SnowyRocks,puts two rocks with snow on them on piece 480 of the course
+snobo,func_800BAC88,PlaceStoryPiece485BouncingSnowball,puts a snowball that bounces down the slope and two rocks with snow on them on piece 485 of the course
+snobo,func_800BAF30,PlaceStoryPiece489SnowyRocks,puts two rocks with snow on them on piece 489 of the course
+snobo,func_800BB19C,PlaceStoryPiece490SnowyRocks,puts two rocks with snow on them on piece 490 of the course
+snobo,func_800BB408,PlaceStoryPiece501Balloon,"puts a balloon worth no points on piece 501 of the course, when the rider has more than 80 points"
+snobo,func_800BB580,PlaceStoryPiece557Snowmen,puts three chocobos made of snow on piece 557 of the course
+snobo,func_800BB964,PlaceStoryPiece558Snowmen,puts two chocobos made of snow on piece 558 of the course
+snobo,func_800BBC00,PlaceStoryPiece559Snowmen,puts three chocobos made of snow on piece 559 of the course
+snobo,func_800BBFE4,PlaceStoryPiece560Snowmen,puts two chocobos made of snow on piece 560 of the course
+snobo,func_800BC280,PlaceStoryPiece561BigSnowmen,puts two big chocobos made of snow on piece 561 of the course
+snobo,func_800BC4EC,ClearStoryPieces,"forgets which pieces of the course were drawn, for a new race"
+snobo,func_800BC51C,PlaceStoryPieceThings,"calls the routine of a piece of the course that is drawn, if it has one"
+snobo,func_800BC58C,ClearStoryActors,"takes all actors off the slope, for a new race"
+snobo,func_800BC5BC,MoveStoryActors,"moves the actors on the slope, lists them to be drawn, and finds out whether the rider hits one"
+snobo,func_800BCD30,WaitStoryStalactite,the routine of a stalactite that still hangs: it lets go when the rider comes near
+snobo,func_800BCE0C,StartStorySnowball,the routine of a snowball that waits at the top: it starts it when its time is over
+snobo,func_800BCECC,PlaceStoryPiece15Log,puts a log on piece 15 of the course
+snobo,func_800BD008,PlaceStoryPiece50BigSnowman,puts a big snowman on piece 50 of the course
+snobo,func_800BD144,PlaceStoryPiece61Log,puts a log on piece 61 of the course
+snobo,func_800BD280,PlaceStoryPiece62Nothing,nothing: piece 62 of the course has nothing on it
+snobo,func_800BD288,PlaceStoryPiece63Log,puts a log on piece 63 of the course
+snobo,func_800BD3C4,PlaceStoryPiece91Nothing,nothing: piece 91 of the course has nothing on it
+snobo,func_800BD3CC,PlaceStoryPiece115BigSnowman,puts a big snowman on piece 115 of the course
+snobo,func_800BD508,PlaceStoryPiece230Nothing,nothing: piece 230 of the course has nothing on it
+snobo,func_800BD510,PlaceStoryPiece231Nothing,nothing: piece 231 of the course has nothing on it
+snobo,func_800BD518,PlaceStoryPiece233Trees,puts trees on a piece of the wood that has nothing else
+snobo,func_800BD53C,PlaceStoryPiece277BigSnowman,puts a big chocobo made of snow on piece 277 of the course
+snobo,func_800BD678,PlaceStoryPiece317IceRock,puts a rock of ice on piece 317 of the course
+snobo,func_800BD7A8,PlaceStoryPiece318CrossingSnowball,puts a snowball that rolls across the way and a rock of ice on piece 318 of the course
+snobo,func_800BD908,PlaceStoryPiece319IceRock,puts a rock of ice and a snowball that rolls across the way on piece 319 of the course
+snobo,func_800BDA64,PlaceStoryPiece320IceRock,puts a rock of ice and a snowball that rolls across the way on piece 320 of the course
+snobo,func_800BDBC0,PlaceStoryPiece321IceRock,puts a rock of ice and a snowball that rolls across the way on piece 321 of the course
+snobo,func_800BDD1C,PlaceStoryPiece322IceRock,puts a rock of ice and a snowball that rolls across the way on piece 322 of the course
+snobo,func_800BDE78,PlaceStoryPiece323IceRock,puts a rock of ice and a snowball that rolls across the way on piece 323 of the course
+snobo,func_800BDFD4,PlaceStoryPiece324CrossingSnowball,puts a snowball that rolls across the way on piece 324 of the course
+snobo,func_800BE008,PlaceStoryPiece325IceRock,puts a rock of ice on piece 325 of the course
+snobo,func_800BE138,PlaceStoryPiece330CrossingSnowball,puts a snowball that rolls across the way on piece 330 of the course
+snobo,func_800BE16C,PlaceStoryPiece332CrossingSnowballs,puts two snowballs that roll across the way on piece 332 of the course
+snobo,func_800BE1C8,PlaceStoryPiece333IceRock,puts a rock of ice on piece 333 of the course
+snobo,func_800BE2F8,PlaceStoryPiece334CrossingSnowball,puts a snowball that rolls across the way and a rock of ice on piece 334 of the course
+snobo,func_800BE458,PlaceStoryPiece335IceRock,puts a rock of ice and a snowball that rolls across the way on piece 335 of the course
+snobo,func_800BE5B4,PlaceStoryPiece336CrossingSnowballs,puts two snowballs that roll across the way on piece 336 of the course
+snobo,func_800BE610,PlaceStoryPiece337IceRock,puts a rock of ice on piece 337 of the course
+snobo,func_800BE740,PlaceStoryPiece371SnowDome,puts a dome of snow on piece 371 of the course
+snobo,func_800BE870,PlaceStoryPiece373SnowDome,puts a dome of snow on piece 373 of the course
+snobo,func_800BE9A0,PlaceStoryPiece375SnowDome,puts a dome of snow on piece 375 of the course
+snobo,func_800BEAD0,PlaceStoryPiece377SnowDome,puts a dome of snow on piece 377 of the course
+snobo,func_800BEC00,PlaceStoryPiece379SnowDome,puts a dome of snow on piece 379 of the course
+snobo,func_800BED30,PlaceStoryPiece381SnowDome,puts a dome of snow on piece 381 of the course
+snobo,func_800BEE60,PlaceStoryPiece385SnowDome,puts a dome of snow on piece 385 of the course
+snobo,func_800BEF90,PlaceStoryPiece387SnowDome,puts a dome of snow on piece 387 of the course
+snobo,func_800BF0C0,PlaceStoryPiece389SnowDome,puts a dome of snow on piece 389 of the course
+snobo,func_800BF1F0,PlaceStoryPiece391SnowDome,puts a dome of snow on piece 391 of the course
+snobo,func_800BF320,PlaceStoryPiece468BouncingSnowballs,puts two snowballs that bounce down the slope on piece 468 of the course
+snobo,func_800BF384,PlaceStoryPiece470BouncingSnowballs,puts two snowballs that bounce down the slope on piece 470 of the course
+snobo,func_800BF3E8,PlaceStoryPiece477BouncingSnowball,puts a snowball that bounces down the slope on piece 477 of the course
+snobo,func_800BF420,PlaceStoryPiece478BouncingSnowball,puts a snowball that bounces down the slope on piece 478 of the course
+snobo,func_800BF458,PlaceStoryPiece483BouncingSnowballs,puts two snowballs that bounce down the slope on piece 483 of the course
+snobo,func_800BF4BC,PlaceStoryPiece484BouncingSnowball,puts a snowball that bounces down the slope on piece 484 of the course
+snobo,func_800BF4F4,PlaceStoryPiece486BouncingSnowball,puts a snowball that bounces down the slope on piece 486 of the course
+snobo,func_800BF52C,PlaceStoryPiece487BouncingSnowball,puts a snowball that bounces down the slope on piece 487 of the course
+snobo,func_800BF564,PlaceStoryPiece488BouncingSnowball,puts a snowball that bounces down the slope on piece 488 of the course
+snobo,func_800BF59C,CheckStoryPiece491Ceiling,keeps the rider under the vaulted ceiling of the piece on which the cave begins
+snobo,func_800BF670,CheckStoryPiece492Ceiling,keeps the rider under the vaulted ceiling of a piece of the cave
+snobo,func_800BF744,PlayStoryPiece518Sound,"plays a sound when piece 518 of the course is drawn for the first time, just before the stalactites"
+snobo,func_800BF770,PlaceStoryPiece519Stalactites,"puts a small stalactite that falls, a small stalactite that never falls and a big stalactite that never falls on piece 519 of the course"
+snobo,func_800BF7E8,PlaceStoryPiece520Stalactites,puts a small stalactite that falls and a small stalactite that never falls on piece 520 of the course
+snobo,func_800BF84C,PlaceStoryPiece525Stalactites,"puts a small stalactite that never falls, a big stalactite that falls and a small stalactite that never falls on piece 525 of the course"
+snobo,func_800BF8C4,PlaceStoryPiece526Stalactites,puts two small stalactites that never fall on piece 526 of the course
+snobo,func_800BF928,PlaceStoryPiece527Stalactites,puts two small stalactites that never fall on piece 527 of the course
+snobo,func_800BF98C,PlaceStoryPiece528Stalactites,puts four small stalactites that fall on piece 528 of the course
+snobo,func_800BFA18,PlaceStoryPiece529Stalactites,puts two small stalactites that never fall and a big stalactite that never falls on piece 529 of the course
+snobo,func_800BFA90,PlaceStoryPiece530Stalactites,puts a small stalactite that falls and a small stalactite that never falls on piece 530 of the course
+snobo,func_800BFAF4,PlaceStoryPiece531Stalactites,puts a small stalactite that falls and a small stalactite that never falls on piece 531 of the course
+snobo,func_800BFB58,PlaceStoryPiece532Stalactites,puts a small stalactite that falls and a big stalactite that never falls on piece 532 of the course
+snobo,func_800BFBBC,PlaceStoryPiece533Stalactites,puts a small stalactite that never falls and a small stalactite that falls on piece 533 of the course
+snobo,func_800BFC20,PlaceStoryPiece534Stalactites,puts a small stalactite that never falls and a big stalactite that never falls on piece 534 of the course
+snobo,func_800BFC84,PlaceStoryPiece535Stalactites,puts two small stalactites that fall and two small stalactites that never fall on piece 535 of the course
+snobo,func_800BFD10,PlaceStoryPiece536Stalactites,puts a big stalactite that falls and a small stalactite that never falls on piece 536 of the course
+snobo,D_800DBA98,story_snowman_template,what a snowman begins with
+snobo,D_800DBAE0,story_big_snowman_template,what a big snowman begins with
+snobo,D_800DBB28,story_log_template,what a log begins with
+snobo,D_800DBB70,story_dome_template,what a snow dome begins with
+snobo,D_800DBBB8,story_crystal_group_template,what a group of crystals begins with
+snobo,D_800DBC00,story_crystal_template,what a single crystal begins with
+snobo,D_800DBC48,story_snowy_rock_template,what a rock with snow on it begins with
+snobo,D_800DBC90,story_ice_rock_template,what a rock of ice begins with
+snobo,D_800DBCD8,story_balloon_template,what a balloon begins with
+snobo,D_800DBD2C,story_tree_template,what a tree begins with
+snobo,D_800DBD74,story_patrol_template,what a moogle that runs to and fro begins with
+snobo,D_800DBDC8,story_runner_template,what a moogle that runs across the way begins with
+snobo,D_800DBFDC,story_piece_15_log,where the log lies on piece 15
+snobo,D_800DC090,story_piece_50_big_snowman,where the big snowman stands on piece 50
+snobo,D_800DC0B4,story_piece_61_log,where the log lies on piece 61
+snobo,D_800DC0C0,story_piece_63_log,where the log lies on piece 63
+snobo,D_800DC120,story_piece_115_big_snowman,where the big snowman stands on piece 115
+snobo,D_800DC1A4,story_tree_places,four sets of places for four trees
+snobo,D_800DC204,story_tree_shifts,shifts that are added to the places in turn
+snobo,D_800DC20E,story_tree_shift_index,which shift the next tree gets
+snobo,D_800DC210,story_piece_236_balloon,where the balloon hangs on piece 236
+snobo,D_800DC21C,story_piece_239_balloon,where the balloon hangs on piece 239
+snobo,D_800DC228,story_piece_243_balloon,where the balloon hangs on piece 243
+snobo,D_800DC234,story_piece_248_balloon,where the balloon hangs on piece 248
+snobo,D_800DC240,story_piece_252_balloon,where the balloon hangs on piece 252
+snobo,D_800DC24C,story_piece_256_balloon,where the balloon hangs on piece 256
+snobo,D_800DC258,story_piece_265_snowmen,where the snowmen stand on piece 265
+snobo,D_800DC270,story_piece_265_balloon,where the balloon hangs on piece 265
+snobo,D_800DC27C,story_piece_269_snowman,where the snowman stands on piece 269
+snobo,D_800DC288,story_piece_270_snowmen,where the snowmen stand on piece 270
+snobo,D_800DC2A0,story_piece_270_balloon,where the balloon hangs on piece 270
+snobo,D_800DC2AC,story_piece_277_big_snowman,where the big snowman stands on piece 277
+snobo,D_800DC2B8,story_piece_301_balloon,where the balloon hangs on piece 301
+snobo,D_800DC2C4,story_piece_316_ice_rocks,where the ice rocks stand on piece 316
+snobo,D_800DC2DC,story_piece_317_ice_rock,where the ice rock stands on piece 317
+snobo,D_800DC2E8,story_piece_318_ice_rock,where the ice rock stands on piece 318
+snobo,D_800DC2F4,story_piece_318_crossing_snowball,where the crossing snowball starts on piece 318
+snobo,D_800DC300,story_piece_319_ice_rock,where the ice rock stands on piece 319
+snobo,D_800DC30C,story_piece_319_crossing_snowball,where the crossing snowball starts on piece 319
+snobo,D_800DC318,story_piece_320_ice_rock,where the ice rock stands on piece 320
+snobo,D_800DC324,story_piece_320_crossing_snowball,where the crossing snowball starts on piece 320
+snobo,D_800DC330,story_piece_321_ice_rock,where the ice rock stands on piece 321
+snobo,D_800DC33C,story_piece_321_crossing_snowball,where the crossing snowball starts on piece 321
+snobo,D_800DC348,story_piece_322_ice_rock,where the ice rock stands on piece 322
+snobo,D_800DC354,story_piece_322_crossing_snowball,where the crossing snowball starts on piece 322
+snobo,D_800DC360,story_piece_323_ice_rock,where the ice rock stands on piece 323
+snobo,D_800DC36C,story_piece_323_crossing_snowball,where the crossing snowball starts on piece 323
+snobo,D_800DC378,story_piece_324_crossing_snowball,where the crossing snowball starts on piece 324
+snobo,D_800DC384,story_piece_325_ice_rock,where the ice rock stands on piece 325
+snobo,D_800DC390,story_piece_326_ice_rocks,where the ice rocks stand on piece 326
+snobo,D_800DC3A8,story_piece_327_ice_rocks,where the ice rocks stand on piece 327
+snobo,D_800DC3C0,story_piece_329_ice_rocks,where the ice rocks stand on piece 329
+snobo,D_800DC3D8,story_piece_330_crossing_snowball,where the crossing snowball starts on piece 330
+snobo,D_800DC3E4,story_piece_331_ice_rocks,where the ice rocks stand on piece 331
+snobo,D_800DC3FC,story_piece_331_crossing_snowball,where the crossing snowball starts on piece 331
+snobo,D_800DC408,story_piece_332_crossing_snowballs,where the crossing snowballs start on piece 332
+snobo,D_800DC420,story_piece_333_ice_rock,where the ice rock stands on piece 333
+snobo,D_800DC42C,story_piece_334_ice_rock,where the ice rock stands on piece 334
+snobo,D_800DC438,story_piece_334_crossing_snowball,where the crossing snowball starts on piece 334
+snobo,D_800DC444,story_piece_335_crossing_snowball,where the crossing snowball starts on piece 335
+snobo,D_800DC450,story_piece_335_ice_rock,where the ice rock stands on piece 335
+snobo,D_800DC45C,story_piece_336_crossing_snowballs,where the crossing snowballs start on piece 336
+snobo,D_800DC474,story_piece_337_ice_rock,where the ice rock stands on piece 337
+snobo,D_800DC480,story_piece_338_ice_rocks,where the ice rocks stand on piece 338
+snobo,D_800DC498,story_piece_340_ice_rocks,where the ice rocks stand on piece 340
+snobo,D_800DC4B0,story_piece_342_ice_rock,where the ice rock stands on piece 342
+snobo,D_800DC4BC,story_piece_342_crossing_snowballs,where the crossing snowballs start on piece 342
+snobo,D_800DC4D4,story_piece_344_ice_rocks,where the ice rocks stand on piece 344
+snobo,D_800DC4EC,story_piece_346_ice_rocks,where the ice rocks stand on piece 346
+snobo,D_800DC504,story_piece_358_patrol_moogle,where the patrol moogle starts on piece 358
+snobo,D_800DC524,story_piece_359_patrol_moogle,where the patrol moogle starts on piece 359
+snobo,D_800DC544,story_piece_360_patrol_moogle,where the patrol moogle starts on piece 360
+snobo,D_800DC564,story_piece_361_patrol_moogle,where the patrol moogle starts on piece 361
+snobo,D_800DC584,story_piece_362_patrol_moogle,where the patrol moogle starts on piece 362
+snobo,D_800DC5A4,story_piece_363_patrol_moogles,where the patrol moogles start on piece 363
+snobo,D_800DC5E4,story_piece_371_snow_dome,where the snow dome stands on piece 371
+snobo,D_800DC5F0,story_piece_373_snow_dome,where the snow dome stands on piece 373
+snobo,D_800DC5FC,story_piece_374_crossing_moogle,where the crossing moogle starts on piece 374
+snobo,D_800DC618,story_piece_375_snow_dome,where the snow dome stands on piece 375
+snobo,D_800DC624,story_piece_376_crossing_moogle,where the crossing moogle starts on piece 376
+snobo,D_800DC640,story_piece_377_snow_dome,where the snow dome stands on piece 377
+snobo,D_800DC64C,story_piece_379_snow_dome,where the snow dome stands on piece 379
+snobo,D_800DC658,story_piece_380_crossing_moogles,where the crossing moogles start on piece 380
+snobo,D_800DC690,story_piece_381_snow_dome,where the snow dome stands on piece 381
+snobo,D_800DC69C,story_piece_383_snow_domes,where the snow domes stand on piece 383
+snobo,D_800DC6B4,story_piece_384_crossing_moogles,where the crossing moogles start on piece 384
+snobo,D_800DC6EC,story_piece_385_snow_dome,where the snow dome stands on piece 385
+snobo,D_800DC6F8,story_piece_387_snow_dome,where the snow dome stands on piece 387
+snobo,D_800DC704,story_piece_389_snow_dome,where the snow dome stands on piece 389
+snobo,D_800DC710,story_piece_391_snow_dome,where the snow dome stands on piece 391
+snobo,D_800DC71C,story_piece_393_snow_domes,where the snow domes stand on piece 393
+snobo,D_800DC734,story_piece_394_crossing_moogles,where the crossing moogles start on piece 394
+snobo,D_800DC76C,story_piece_401_balloon,where the balloon hangs on piece 401
+snobo,D_800DC778,story_piece_415_crystal_group,where the crystal group stands on piece 415
+snobo,D_800DC784,story_piece_416_crystal_groups,where the crystal groups stand on piece 416
+snobo,D_800DC79C,story_piece_417_crystal_group,where the crystal group stands on piece 417
+snobo,D_800DC7A8,story_piece_417_crystals,where the crystals stand on piece 417
+snobo,D_800DC7C0,story_piece_424_crystal_groups,where the crystal groups stand on piece 424
+snobo,D_800DC7D8,story_piece_425_crystal_group,where the crystal group stands on piece 425
+snobo,D_800DC7E4,story_piece_426_crystal_groups,where the crystal groups stand on piece 426
+snobo,D_800DC7FC,story_piece_427_crystal_group,where the crystal group stands on piece 427
+snobo,D_800DC808,story_piece_427_crystals,where the crystals stand on piece 427
+snobo,D_800DC820,story_piece_428_crystal_groups,where the crystal groups stand on piece 428
+snobo,D_800DC838,story_piece_429_crystal_group,where the crystal group stands on piece 429
+snobo,D_800DC844,story_piece_429_crystals,where the crystals stand on piece 429
+snobo,D_800DC85C,story_piece_430_crystal_groups,where the crystal groups stand on piece 430
+snobo,D_800DC874,story_piece_431_crystal_group,where the crystal group stands on piece 431
+snobo,D_800DC880,story_piece_431_crystals,where the crystals stand on piece 431
+snobo,D_800DC898,story_piece_432_crystal_groups,where the crystal groups stand on piece 432
+snobo,D_800DC8B0,story_piece_432_crystals,where the crystals stand on piece 432
+snobo,D_800DC8C8,story_piece_439_crystal_group,where the crystal group stands on piece 439
+snobo,D_800DC8D4,story_piece_440_crystal_groups,where the crystal groups stand on piece 440
+snobo,D_800DC8EC,story_piece_441_crystal_group,where the crystal group stands on piece 441
+snobo,D_800DC8F8,story_piece_441_crystals,where the crystals stand on piece 441
+snobo,D_800DC928,story_piece_442_crystal_groups,where the crystal groups stand on piece 442
+snobo,D_800DC940,story_piece_465_snowy_rocks,where the snowy rocks stand on piece 465
+snobo,D_800DC958,story_piece_467_snowy_rocks,where the snowy rocks stand on piece 467
+snobo,D_800DC970,story_piece_468_bouncing_snowballs,where the bouncing snowballs start on piece 468
+snobo,D_800DC988,story_piece_469_snowy_rocks,where the snowy rocks stand on piece 469
+snobo,D_800DC9A0,story_piece_470_bouncing_snowballs,where the bouncing snowballs start on piece 470
+snobo,D_800DC9B8,story_piece_473_snowy_rocks,where the snowy rocks stand on piece 473
+snobo,D_800DC9D0,story_piece_474_snowy_rocks,where the snowy rocks stand on piece 474
+snobo,D_800DC9E8,story_piece_475_snowy_rocks,where the snowy rocks stand on piece 475
+snobo,D_800DCA00,story_piece_477_bouncing_snowball,where the bouncing snowball starts on piece 477
+snobo,D_800DCA0C,story_piece_478_bouncing_snowball,where the bouncing snowball starts on piece 478
+snobo,D_800DCA18,story_piece_479_snowy_rocks,where the snowy rocks stand on piece 479
+snobo,D_800DCA30,story_piece_480_snowy_rocks,where the snowy rocks stand on piece 480
+snobo,D_800DCA48,story_piece_483_bouncing_snowballs,where the bouncing snowballs start on piece 483
+snobo,D_800DCA60,story_piece_484_bouncing_snowball,where the bouncing snowball starts on piece 484
+snobo,D_800DCA6C,story_piece_485_bouncing_snowball,where the bouncing snowball starts on piece 485
+snobo,D_800DCA78,story_piece_485_snowy_rocks,where the snowy rocks stand on piece 485
+snobo,D_800DCA90,story_piece_486_bouncing_snowball,where the bouncing snowball starts on piece 486
+snobo,D_800DCA9C,story_piece_487_bouncing_snowball,where the bouncing snowball starts on piece 487
+snobo,D_800DCAA8,story_piece_488_bouncing_snowball,where the bouncing snowball starts on piece 488
+snobo,D_800DCAB4,story_piece_489_snowy_rocks,where the snowy rocks stand on piece 489
+snobo,D_800DCACC,story_ceiling_heights,height of the vaulted ceiling for each two triangles
+snobo,D_800DCAE4,story_piece_490_snowy_rocks,where the snowy rocks stand on piece 490
+snobo,D_800DCAFC,story_piece_501_balloon,where the balloon hangs on piece 501
+snobo,D_800DCB08,story_piece_519_stalactites,where the stalactites hang on piece 519
+snobo,D_800DCB38,story_piece_520_stalactites,where the stalactites hang on piece 520
+snobo,D_800DCB58,story_piece_525_stalactites,where the stalactites hang on piece 525
+snobo,D_800DCB88,story_piece_526_stalactites,where the stalactites hang on piece 526
+snobo,D_800DCBA8,story_piece_527_stalactites,where the stalactites hang on piece 527
+snobo,D_800DCBC8,story_piece_528_stalactites,where the stalactites hang on piece 528
+snobo,D_800DCC08,story_piece_529_stalactites,where the stalactites hang on piece 529
+snobo,D_800DCC38,story_piece_530_stalactites,where the stalactites hang on piece 530
+snobo,D_800DCC58,story_piece_531_stalactites,where the stalactites hang on piece 531
+snobo,D_800DCC78,story_piece_532_stalactites,where the stalactites hang on piece 532
+snobo,D_800DCC98,story_piece_533_stalactites,where the stalactites hang on piece 533
+snobo,D_800DCCB8,story_piece_534_stalactites,where the stalactites hang on piece 534
+snobo,D_800DCCD8,story_piece_535_stalactites,where the stalactites hang on piece 535
+snobo,D_800DCD18,story_piece_536_stalactites,where the stalactites hang on piece 536
+snobo,D_800DCD38,story_piece_557_snowmen,where the snowmen stand on piece 557
+snobo,D_800DCD5C,story_piece_558_snowmen,where the snowmen stand on piece 558
+snobo,D_800DCD74,story_piece_559_snowmen,where the snowmen stand on piece 559
+snobo,D_800DCD98,story_piece_560_snowmen,where the snowmen stand on piece 560
+snobo,D_800DCDB0,story_piece_561_big_snowmen,where the big snowmen stand on piece 561
+snobo,D_800DCDC8,story_piece_routines,"routine of each piece of the course, or none"
+snobo,D_800FFDA4,story_tree_place,the place of the tree that is put down
+snobo,D_800FFDB0,story_actors,the 32 actors on the slope
+snobo,D_80100F30,story_actor_slot,actor from which the search for a free one begins
+snobo,D_80100F34,story_pieces_reached,whether each piece of the course was drawn already
+snobo,D_80101190,story_hit_piece,the piece on which something was hit

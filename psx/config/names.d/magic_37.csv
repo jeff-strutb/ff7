@@ -1,0 +1,160 @@
+segment,token,name,meaning
+m_sflea,func_801B0074,FillShadowFlareBackground,fills the whole picture behind the actors with one colour
+m_sflea,func_801B0144,DrawShadowFlareTurningModel,"draws a model that turns and grows, with a second angle added to its turn. Nothing is known to start this task"
+m_sflea,func_801B0304,DrawShadowFlareGrowingModel,draws another model that turns and grows. Nothing is known to start this task
+m_sflea,func_801B04BC,DrawShadowFlareLongModel,"draws the same model as the routine before it, two frames longer. Nothing is known to start this task"
+m_sflea,func_801B0674,DrawShadowFlareBlast,draws the flame of the blast
+m_sflea,func_801B07C8,DrawShadowFlareRing,draws the wave of the blast on the ground
+m_sflea,func_801B0A3C,DrawShadowFlareGroundSprite,draws a sprite laid flat on the ground that grows. Nothing is known to start this task
+m_sflea,func_801B0E10,StartShadowFlareBlast,starts the blast after 44 frames: the wave on the ground and the flame
+m_sflea,func_801B0F7C,RunShadowFlareOrbs,"runs the orbs of the attack, its flash, its sounds and the hit"
+m_sflea,func_801B17C8,SetUpShadowFlare,"starts the orbs and the blast at the target, with the sound"
+m_sflea,func_801B1938,RunShadowFlareScene,"runs the stage of the attack: all actors and the stage go dark, and come back at the end"
+m_sflea,func_801B1D3C,BeginShadowFlare,starts Shadow Flare on the first of the targets
+m_shaku,func_801B04C8,RunWaveArtilleryScreenFlash,"makes the screen red while the wave runs, and takes the red back"
+m_shaku,func_801B1590,RunWaveArtillery,runs Wave Artillery from the first light at the attacker to the hit
+m_shield,func_801B00E0,RunArmShotFlash,flashes the screen and shakes the camera as the shot hits
+m_shield,func_801B0490,RunArmShot,runs one attack: the shots leave the arms and hit the target
+m_shield,func_801B0880,StartArmShotOnTargets,starts the attack on every target
+m_shinra,func_801B0088,DrawAllCreationRingTask,draws one ring of the light that gathers
+m_shinra,func_801B01E8,DrawAllCreationBeamTask,draws the ball of light and the beam that comes out of it
+m_shinra,func_801B0504,FlashAllCreationScreenTask,"makes the screen white as the beam starts, and takes the white back"
+m_shinra,func_801B0664,DirectAllCreationTask,runs All Creation from the first ring to the hit
+m_shinra,func_801B0950,StartAllCreation,starts All Creation
+m_shower,func_801B008C,DrawPoisonShowerSplash,draws a splash on the target
+m_shower,func_801B018C,DrawPoisonShowerDrop,draws one drop that springs from the light and falls
+m_shower,func_801B02B4,DrawPoisonShowerLight,draws the light at the target and lets drops spring from it
+m_shower,func_801B056C,DrawPoisonShowerBubble,"draws one bubble of the stream, and a second one that goes round it"
+m_shower,func_801B06FC,RunPoisonShowerStream,"sends out the bubbles of the stream, one in each of 32 frames"
+m_shower,func_801B08A0,RunPoisonShower,runs the poison shower from the stream to the hit
+m_shower,func_801B0C80,StartPoisonShowerOnTarget,starts the poison shower on one target
+m_siva,func_801B02C4,RunShivaCameraScript,runs a camera script: moves the camera's eye and the point it looks at
+m_siva,func_801B1364,DrawShivaIceMesh,draws a whole block of ice
+m_siva,func_801B1760,DrawShivaIcePieces,"draws a block of ice as pieces, every triangle where its own matrix puts it"
+m_siva,func_801B1B5C,PushShivaSnowflake,pushes one flake of snow by all the forces of the moment
+m_siva,func_801B2078,DrawShivaWhiteDot,"draws a white dot, half clear, two pixels wide. Nothing is known to call it"
+m_siva,func_801B2150,DrawShivaLine,"draws a line, half clear, from white to grey. Nothing is known to call it"
+m_siva,func_801B2224,DrawShivaSnow,moves and draws all the snow of one frame
+m_siva,func_801B249C,ClearShivaSnow,takes all the snow away
+m_siva,func_801B24C0,AddShivaSnowflake,adds one flake of snow
+m_siva,func_801B257C,AddShivaSnowForce,puts a new force into the first free place of the list in use. Nothing is known to call it
+m_siva,func_801B25E8,AddShivaGlitter,starts a piece of glitter
+m_siva,func_801B2658,RunShivaGlitterTask,"runs all the glitter, once in each frame"
+m_siva,func_801B274C,SetShivaSnowForces,sets the list of forces that pushes the snow from now on
+m_siva,func_801B275C,DrawShivaSnowflake,draws a flake of snow as a sprite
+m_siva,func_801B27AC,DrawShivaSnowDot,"draws a flake of snow as a dot of two by two pixels, half clear"
+m_siva,func_801B28A0,MakeShivaSnowTask,makes it snow while Shiva comes and gathers the cold
+m_siva,func_801B2B1C,DrawShivaSpotlightTask,draws the light behind Shiva
+m_siva,func_801B2C6C,DrawShivaColdBallTask,draws the ball of cold in Shiva's hand
+m_siva,func_801B2DE0,DrawShivaColdShellTask,draws a shell of cold that closes in on Shiva's hand
+m_siva,func_801B2FAC,GatherShivaColdTask,gathers the cold in Shiva's hand
+m_siva,func_801B30DC,DrawShivaGlitter,draws one piece of glitter
+m_siva,func_801B3188,DrawShivaBreathParticleTask,draws one stream of the breath and lets glitter fall from it
+m_siva,func_801B3408,BreatheShivaIceTask,lets the breath of ice stream out for 30 frames
+m_siva,func_801B3644,PrepareShivaIcePieces,makes the list of pieces a block of ice will burst into
+m_siva,func_801B3938,MoveShivaIcePieces,moves the pieces of one block of ice and makes their matrices
+m_siva,func_801B3B10,DrawShivaIceBlockTask,"draws one block of ice: it grows, stands, bursts and fades"
+m_siva,func_801B3E00,StartShivaIceBlocksTask,starts the four blocks of ice
+m_siva,func_801B3FD4,DrawShivaSmokeTask,draws one cloud of smoke
+m_siva,func_801B40F0,SpreadShivaSmokeTask,lets smoke rise round the blocks of ice for 15 frames
+m_siva,func_801B4334,CentreShivaSwirlTask,keeps the snow's swirl at a joint of Shiva's model for 60 frames
+m_siva,func_801B440C,LeadShivaSummon,runs the summon from the dark stage to the hit
+m_siva,func_801B47B4,MoveShivaTask,"shows Shiva, lets her sink down, and takes her away again"
+m_siva,func_801B49CC,StageShivaSummon,starts the summon Shiva
+m_sflea,D_801EBD50,shadow_flare_packets,the next free place for a drawing packet
+m_sflea,D_801EBD54,shadow_flare_buffer_task,the task that changes the packet buffers
+m_sflea,D_801EBD58,shadow_flare_target,the target
+m_sflea,D_801EBD5C,shadow_flare_flash,"colour, switch and level of what stands behind the actors"
+m_sflea,D_801EBD64,shadow_flare_saved_colours,the actors' colours before the effect
+m_sflea,D_801D3C60,shadow_flare_flame_sprite,the request for the flame of the blast
+m_sflea,D_801D3C6C,shadow_flare_ground_sprite,the request for the sprite laid flat on the ground; its task is not started
+m_sflea,D_801D3C90,shadow_flare_orb_angles,"angles of the orbs, first table"
+m_sflea,D_801D3CF0,shadow_flare_orb_second_angles,"angles of the orbs, second table"
+m_sflea,D_801D27D0,shadow_flare_model,the model of the first task that is not started
+m_sflea,D_801D39F4,shadow_flare_second_model,the model of the two other tasks that are not started
+m_sflea,D_801B1E10,shadow_flare_textures,the textures
+m_shaku,D_801D5650,wave_artillery_flash_level,how strong the screen flash is
+m_shaku,D_801D575C,wave_artillery_targets,a bit for each target
+m_shield,D_801B0F2C,arm_shot_is_second,not 0 for the second shot
+m_shield,D_801B0F2E,arm_shot_flash_level,how strong the flash is
+m_shield,D_801C8F54,arm_shot_flight_frames,how many frames the shot flies
+m_shinra,D_801CC8C0,all_creation_packets,the next free place for a drawing packet
+m_shinra,D_801CC8C4,all_creation_targets,a bit for each target
+m_shinra,D_801CC8C8,all_creation_center,the middle of the targets
+m_shinra,D_801BC878,all_creation_ring_turn,the turn of the ring
+m_shinra,D_801BC880,all_creation_ring_request,the request for the ring
+m_shinra,D_801BC890,all_creation_beam_fade,how far the beam has faded
+m_shinra,D_801BC894,all_creation_beam_scale,the size of the beam
+m_shinra,D_801BC8A4,all_creation_beam_turn,the turn of the beam
+m_shinra,D_801BC8AC,all_creation_beam_request,the request for the beam
+m_shinra,D_801BC8BC,all_creation_flash_red,the red added to the white of the screen flash
+m_shinra,D_801BC8BE,all_creation_flash_white,how white the screen flash is
+m_shinra,D_801BA5C8,all_creation_beam_first_shape,the beam's points at the start of its change
+m_shinra,D_801BA998,all_creation_beam_last_shape,the beam's points at the end of its change
+m_shinra,D_801B9048,all_creation_beam_points,the beam's points as they are drawn
+m_shinra,D_801B09F0,all_creation_textures,the textures
+m_shower,D_801DB454,poison_shower_packets,the next free place for a drawing packet
+m_shower,D_801C303C,poison_shower_bubble_frames,how many frames the bubble's animation has
+m_shower,D_801C33F0,poison_shower_splash_request,the request for a splash
+m_shower,D_801C33FC,poison_shower_splash_animations,the animations of the splash
+m_shower,D_801C3404,poison_shower_drop_request,"the request for a drop, with its colour"
+m_shower,D_801C3410,poison_shower_light_request,the request for the light
+m_shower,D_801C3420,poison_shower_light_turn,the turn of the light
+m_shower,D_801C3428,poison_shower_bubble_request,the request for a bubble
+m_shower,D_801C3434,poison_shower_second_bubble_request,the request for the second bubble
+m_siva,D_801B4B1C,shiva_textures,the textures
+m_siva,D_801F0008,shiva_ice_meshes,the meshes of the four blocks of ice
+m_siva,D_801F0018,shiva_turn,the turn of the summon's space
+m_siva,D_801F0020,shiva_matrix,the matrix of the summon's space
+m_siva,D_801F0060,shiva_camera_script,the first camera script
+m_siva,D_801F0134,shiva_other_camera_script,the second camera script
+m_siva,D_801F0208,shiva_ice_face_work,fast RAM for drawing a piece of ice
+m_siva,D_801F020C,shiva_falling_forces,the forces on the snow while she comes
+m_siva,D_801F0234,shiva_swirl_forces,the forces on the snow while it swirls
+m_siva,D_801F0270,shiva_breath_forces,the forces on the snow during the breath
+m_siva,D_801F0298,shiva_flake_request,the request for a flake
+m_siva,D_801F02A4,shiva_flake_start_step,the step a flake begins with
+m_siva,D_801F02AC,shiva_flake_place_work,fast RAM for the place of a new flake
+m_siva,D_801F02B0,shiva_spotlight_request,the request for the light behind her
+m_siva,D_801F02C0,shiva_cold_ball_request,the request for the ball of cold
+m_siva,D_801F02D0,shiva_cold_shell_request,the request for a shell of cold
+m_siva,D_801F02E0,shiva_cold_shell_work,fast RAM for a shell of cold
+m_siva,D_801F02E4,shiva_glitter_owed,"glitter not yet started, 256 for a piece"
+m_siva,D_801F02E8,shiva_glitter_request,the request for a piece of glitter
+m_siva,D_801F02F4,shiva_breath_request,the request for a stream of the breath
+m_siva,D_801F0304,shiva_breath_work,fast RAM for drawing a stream
+m_siva,D_801F0308,shiva_next_breath_matrix,which matrix the next stream gets
+m_siva,D_801F030C,shiva_breath_start_work,fast RAM for starting a stream
+m_siva,D_801F0310,shiva_ice_places,the places of the four blocks of ice
+m_siva,D_801F0330,shiva_ice_side_work,fast RAM for the way a triangle faces
+m_siva,D_801F0338,shiva_ice_request,the request for a block of ice
+m_siva,D_801F0348,shiva_ice_block_work,fast RAM for drawing a block of ice
+m_siva,D_801F034C,shiva_smoke_request,the request for a cloud of smoke
+m_siva,D_801F0358,shiva_smoke_work,fast RAM for drawing a cloud
+m_siva,D_801F035C,shiva_smoke_count,how many clouds have been started
+m_siva,D_801F0360,shiva_smoke_turn,the turn every cloud is given
+m_siva,D_801F0368,shiva_smoke_start_work,fast RAM for starting a cloud
+m_siva,D_801F036C,shiva_swirl_axis,the axis of the swirl at her joint
+m_siva,D_801F0374,shiva_swirl_matrix_work,fast RAM for the joint's matrix
+m_siva,D_801F037C,shiva_hand_offset,the place of the hand from its joint
+m_siva,D_801F0384,shiva_hand_work,fast RAM for the hand's joint
+m_siva,D_801F0388,shiva_own_place,Shiva's place in the summon's space
+m_siva,D_801F0390,shiva_own_place_work,fast RAM for her place on the stage
+m_siva,D_801F0394,shiva_camera_eye,the eye of the camera
+m_siva,D_801F03C0,shiva_camera_aim,the point the camera looks at
+m_siva,D_801F03EC,shiva_camera_current,the camera point that is being moved
+m_siva,D_801F03F0,shiva_camera_other,the other camera point
+m_siva,D_801F03F4,shiva_breath_matrices,the matrices of the streams
+m_siva,D_801F0B74,shiva_ice_matrices,the matrices of the blocks of ice
+m_siva,D_801F0BF4,shiva_smoke_matrices,the matrices of the clouds
+m_siva,D_801F1374,shiva_view_matrix,the summon's space as the camera sees it
+m_siva,D_801F1394,shiva_targets,a bit for each target
+m_siva,D_801F1398,shiva_hand_place,the place of her hand in the summon's space
+m_siva,D_801F13B4,shiva_snowflakes,the snow
+m_siva,D_801F2674,shiva_snow_forces,the list of forces in use
+m_siva,D_801F2678,shiva_glitters,the glitter
+m_siva,D_801F3DE8,shiva_glitter_routines,"the routine of each piece of glitter, 0 for a free place"
+m_siva,D_801F45B8,shiva_ice_piece_matrices,the matrices of the pieces of ice
+m_siva,D_801F92B8,shiva_ice_pieces,the pieces the blocks of ice burst into
+m_siva,D_801D9C28,shiva_glitter_animation,the head of the glitter's animation
+m_siva,D_801D9CF0,shiva_smoke_animation,the head of the smoke's animation

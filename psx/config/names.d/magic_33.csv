@@ -1,0 +1,160 @@
+segment,token,name,meaning
+m_raise,func_801B0054,StartLifeEffect,starts Life
+m_raise,func_801B0084,StartLife2Effect,starts Life 2
+m_raise,func_801B00B4,StartAngelWhisperEffect,starts Angel Whisper
+m_raise,func_801B00E8,StartEnemyReviveEffect,starts the reviving that an enemy uses
+m_raise,func_801B011C,RunLifeSpark,draws one spark of the ring and moves it on
+m_raise,func_801B0270,RunLifeGlint,draws one falling glint and moves it on
+m_raise,func_801B037C,RunLifeCreature,runs the creature of Life
+m_raise,func_801B04F0,RunLifeSparkRing,throws the sparks out in a ring
+m_raise,func_801B07A4,RunLifeGlintShower,lets glints fall over one target
+m_raise,func_801B09FC,SetUpLifeScene,sets up the scene of Life
+m_raise,func_801B0C3C,StartLifeScene,starts the scene of Life
+m_raise,func_801B0CCC,RunLife2Creature,runs the creature of Life 2
+m_raise,func_801B0DF4,RunLife2Mote,draws one mote of light and moves it on
+m_raise,func_801B0F08,RunLife2Beam,draws one beam of light and makes it wider and shorter
+m_raise,func_801B10D0,RunLife2Darkness,makes the battle dark and light again
+m_raise,func_801B14BC,RunLife2Light,runs the light of Life 2
+m_raise,func_801B18D8,RunAngelWhisperLight,runs the light of Angel Whisper
+m_raise,func_801B1D04,SetUpLife2Scene,sets up the scene of Life 2 and Angel Whisper
+m_raise,D_801B8140,life_2_beam_model,the model of a beam of light
+m_raise,D_801B8874,life_battle_data,the data that the start of each effect gives to the battle
+m_raise,D_801C3CDC,life_spark_request,how a spark is drawn
+m_raise,D_801C3CEC,life_glint_request,how a glint is drawn
+m_raise,D_801C3CFC,life_2_mote_request,how a mote of light is drawn
+m_raise,D_801DBD08,revive_packets,where the next drawing command goes
+m_raise,D_801DBD0C,revive_packet_task,the task that chooses the packet buffer
+m_raise,D_801DBD10,revive_targets,the targets as bits
+m_raise,D_801DBD14,life_2_only_target,the target if there is only one
+m_raise,D_801DBD18,revive_caster,who casts the spell
+m_raise,D_801DBD1C,revive_second_form,1 for Angel Whisper and for the reviving that an enemy uses
+m_raise,D_801DBD20,life_2_saved_looks,how the ten actors looked before the darkness
+m_rakuseki,func_801B00AC,PlaceTurnedRockSprite,prepares the drawing of a flat sprite with a turn of its own
+m_rakuseki,func_801B01D4,DrawRockSplinter,draws one splinter and moves it on
+m_rakuseki,func_801B02F8,ThrowRockSplinters,throws six splinters out of a breaking rock
+m_rakuseki,func_801B0520,DrawRockQuarter,draws a quarter of the rock with its shadow and moves it on
+m_rakuseki,func_801B07E4,DrawRockHalf,draws half the rock and moves it on
+m_rakuseki,func_801B0A54,DrawFallingRock,draws the whole rock and lets it fall
+m_rakuseki,func_801B0C58,ShakeCameraForFallingRock,shakes the camera for six frames
+m_rakuseki,func_801B0D04,RunFallingRockEffect,runs Falling Rock at one target
+m_rakuseki,func_801B0F88,StartFallingRockOnTarget,starts Falling Rock at one target
+m_rakuseki,func_801B1048,StartFallingRockOnTargets,starts Falling Rock at all targets
+m_rakuseki,D_801B2604,falling_rock_textures,the textures of the effect
+m_rakuseki,D_801C2974,rock_splinter_request,how a splinter is drawn
+m_rakuseki,D_801C298C,rock_quarter_scale,the size of a quarter of the rock
+m_rakuseki,D_801C299C,rock_quarter_request,how a quarter of the rock is drawn
+m_rakuseki,D_801C29AC,rock_quarter_models,the models of the four quarters
+m_rakuseki,D_801C29BC,rock_shadow_request,how the shadow on the ground is drawn
+m_rakuseki,D_801C29CC,rock_half_scale,the size of half the rock
+m_rakuseki,D_801C29DC,rock_half_request,how half the rock is drawn
+m_rakuseki,D_801C29EC,rock_half_models,the models of the two halves
+m_rakuseki,D_801C29F8,falling_rock_scale,the size of the whole rock
+m_rakuseki,D_801C2A08,falling_rock_request,how the whole rock is drawn
+m_rakuseki,D_801C2A18,rock_sprite_matrix,the turn of the flat sprite being drawn and its place as the camera sees it
+m_rakuseki,D_801DAA3C,falling_rock_packets,where the next drawing command goes
+m_ranto,func_801B0088,DrawBigBrawlDust,draws one cloud of dust and moves it on
+m_ranto,func_801B0170,DirectBigBrawlTask,directs Big Brawl frame by frame
+m_ranto,D_801B6870,big_brawl_dust_animation,the animation of a cloud of dust
+m_ranto,D_801B9648,big_brawl_dust_request,how a cloud of dust is drawn
+m_ranto,D_801B9654,big_brawl_blow,how many blows have been struck
+m_ranto,D_801B9658,big_brawl_blow_frames,the frame of each blow
+m_ranto,D_801C9670,big_brawl_middle,the place round which dust rises
+m_reazer,func_801B04C0,DrawLaserSkillFlash,draws the flash where a beam has hit
+m_reazer,func_801B058C,FlyLaserSkillBeam,flies one beam and draws its trail
+m_reazer,func_801B102C,DrawLaserSkillTrailPiece,draws the four sides of a piece of the trail
+m_reazer,func_801B11C0,PlaceLaserSkillTrailSection,finds where the corners of a section of the trail lie on the screen
+m_reazer,func_801B13CC,DrawLaserSkillTrailSquare,draws a square across the trail; nothing is known to reach it
+m_reazer,func_801B17F8,LaunchLaserSkillBeams,launches the twelve beams and waits for the end
+m_reazer,func_801B1D54,SetUpLaserSkill,sets the enemy skill Laser up
+m_reazer,func_801B1EF0,SwapLaserSkillPacketBuffer,gives the effect the buffer for the drawing commands of this frame
+m_reazer,func_801B1F9C,BeginLaserSkill,begins the enemy skill Laser
+m_reazer,D_801B2090,laser_skill_textures,the textures of the effect
+m_reazer,D_801BA664,laser_skill_forward,the way along which a section of the trail lies before it is turned
+m_reazer,D_801BA674,laser_skill_flash_request,how the flash of a hit is drawn
+m_reazer,D_801BA680,laser_skill_packet_buffer_0,the buffer of the one picture
+m_reazer,D_801C6680,laser_skill_packet_buffer_1,the buffer of the other picture
+m_reazer,D_801D2680,laser_skill_packets,where the next drawing command goes
+m_reazer,D_801D2684,laser_skill_packet_task,the task that chooses the packet buffer
+m_reazer,D_801D2688,laser_skill_target,the target
+m_reazer,D_801D268C,laser_skill_attacker,who uses the skill
+m_reazer,D_801D2690,laser_skill_end_timer,counts the frames after enough beams have arrived
+m_reazer,D_801D2694,laser_skill_start,where the beams start
+m_reazer,D_801D269C,laser_skill_start_radius,how far the beams go out at the start
+m_reazer,D_801D26A4,laser_skill_arrivals,how many beams have arrived
+m_reazer,D_801D26A8,laser_skill_extra_passes,how many beams have flown past the target
+m_reazer,D_801D26AC,laser_skill_beams,the twelve beams with their trails
+m_refrec,func_801B0020,DrawReflectShield,draws one shield and makes it larger
+m_refrec,func_801B01C0,RunReflect,runs Reflect at one target
+m_refrec,func_801B03A8,StartReflectOnTarget,starts Reflect at one target
+m_refrec,func_801B050C,StartReflectTasks,starts Reflect at all targets
+m_refrec,D_801B0C00,reflect_shield_request,how a shield is drawn
+m_refrec,D_801B0C10,reflect_size,the size that all shields are multiplied with
+m_refrec,D_801B0C14,reflect_fade_floor,the least fade of a shield
+m_refrec,D_801D0C18,reflect_packets,where the next drawing command goes
+m_reiki,func_801B008C,RunColdWaveBlueScreen,turns the whole picture blue and back again
+m_reiki,func_801B04EC,DrawColdWaveStone,draws one stone and moves it on
+m_reiki,func_801B0744,DrawColdWaveGroundRing,draws the ring of cold and starts what flies up at its edge
+m_reiki,func_801B0BDC,RunColdWaveEffect,runs Cold Wave
+m_reiki,func_801B0D5C,StartColdWaveTask,starts Cold Wave
+m_reiki,D_801B0E34,cold_wave_textures,the textures of the effect
+m_reiki,D_801D61C4,cold_wave_blue,how blue the picture is
+m_reiki,D_801D621C,cold_wave_stone_request,how a stone is drawn
+m_reiki,D_801D622C,cold_wave_stone_models,the four models of a stone
+m_reiki,D_801D6248,cold_wave_ring_request,how the ring is drawn
+m_reiki,D_801D6258,cold_wave_shine_request,how the shine on the ground is drawn
+m_reiki,D_801D6274,cold_wave_stone_scale,the size of a stone
+m_reiki,D_801D6284,cold_wave_ring_scale,the size of the ring and then of the shine
+m_reiki,D_801EE294,cold_wave_packets,where the next drawing command goes
+m_reiki,D_801EE298,cold_wave_targets,the targets as bits
+m_reito,func_801B1158,SortFreezeIcePieces,puts the pieces of ice in the order in which they come loose
+m_reito,func_801B149C,DrawFreezeSteam,draws one cloud of steam and moves it on
+m_reito,func_801B1684,DrawFreezeRayIceBlock,draws the block of ice round the target
+m_reito,func_801B1968,DrawFreezeMist,draws the mist that comes down over the target
+m_reito,func_801B1D74,RunFreezeRayEffect,runs Freeze Ray at one target
+m_reito,func_801B2354,StartFreezeRayOnTargets,starts Freeze Ray at all targets
+m_reito,D_801B2400,freeze_ray_textures,the textures of the effect
+m_reito,D_801D3FE0,freeze_ice_corners_length,the length of the list of corners of the block of ice
+m_reito,D_801D3FE4,freeze_ice_corners,the corners of the block of ice; the faces follow
+m_reito,D_801D49A4,freeze_steam_frames,how many pictures the steam has
+m_reito,D_801D4AF4,freeze_steam_request,how a cloud of steam is drawn
+m_reito,D_801D4B0C,freeze_ice_loose_count,how many pieces of ice have come loose
+m_reito,D_801D4B10,freeze_ice_turn,the turn of the block of ice
+m_reito,D_801D4B18,freeze_ice_scale,the size of the block of ice
+m_reito,D_801D4B28,freeze_ice_request,how the block of ice is drawn
+m_reito,D_801D4B38,freeze_ice_models,the eight models in which the ice grows
+m_reito,D_801D4B5C,freeze_mist_request,how the mist is drawn
+m_reito,D_801ECB98,freeze_ray_packets,where the next drawing command goes
+m_reito,D_801ECB9C,freeze_ice_order,the order in which the pieces come loose
+m_reito,D_801ECC9C,freeze_ice_loose,1 for a piece that is loose
+m_reito,D_801ECD9C,freeze_ice_shifts,how far each piece has moved
+m_reito,D_801ED19C,freeze_ray_matrix,the matrix from the ray to the battle
+m_renbaku,func_801B0074,DrawChainExplosionGroup,draws four explosions and pulls them after the moving point
+m_renbaku,func_801B02D0,RunChainExplosion,runs Chain Explosion
+m_renbaku,func_801B067C,SetUpChainExplosion,sets Chain Explosion up
+m_renbaku,D_801C1160,chain_explosion_request,how an explosion is drawn
+m_renbaku,D_801D916C,chain_explosion_packets,where the next drawing command goes
+m_renbaku,D_801D9174,chain_explosion_targets,the targets as bits
+m_renbaku,D_801D9178,chain_explosion_next,the number of the next explosion
+m_renbaku,D_801D917C,chain_explosion_places,the places of the explosions with their sizes
+m_renbaku,D_801D9B34,chain_explosion_point,the point that the explosions go after
+m_renbaku,D_801D9B3C,chain_explosion_line_point,the same point without its swing
+m_renbaku,D_801D9B44,chain_explosion_way,the way of the point
+m_renbaku,D_801D9B54,chain_explosion_side,the side to which it swings
+m_renbaku,D_801D9B64,chain_explosion_step,how far the point goes in one frame
+m_resist,func_801B0010,DrawResistSpark,draws one spark and moves it on
+m_resist,func_801B0218,RunResist,runs Resist at one target
+m_resist,func_801B044C,StartResistOnTarget,starts Resist at one target
+m_resist,func_801B0564,StartResistEffect,starts Resist at all targets
+m_resist,D_801B063C,resist_textures,the textures of the effect
+m_resist,D_801C075C,resist_spark_turn,the turn of the next spark
+m_resist,D_801C076C,resist_sparks_a_frame,how many sparks start in one frame at one target
+m_resist,D_801E0774,resist_target_count,how many targets there are
+m_re_do,func_801B0DAC,DrawBlueEnergyChargeLight,draws the light where the power gathers
+m_re_do,func_801B1590,RunBlueEnergyBallEffect,runs the ball of blue energy frame by frame
+m_re_do,func_801B1A54,StartBlueEnergyBallTask,starts the ball of blue energy
+m_re_do,D_801B1B08,blue_energy_textures,the textures of the effect
+m_re_do,D_801D56A8,blue_energy_light_request,how the light where the power gathers is drawn
+m_re_do,D_801D570C,blue_energy_ball_matrix,the turn of the ball's way
+m_re_do,D_801D572C,blue_energy_targets,the targets as bits
+m_re_do,D_801D5730,blue_energy_middle,the middle of the targets
+m_re_do,D_801ED738,blue_energy_packets,where the next drawing command goes

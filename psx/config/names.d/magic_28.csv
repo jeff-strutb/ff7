@@ -1,0 +1,140 @@
+segment,token,name,meaning
+m_nanntoka,func_801B008C,CopyPandorasBoxPicture,copies the picture that was just drawn into the texture memory
+m_nanntoka,func_801B0240,CutPandorasBoxTiles,cuts the last picture into tiles and gives each one its flight
+m_nanntoka,func_801B079C,DrawPandorasBoxTiles,draws the tiles of the broken picture and moves them on
+m_nanntoka,func_801B0BF8,RunPandorasBoxTiles,runs the tiles of the broken picture
+m_nanntoka,func_801B0C74,DrawPandorasBoxFullPicture,draws one of ten pictures over the whole screen; nothing known starts it
+m_nanntoka,func_801B0E10,DrawPandorasBoxQuestionMark,draws the question mark that goes away from the player
+m_nanntoka,func_801B0FAC,DrawPandorasBoxMeteor,draws one of the three meteors and moves it on
+m_nanntoka,func_801B1154,DrawPandorasBoxStars,draws one of the two layers of stars
+m_nanntoka,func_801B12F4,DrawPandorasBoxLight,draws the light that shines out of the opening box
+m_nanntoka,func_801B14B8,RunPandorasBox,runs Pandora's Box frame by frame
+m_nanntoka,func_801B192C,DrawPandorasBoxStreaks,draws the streaks of light and moves them on
+m_nanntoka,func_801B1D48,RunPandorasBoxStreaks,runs the streaks of light and starts new ones
+m_nanntoka,func_801B20EC,ClearPandorasBoxStreaks,switches all streaks of light off
+m_nanntoka,func_801B2114,SetUpPandorasBox,sets Pandora's Box up one frame after its start
+m_nanntoka,func_801B2190,BeginPandorasBox,starts Pandora's Box
+m_nanntoka,D_801B2234,pandoras_box_textures,textures of Pandora's Box
+m_nanntoka,D_801C2294,pandoras_box_question_mark_model,model of the question mark
+m_nanntoka,D_801C3244,pandoras_box_light_model,model of the light of the opening box
+m_nanntoka,D_801C3470,pandoras_box_stars_model,model of a layer of stars
+m_nanntoka,D_801C3E94,pandoras_box_picture_edges,where the left and right edge of each full picture are in the texture
+m_nanntoka,D_801C3EE4,pandoras_box_meteor_models,the models of the three meteors
+m_nanntoka,D_801DBEF0,pandoras_box_packet_pointer,where the next drawing command goes
+m_nanntoka,D_801DBEF4,pandoras_box_packet_task,the task that changes the packet buffers
+m_nanntoka,D_801DBEF8,pandoras_box_tiles,the tiles of the broken picture
+m_nanntoka,D_801E0DB8,pandoras_box_tile_turns,the turns the tiles share
+m_nanntoka,D_801E0E30,pandoras_box_tile_turn_steps,how fast each of the turns grows
+m_nanntoka,D_801E0EA8,pandoras_box_streaks,the streaks of light
+m_nanntoka,D_801E2DEC,pandoras_box_tiles_wait,set until the tiles of the broken picture have started
+m_nanntoka,D_801E2DF0,pandoras_box_targets,the targets as bits
+m_napalm,func_801B04C8,DrawNapalmSmokePuff,draws one puff of light smoke and moves it on
+m_napalm,func_801B060C,DrawNapalmBlackSmoke,draws one cloud of the black smoke round the dome of fire
+m_napalm,func_801B06F0,RunNapalmSideSmoke,lets a trail of smoke go out to one side of the launcher
+m_napalm,func_801B07D4,DrawNapalmMissile,draws the missile with its flame and its trail and moves it on
+m_napalm,func_801B0B10,DrawNapalmFragment,draws one glowing fragment and moves it on
+m_napalm,func_801B0E74,DrawNapalmExplosion,draws the dome of fire and changes its shape
+m_napalm,func_801B12D8,RunNapalmEffect,runs Napalm on one target frame by frame
+m_napalm,func_801B17AC,StartNapalmOnTarget,starts Napalm on one target
+m_napalm,D_801D2118,napalm_dome_first_corners,corners of the dome in its first shape
+m_napalm,D_801D3EBC,napalm_dome_last_corners,corners of the dome in its last shape
+m_napalm,D_801D5C5C,napalm_dome_model,model of the dome whose corners move from the first shape to the last
+m_napalm,D_801D7A00,napalm_dome_inner_model,second model drawn with the dome
+m_napalm,D_801D7B44,napalm_dome_shade_model,model of the dome that is drawn with its own shade
+m_napalm,D_801D85E4,napalm_black_smoke_picture_count,how many pictures the black smoke has
+m_napalm,D_801D87F0,napalm_smoke_request,how a puff of light smoke is drawn
+m_napalm,D_801D87FC,napalm_smoke_animations,the animations of the two kinds of light smoke
+m_napalm,D_801D8804,napalm_smoke_sizes,the sizes of the two kinds of light smoke
+m_napalm,D_801D8808,napalm_black_smoke_request,how a cloud of black smoke is drawn
+m_napalm,D_801D8814,napalm_missile_scale,size of the missile
+m_napalm,D_801D8824,napalm_missile_request,how the missile is drawn
+m_napalm,D_801D8834,napalm_missile_turn,turn of the missile
+m_napalm,D_801D883C,napalm_flame_request,how the missile's flame is drawn
+m_napalm,D_801D8848,napalm_trail_request,how the missile's trail is drawn
+m_napalm,D_801D8854,napalm_fragment_request,how a glowing fragment is drawn
+m_napalm,D_801D8878,napalm_dome_light,light of the dome
+m_napalm,D_801D887C,napalm_dome_request,how the models of the dome are drawn
+m_napalm,D_801F088C,napalm_packet_pointer,where the next drawing command goes
+m_netsu,func_801B008C,RunHeatWaveRedScreen,lets the whole screen turn red and back
+m_netsu,func_801B016C,DrawHeatWaveBall,draws the ball of glowing air
+m_netsu,func_801B04EC,DrawHeatWaveStone,draws one stone that is torn up from the ground
+m_netsu,func_801B0644,DrawHeatWaveFragment,draws one glowing fragment that flies up from the ground
+m_netsu,func_801B072C,DrawHeatWaveGroundRing,draws the ring and the dust that spread over the ground and throws up what lies there
+m_netsu,func_801B0BB0,RunHeatWaveEffect,runs Heat Wave frame by frame
+m_netsu,func_801B0D0C,StartHeatWaveEffect,starts Heat Wave
+m_netsu,D_801B0DCC,heat_wave_textures,textures of Heat Wave
+m_netsu,D_801D1070,heat_wave_ball_shell_model,model of the ball's outer shell
+m_netsu,D_801D615C,heat_wave_red_level,how red the screen is
+m_netsu,D_801D6160,heat_wave_ball_request,how the models of the ball are drawn
+m_netsu,D_801D6170,heat_wave_ball_models,the ten models that take turns inside the ball
+m_netsu,D_801D6198,heat_wave_ball_light_request,how the sprite over the ball is drawn
+m_netsu,D_801D61A4,heat_wave_ball_light,light of the ball
+m_netsu,D_801D61B4,heat_wave_stone_scale,size of the stones
+m_netsu,D_801D61C4,heat_wave_stone_request,how a stone is drawn
+m_netsu,D_801D61D4,heat_wave_stone_models,the four models of the stones
+m_netsu,D_801D61E4,heat_wave_fragment_request,how a glowing fragment is drawn
+m_netsu,D_801D61F0,heat_wave_ring_request,how the ring is drawn
+m_netsu,D_801D6200,heat_wave_dust_request,how the dust on the ground is drawn
+m_netsu,D_801D620C,heat_wave_ball_scale,size of the ball
+m_netsu,D_801EE21C,heat_wave_packet_pointer,where the next drawing command goes
+m_netsu,D_801EE220,heat_wave_targets,the targets as bits
+m_night,func_801B048C,MapNightmareWindFaces,lays the texture once round each ring of the whirl's model
+m_night,func_801B09B8,DrawNightmareStreakFaces,draws the shaded quads of a streak
+m_night,func_801B0F4C,UpdateNightmareGhost,flies one ghost round the target and draws it with its trail
+m_night,func_801B14C8,UpdateNightmareStreak,draws one of the streaks that go round the target
+m_night,func_801B1860,UpdateNightmareSpark,draws one of the sparks about the target
+m_night,func_801B1940,UpdateNightmareWhirl,draws the whirl round the target
+m_night,func_801B1B54,RunNightmare,runs Nightmare frame by frame
+m_night,func_801B2420,SetUpNightmare,sets Nightmare up one frame after its start
+m_night,D_801C291C,nightmare_ghost_model,model of a ghost
+m_night,D_801C3350,nightmare_whirl_model,model of the whirl
+m_night,D_801C3964,nightmare_streak_model,model of a streak
+m_night,D_801C3EB8,nightmare_ghost_front,the direction a ghost's model looks in
+m_night,D_801C3EC8,nightmare_trail_request,how a picture of a ghost's trail is drawn
+m_night,D_801C3ED4,nightmare_spark_request,how a spark is drawn
+m_night,D_801DBEE0,nightmare_packet_pointer,where the next drawing command goes
+m_night,D_801DBEEC,nightmare_target,the actor Nightmare is cast on
+m_night,D_801DBEF4,nightmare_ghost_trails,the places each ghost has been at as rings
+m_night,D_801DC234,nightmare_ghost_places,room for the places the rings point to
+m_night,D_801DC734,nightmare_upper_faces,the upper faces of the whirl in the order of their angles
+m_night,D_801DC794,nightmare_lower_faces,the lower faces of the whirl in the order of their angles
+m_nonoshi,func_801B16BC,DrawCurseMouthSpark,draws one spark at the mouth the letters come out of
+m_nonoshi,func_801B1784,ResetCurseLetterPieces,puts the pieces of the letters together and gives each one a new way
+m_nonoshi,func_801B1818,MoveCurseLetterPieces,moves the pieces of the letters on by one frame
+m_nonoshi,func_801B1954,DrawCurseRing,draws the ring that spreads when the letters burst
+m_nonoshi,func_801B1AA8,DrawCurseBurst,draws the pieces the letters break into
+m_nonoshi,func_801B1C0C,DrawCurseLetter,draws one letter and moves it on
+m_nonoshi,func_801B1EE0,RunCurseLetters,runs the curse on one target
+m_nonoshi,func_801B2400,StartCurseLettersOnTargets,starts the curse on all targets
+m_nonoshi,D_801B2484,curse_textures,textures of the curse
+m_nonoshi,D_801C586C,curse_mouth_spark_animation,the animation of a spark at the mouth
+m_nonoshi,D_801C5B98,curse_letters_burst,set when the last letter bursts
+m_nonoshi,D_801C5BA8,curse_mouth_spark_request,how a spark at the mouth is drawn
+m_nonoshi,D_801C5BB4,curse_ring_request,how the ring is drawn
+m_nonoshi,D_801C5BC4,curse_ring_turn,turn of the ring
+m_nonoshi,D_801C5BCC,curse_burst_request,how the pieces of the letters are drawn
+m_nonoshi,D_801C5BDC,curse_burst_scale,size of the pieces of the letters
+m_nonoshi,D_801C5BEC,curse_burst_turn,turn of the pieces of the letters
+m_nonoshi,D_801C5BF4,curse_letter_request,how a letter is drawn
+m_nonoshi,D_801C5C04,curse_letter_models,the models of the five letters
+m_nonoshi,D_801C5C1C,curse_piece_places,where each piece of the letters is
+m_nonoshi,D_801C601C,curse_piece_steps,how each piece of the letters moves
+m_nonoshi,D_801DE41C,curse_packet_pointer,where the next drawing command goes
+m_northern,func_801B008C,DrawNorthernCrossHit,draws one flash of a hit
+m_northern,func_801B018C,DrawNorthernCrossBurst,draws the burst of a big star that has come down
+m_northern,func_801B0334,DrawNorthernCrossStar,draws one falling star
+m_northern,func_801B04E8,DrawNorthernCrossBigStar,draws one big falling star
+m_northern,func_801B06FC,RunNorthernCross,runs Northern Cross frame by frame
+m_northern,func_801B0E10,StartNorthernCrossTask,starts Northern Cross
+m_northern,D_801B0F08,northern_cross_textures,textures of Northern Cross
+m_northern,D_801CB5CC,northern_cross_burst_second_model,the model of a burst that is drawn second
+m_northern,D_801CB6C8,northern_cross_burst_first_model,the model of a burst that is drawn first
+m_northern,D_801CC210,northern_cross_hit_request,how a flash of a hit is drawn
+m_northern,D_801CC21C,northern_cross_hit_animations,the animations of the flashes
+m_northern,D_801CC234,northern_cross_burst_request,how a burst is drawn
+m_northern,D_801CC244,northern_cross_star_request,how a falling star is drawn
+m_northern,D_801CC250,northern_cross_big_star_request,how a big falling star is drawn
+m_northern,D_801CC260,northern_cross_burst_scale,size of a burst
+m_northern,D_801E4274,northern_cross_packet_pointer,where the next drawing command goes
+m_northern,D_801E4278,northern_cross_centre,the middle of the targets
+m_northern,D_801E4280,northern_cross_targets,the targets as bits

@@ -1,0 +1,48 @@
+segment,token,name,meaning
+shopmenu,func_801D01B8,ShopIsNegative,tells whether a number is below 0
+shopmenu,func_801D0F90,CountStockedMateria,counts one kind of materia in the stock
+shopmenu,func_801D0FE0,ChooseShop,chooses the shop that is opened
+shopmenu,func_801D104C,GetMateriaSalePrice,the gil a materia of the stock sells for: its AP
+shopmenu,func_801D10B0,GetMasteredMateriaSalePrice,the gil a materia sells for once it is mastered
+shopmenu,func_801D1104,DrawShopTitle,draws the window with the shop's title
+shopmenu,func_801D11A4,DrawShopParty,draws the nine characters and what a weapon or an armor would do to them
+shopmenu,func_801D16D4,CountChosenGoodsInStock,how many of the thing under the cursor lie in the stock
+shopmenu,func_801D17B0,CountWornMateria,counts one kind of materia in the characters' equipment
+shopmenu,func_801D1868,CountChosenGoodsWorn,how many of the thing under the cursor the characters wear
+shopmenu,func_801D1A2C,CountWornEquipment,"counts how many characters wear a weapon, an armor or an accessory; it is wrong for accessories"
+shopmenu,func_801D1AE0,PrepareShop,"sets the cursors, saves the video memory the shop paints over and loads the portraits"
+shopmenu,func_801D1C4C,GetShopPurchaseLimit,how many more of the thing under the cursor can be bought
+shopmenu,func_801D1C84,HasFreeMateriaPlace,tells whether the stock of materia has an empty place
+shopmenu,func_801D1CC4,UpdateShop,draws the shop and does what the buttons ask for one picture
+shopmenu,func_801D40A8,RestoreShopVideoMemory,puts the video memory back as it was before the shop
+shopmenu,func_801D4118,RunShop,runs a shop until the player leaves it
+shopmenu,D_801D42C8,shop_titles,"the titles of the nine kinds of shop, 20 letters each"
+shopmenu,D_801D437C,shop_speeches,"what the shopkeepers say: two of them, ten texts each"
+shopmenu,D_801D4714,shops,"every shop: its title, its shopkeeper and what it sells"
+shopmenu,D_801D672E,shop_growth_texts,"the words for materia growth: nothing, normal, double, triple"
+shopmenu,D_801D6788,shop_figure_letters,the letters A and D in front of attack and defense
+shopmenu,D_801D678C,shop_labels,"the shop's choices and labels, 20 letters each"
+shopmenu,D_801D6854,shop_price_table,the prices of all items and materia
+shopmenu,D_801D7058,shop_step,what the shop is doing; the cursor has the same number
+shopmenu,D_801D705C,shop_windows,the places of the shop's windows
+shopmenu,D_801D70D4,shop_title_window,the place of the window with the title
+shopmenu,D_801D70DC,shop_materia_info,points to where the facts about a materia are put
+shopmenu,D_801D70E0,shop_prices,points to the prices
+shopmenu,D_801D70E4,shop_number,the shop that is open
+shopmenu,D_801D70E8,shop_title,the number of its title
+shopmenu,D_801D70EC,shop_speech,which shopkeeper talks
+shopmenu,D_801D70F0,shop_unread,"set to 0 when a shop is chosen, never read by this program"
+shopmenu,D_801D70F4,shop_state,"0 the picture comes in, 1 open, 2 it goes out, -1 closed"
+shopmenu,D_801D70F8,shop_picture,which of the two pictures is drawn
+shopmenu,D_801D70FC,shop_draw_list,the list the shop's packets are hung into
+shopmenu,D_801D7100,shop_draw_lists,the lists of the two pictures
+shopmenu,D_801D7108,shop_materia_facts,the facts about the materia under the cursor
+shopmenu,D_801D9508,shop_draw_environments,where the two pictures are drawn
+shopmenu,D_801D95C0,shop_display_environments,where the two pictures are shown from
+shopmenu,D_801D95E8,shop_cursors,one cursor for each step
+shopmenu,D_801D969C,shop_scroll_bar,the scroll bar of the list that is drawn
+shopmenu,D_801D96BC,shop_saved_palettes,"video memory kept aside: 256 by 9 at 384, 0"
+shopmenu,D_801DBEBC,shop_saved_texture,"video memory kept aside: 48 by 120 at 832, 388"
+shopmenu,D_801DEBBC,shop_saved_portrait_palettes,"video memory kept aside: 256 by 3 at 256, 493"
+shopmenu,D_801DF1BC,shop_amount,how many are to be bought or sold
+shopmenu,D_801DF1C0,shop_amount_slide,how far the window with the number still has to slide in

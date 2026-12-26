@@ -1,0 +1,151 @@
+segment,token,name,meaning
+m_vahamut0,func_801B03D4,RunBahamutZeroCameraScript,moves the camera's eye and the point it looks at by a script
+m_vahamut0,func_801B1410,DrawBahamutZeroMovingMesh,draws a mesh with its points moved a part of the way to another shape
+m_vahamut0,func_801B24C8,AddBahamutZeroSpark,starts a spark
+m_vahamut0,func_801B251C,RunBahamutZeroSparksTask,runs all sparks once in each frame
+m_vahamut0,func_801B2610,DrawBahamutZeroBombFrame,draws one frame of an animated sprite that is made of pieces
+m_vahamut0,func_801B2888,DrawBahamutZeroEarthTask,draws the Earth and the layer over it
+m_vahamut0,func_801B2AE8,DrawBahamutZeroStarsTask,draws the stars
+m_vahamut0,func_801B2C9C,DrawBahamutZeroNebulaeTask,draws the pictures of the sky and three clouds of gas
+m_vahamut0,func_801B3088,DrawBahamutZeroFirstSunTask,draws the first glow of the sun
+m_vahamut0,func_801B320C,DrawBahamutZeroSecondSunTask,draws the second glow of the sun
+m_vahamut0,func_801B3398,DrawBahamutZeroLensFlareTask,draws the row of light spots the sun makes in the lens
+m_vahamut0,func_801B35F0,StartBahamutZeroSunTask,starts the three parts of the sun
+m_vahamut0,func_801B3708,DrawBahamutZeroGatherRayTask,draws one ray that runs into the gathering light
+m_vahamut0,func_801B38D0,StartBahamutZeroGatherRaysTask,sends rays into the gathering light
+m_vahamut0,func_801B3A3C,DrawBahamutZeroGatherGlowTask,draws the glow where the rays gather
+m_vahamut0,func_801B3B88,DrawBahamutZeroBreathRingTask,draws one ring that closes in on the ball of light at the mouth
+m_vahamut0,func_801B3D14,StartBahamutZeroBreathRingsTask,lets rings close in on the ball of light
+m_vahamut0,func_801B3E0C,DrawBahamutZeroBreathBallTask,draws the ball of light at the mouth
+m_vahamut0,func_801B4018,ProjectBahamutZeroBreathStreak,begins the packet of a streak of light
+m_vahamut0,func_801B4090,DrawBahamutZeroBreathStreakTask,draws one streak of light that turns round the ball
+m_vahamut0,func_801B42F0,StartBahamutZeroBreathStreaksTask,sends out streaks of light round the ball
+m_vahamut0,func_801B4470,DrawBahamutZeroBreathTask,draws the beam from the mouth down to the Earth
+m_vahamut0,func_801B493C,DrawBahamutZeroFirstImpactTask,draws the first flash where the beam strikes the Earth
+m_vahamut0,func_801B4AEC,DrawBahamutZeroSecondImpactTask,"draws the second flash, which runs out over the Earth"
+m_vahamut0,func_801B4C74,BlackenBahamutZeroViewTask,keeps the screen black behind the sky
+m_vahamut0,func_801B4D20,DrawBahamutZeroSkyTask,draws the two layers of the sky and lets them burst open
+m_vahamut0,func_801B5094,DrawBahamutZeroSkyGlintTask,lets a glint flash in the sky
+m_vahamut0,func_801B52A0,DrawBahamutZeroSkyGlowTask,draws the light in the middle of the sky that comes nearer
+m_vahamut0,func_801B53C0,BuildBahamutZeroBlast,builds the sheet of fire
+m_vahamut0,func_801B563C,MoveBahamutZeroBlast,moves the sheet of fire for one frame
+m_vahamut0,func_801B57F4,PushBahamutZeroBlast,throws the sheet of fire up
+m_vahamut0,func_801B5884,DrawBahamutZeroBlastTask,draws the sheet of fire
+m_vahamut0,func_801B5B90,DrawBahamutZeroBlastGlowTask,draws the glow of the blast
+m_vahamut0,func_801B5CC8,DrawBahamutZeroBlastShellTask,draws the shell of the blast
+m_vahamut0,func_801B5EC4,DrawBahamutZeroBlastRingTask,draws one ring of the blast
+m_vahamut0,func_801B60CC,StartBahamutZeroBlastRingsTask,starts the five rings of the blast
+m_vahamut0,func_801B619C,DrawBahamutZeroBlastLine,draws one ray that shoots out of the blast
+m_vahamut0,func_801B6384,StartBahamutZeroBlastLinesTask,sends rays out of the blast
+m_vahamut0,func_801B64D8,DrawBahamutZeroBomb,shows one animated burst of the blast
+m_vahamut0,func_801B6584,StartBahamutZeroBombsTask,lets bursts go off on the ground
+m_vahamut0,func_801B6718,DrawBahamutZeroStrikeTask,draws the flash the blast begins with
+m_vahamut0,func_801B68E4,RollBahamutZeroView,turns the view of space once round
+m_vahamut0,func_801B6AE0,LeadBahamutZeroSummon,the timetable of the summon
+m_vahamut0,func_801B7320,MoveBahamutZeroTask,moves the summon through its flight
+m_vahamut0,func_801B7920,StageBahamutZeroSummon,starts the summon
+m_vahamut0,D_801B7A3C,bahamut_zero_archive,the textures and models of the summon's effects
+m_vahamut0,D_801C167C,bahamut_zero_sky_archive,"the picture, the models and the second shapes of the sky that bursts open"
+m_vahamut0,D_801F064C,bahamut_zero_burst_animation,the animated sprite of a burst
+m_vahamut0,D_801FC8B8,bahamut_zero_turn,the turn bahamut_zero_space is made of
+m_vahamut0,D_801FC8C0,bahamut_zero_space,"the middle of the targets and which way the summon faces, as a matrix"
+m_vahamut0,D_801FC900,bahamut_zero_mesh_work,"working memory of the mesh that changes its shape, in the fast RAM"
+m_vahamut0,D_801FC904,bahamut_zero_camera_script,the camera script
+m_vahamut0,D_801FCBF4,piece_sprite_work,"working memory of the sprites made of pieces, in the fast RAM"
+m_vahamut0,D_801FCBF8,earth_request,how the Earth is drawn
+m_vahamut0,D_801FCC08,earth_layer_request,how the layer over the Earth is drawn
+m_vahamut0,D_801FCC18,earth_scale,size of the Earth
+m_vahamut0,D_801FCC28,earth_layer_scale,size of the layer over the Earth
+m_vahamut0,D_801FCC38,earth_work,"working memory of the Earth, in the fast RAM"
+m_vahamut0,D_801FCC3C,stars_request,how the stars are drawn
+m_vahamut0,D_801FCC4C,stars_matrix,turn and place of the stars
+m_vahamut0,D_801FCC6C,stars_scale,size of the stars' model
+m_vahamut0,D_801FCC7C,stars_work,"working memory of the stars, in the fast RAM"
+m_vahamut0,D_801FCC80,sky_pattern_picture,the picture that is laid six times beside itself over the sky
+m_vahamut0,D_801FCC94,nebula_pictures,the pictures of the three clouds of gas
+m_vahamut0,D_801FCCD0,nebula_places,where the clouds of gas stand in the sky
+m_vahamut0,D_801FCCDC,nebula_work,"working memory for the way the camera looks, in the fast RAM"
+m_vahamut0,D_801FCCE0,first_sun_request,how the sun's first glow is drawn
+m_vahamut0,D_801FCCF0,first_sun_place,place of the sun's first glow
+m_vahamut0,D_801FCCF8,second_sun_request,how the sun's second glow is drawn
+m_vahamut0,D_801FCD08,second_sun_place,place of the sun's second glow
+m_vahamut0,D_801FCD10,lens_flares,distance and kind of the five light spots
+m_vahamut0,D_801FCD24,lens_flare_request,how a light spot is drawn
+m_vahamut0,D_801FCD30,lens_flare_colour,the colour of the light spots before it goes dark
+m_vahamut0,D_801FCD34,lens_flare_animations,the sprites of the kinds of light spots
+m_vahamut0,D_801FCD44,lens_flare_place,where the row of light spots starts
+m_vahamut0,D_801FCD4C,lens_flare_matrix,"working memory of the light spots, in the fast RAM"
+m_vahamut0,D_801FCD50,sun_start_frame,how many frames the start of the sun has run
+m_vahamut0,D_801FCD54,gather_ray_request,how a ray into the gathering light is drawn
+m_vahamut0,D_801FCD64,gather_ray_work,"working memory of those rays, in the fast RAM"
+m_vahamut0,D_801FCD6C,gather_glow_request,how the glow of the gathering light is drawn
+m_vahamut0,D_801FCD7C,gather_glow_place,where the light gathers
+m_vahamut0,D_801FCD84,bahamut_zero_breath_ring_request,how a ring that closes in on the ball is drawn
+m_vahamut0,D_801FCD94,breath_ring_matrix,size and place of such a ring before the head
+m_vahamut0,D_801FCDB4,bahamut_zero_breath_ring_work,"working memory of those rings, in the fast RAM"
+m_vahamut0,D_801FCDB8,breath_rings_due,"how much of the next ring is due, in 256ths"
+m_vahamut0,D_801FCDBC,breath_ball_request,how the ball of light is drawn
+m_vahamut0,D_801FCDCC,breath_ball_matrix,size and place of the ball of light
+m_vahamut0,D_801FCDEC,breath_ball_place,where the ball of light stands before the head
+m_vahamut0,D_801FCDF4,breath_streak_corners,the three points of a streak of light
+m_vahamut0,D_801FCE0C,breath_streak_work,"working memory of the streaks, in the fast RAM"
+m_vahamut0,D_801FCE10,bahamut_zero_breath_beam_request,how the beam is drawn
+m_vahamut0,D_801FCE20,breath_tip_request,how the beam's tip is drawn
+m_vahamut0,D_801FCE30,breath_end_request,how the glow at the beam's end is drawn
+m_vahamut0,D_801FCE40,breath_tip_matrix,size of the beam's tip and how far along the beam it is
+m_vahamut0,D_801FCE60,breath_beam_turn,which way the beam points from the sky down
+m_vahamut0,D_801FCE68,breath_no_turn,a turn of nothing
+m_vahamut0,D_801FCE70,bahamut_zero_breath_beam_work,"working memory of the beam, in the fast RAM"
+m_vahamut0,D_801FCE74,first_impact_request,how the first flash on the Earth is drawn
+m_vahamut0,D_801FCE84,first_impact_turn,how the first flash lies on the Earth
+m_vahamut0,D_801FCE8C,first_impact_work,"working memory of the first flash, in the fast RAM"
+m_vahamut0,D_801FCE90,second_impact_request,how the second flash on the Earth is drawn
+m_vahamut0,D_801FCEA0,second_impact_turn,how the second flash lies on the Earth
+m_vahamut0,D_801FCEA8,second_impact_work,"working memory of the second flash, in the fast RAM"
+m_vahamut0,D_801FCEAC,black_view_packets,the black rectangle behind the sky for each of the two pictures
+m_vahamut0,D_801FCECC,black_view_side,which of the two rectangles is next
+m_vahamut0,D_801FCED0,sky_layer_a_request,how the sky's first layer is drawn
+m_vahamut0,D_801FCEE0,sky_layer_b_request,how the sky's second layer is drawn
+m_vahamut0,D_801FCEF0,sky_layer_a_turn,how the sky's first layer is turned
+m_vahamut0,D_801FCEF8,sky_layer_b_turn,how the sky's second layer is turned
+m_vahamut0,D_801FCF00,sky_layer_a_matrix,turn and place of the sky's first layer
+m_vahamut0,D_801FCF20,sky_layer_b_matrix,turn and place of the sky's second layer
+m_vahamut0,D_801FCF40,sky_layer_scale,"size of the sky's layers, in the fast RAM"
+m_vahamut0,D_801FCF44,sky_glint_request,how the glint in the sky is drawn
+m_vahamut0,D_801FCF54,sky_glint_work,"working memory of the glint, in the fast RAM"
+m_vahamut0,D_801FCF58,sky_glow_request,how the light in the middle of the sky is drawn
+m_vahamut0,D_801FCF68,sky_glow_matrix,size and place of that light
+m_vahamut0,D_801FCF8C,blast_sheet_colour,the colour of the sheet of fire before it goes dark
+m_vahamut0,D_801FCF90,blast_sheet_side,which of the two packets of each quad is next
+m_vahamut0,D_801FCF98,blast_sheet_work,"working memory of the sheet of fire, in the fast RAM"
+m_vahamut0,D_801FCF9C,blast_glow_request,how the glow of the blast is drawn
+m_vahamut0,D_801FCFAC,blast_glow_place,where the glow of the blast stands
+m_vahamut0,D_801FCFB4,blast_shell_request,how the shell of the blast is drawn
+m_vahamut0,D_801FCFC4,blast_shell_work,"working memory of the shell, in the fast RAM"
+m_vahamut0,D_801FCFC8,blast_ring_request,how a ring of the blast is drawn
+m_vahamut0,D_801FCFD8,blast_ring_work,"working memory of the rings of the blast, in the fast RAM"
+m_vahamut0,D_801FCFDC,blast_line_request,how a ray of the blast is drawn
+m_vahamut0,D_801FCFEC,blast_line_matrix,length of a ray of the blast and how far out it is
+m_vahamut0,D_801FD00C,blast_line_work,"working memory of the rays of the blast, in the fast RAM"
+m_vahamut0,D_801FD010,bahamut_zero_burst_request,how a burst is drawn
+m_vahamut0,D_801FD01C,first_strike_request,how the flash that gets thinner is drawn
+m_vahamut0,D_801FD02C,second_strike_request,how the flash that keeps its size is drawn
+m_vahamut0,D_801FD03C,first_strike_matrix,size and place of the flash that gets thinner
+m_vahamut0,D_801FD05C,second_strike_matrix,size of the flash that keeps its size
+m_vahamut0,D_801FD07C,strike_work,"working memory of the two flashes, in the fast RAM"
+m_vahamut0,D_801FD080,view_turn_work,"working memory for turning the view, in the fast RAM"
+m_vahamut0,D_801FD088,bahamut_zero_flight_place,the summon's place in its own space
+m_vahamut0,D_801FD090,bahamut_zero_flight_work,"working memory of the flight, in the fast RAM"
+m_vahamut0,D_801FD094,bahamut_zero_camera_eye,the eye of the camera
+m_vahamut0,D_801FD0C0,bahamut_zero_camera_aim,the point the camera looks at
+m_vahamut0,D_801FD0EC,camera_point,the camera point that is worked on
+m_vahamut0,D_801FD0F0,bahamut_zero_camera_other_point,the other camera point
+m_vahamut0,D_801FD100,view_length,how long the way the camera looks is along the ground
+m_vahamut0,D_801FD104,breath_streak_angle,the angle of the last streak of light
+m_vahamut0,D_801FD108,sky_layer_ways,how the points of the sky's two layers move
+m_vahamut0,D_801FD110,bahamut_zero_kept_display_flags,the flags of the enemies while the stage is hidden
+m_vahamut0,D_801FD11C,bahamut_zero_view,the summon's space as the camera sees it
+m_vahamut0,D_801FD13C,bahamut_zero_targets,the targets as bits
+m_vahamut0,D_801FD154,sparks,the 500 sparks
+m_vahamut0,D_801FD158,spark_routines,what runs each spark
+m_vahamut0,D_801FD928,blast_sheet,the sheet of fire

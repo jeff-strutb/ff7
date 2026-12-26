@@ -1,0 +1,198 @@
+segment,token,name,meaning
+main,func_80027354,DrawMenuSignsLow,draws a row of small letters
+main,func_80027408,DrawGaugeLow,"draws a thin gauge of a value against its maximum, with the change that is about to come"
+main,func_80027990,DrawGreyOutlineLow,draws the outline of a rectangle in a grey of any brightness
+main,func_80027B84,DrawRectFrameLow,draws a see-through box that looks pressed in: the trough of a scroll bar
+main,func_80028030,DrawRaisedBoxLow,draws a solid box that looks raised: the grip of a scroll bar
+main,func_80028484,DrawScrollBarLow,draws the scroll bar beside a list
+main,func_800285AC,DrawShadedBarLow,"draws a see-through bar that is brightest in the middle, as gauges are filled"
+main,func_80028930,DrawReelShadingLow,darkens the upper and the lower third of the slot reels in battle
+main,func_80028CA0,DrawMenuSpriteLow,draws a part of the window picture
+main,func_80028E00,DrawNumberLow,draws a number with blanks before it
+main,func_80029114,DrawNumberZerosLow,draws a number with zeros before it
+main,func_800293D0,SamplesArrived,notes that the samples have arrived in the sound memory
+main,func_800293F4,SamplesUnderWay,notes that samples are on their way
+main,func_80029424,SamplesSend,sends samples to the sound memory
+main,func_80029464,SamplesReadBack,reads samples back from the sound memory
+main,func_800294A4,SamplesWait,waits until the samples have arrived
+main,func_800294BC,SoundStateReset,"gives everything in the driver its first value: full volume, stereo, no song, no effect"
+main,func_800297A4,InstrumentsLoad,loads the samples of the instruments and the table that describes them
+main,func_80029818,InstrumentsLoadMore,loads another set of samples for the instruments from the 53rd on
+main,func_8002988C,SoundDriverStart,starts the sound driver
+main,func_80029998,EffectScriptsLoad,takes over the file with the scripts of all sound effects
+main,func_800299C8,SoundDriverStop,stops the sound driver
+main,func_80029A50,StreamStop,ends the streamed sound
+main,func_80029AF0,ReverbTypeSet,sets the kind of reverb that a song wants
+main,func_80029B78,SongCopyIn,copies a song into the driver's own memory
+main,func_80029BAC,TrackResetForEffect,makes a track ready to play the script of a sound effect
+main,func_80029C48,SongStart,starts the song that lies in the driver's memory
+main,func_80029E98,SongStop,stops the music
+main,func_80029F44,SongStopBoth,stops the music and the second music that is fading out under it
+main,func_8002A094,EffectStart,starts a sound effect on two voices side by side
+main,func_8002A28C,EffectStartMenu,starts a sound of the menu on the last two voices
+main,func_8002A43C,EffectsStop,stops all sound effects but the menu's
+main,func_8002A510,EffectsMakeRoom,ends the effects on some of the voices to make room for a new one
+main,func_8002A6C4,EffectFindScripts,finds the two scripts of a sound effect
+main,func_8002A748,SongVolumeRenew,has the volume of all music voices worked out again
+main,func_8002A798,EffectsVolumeRenew,has the volume of all effect voices worked out again
+main,func_8002A7E8,SongFindSounding,"finds out which voices of the music still sound, before the song is kept or replaced"
+main,func_8002A958,EffectsFindSounding,finds out which sound effects are worth keeping when they are put aside
+main,func_8002AABC,SongBringBack,goes on with a song that was kept
+main,func_8002AFB8,SongMoveToFadeOut,"moves the music to the second place, where it will fade out under the next song"
+main,func_8002B1A8,SongStateCopy,copies a player of music with its 24 tracks
+main,func_8002B1F8,CommandSongPlay,plays a song
+main,func_8002B2F8,CommandSongPlayKeep,plays a song from its beginning and keeps the one before
+main,func_8002B3B4,CommandSongSwap,keeps the song that plays and goes on with another one that was kept
+main,func_8002B5A8,CommandSongPlayFade,"as command 16, and the song before fades out under the new one"
+main,func_8002B608,CommandSongPlayKeepFade,"as command 20, and the song before fades out under the new one"
+main,func_8002B668,CommandEffectOfScripts,plays an effect from scripts that the game hands over
+main,func_8002B6AC,CommandEffectTwo,"plays two effects as one, on the channels 2 and 1"
+main,func_8002B730,CommandEffectThree,"plays three effects as one, on the channels 3, 2 and 1"
+main,func_8002B7E0,CommandEffectFour,"plays four effects as one, on all channels"
+main,func_8002B8B4,CommandEffectMenu,plays a sound of the menu
+main,func_8002B904,CommandEffectChannel1,plays an effect on channel 1
+main,func_8002B958,CommandEffectChannel2,plays an effect on channel 2
+main,func_8002B9AC,CommandEffectChannel3,plays an effect on channel 3
+main,func_8002BA08,CommandEffectChannel4,plays an effect on channel 4
+main,func_8002BA5C,CommandSongVolume,sets the volume of the music
+main,func_8002BA98,CommandSongVolumeSlide,fades the music to another volume
+main,func_8002BB20,CommandSongVolumeFromTo,fades the music from one volume to another
+main,func_8002BBB4,CommandDiscVolume,sets the volume of the disc's own sound
+main,func_8002BBEC,CommandDiscVolumeSlide,fades the disc's own sound to another volume
+main,func_8002BC58,CommandDiscVolumeFromTo,fades the disc's own sound from one volume to another
+main,func_8002BCCC,ChannelVolumeSet,sets the volume of one effect channel
+main,func_8002BD04,ChannelVolumeSlide,lets the volume of one effect channel slide to another value
+main,func_8002BDCC,CommandVolumeAll,sets the volume of all effects
+main,func_8002BE2C,CommandVolumeSlideAll,fades the volume of all effects
+main,func_8002BE8C,CommandVolume1,sets the volume of effect channel 1
+main,func_8002BEB4,CommandVolumeSlide1,fades the volume of effect channel 1
+main,func_8002BEDC,CommandVolume2,sets the volume of effect channel 2
+main,func_8002BF04,CommandVolumeSlide2,fades the volume of effect channel 2
+main,func_8002BF2C,CommandVolume3,sets the volume of effect channel 3
+main,func_8002BF54,CommandVolumeSlide3,fades the volume of effect channel 3
+main,func_8002BF7C,CommandVolume4,sets the volume of effect channel 4
+main,func_8002BFA4,CommandVolumeSlide4,fades the volume of effect channel 4
+main,func_8002BFCC,ChannelPanSet,sets the pan of one effect channel
+main,func_8002C004,ChannelPanSlide,lets the pan of one effect channel slide to another value
+main,func_8002C0CC,CommandPanAll,sets the pan of all effects
+main,func_8002C12C,CommandPanSlideAll,moves the pan of all effects
+main,func_8002C18C,CommandPan1,sets the pan of effect channel 1
+main,func_8002C1B4,CommandPanSlide1,moves the pan of effect channel 1
+main,func_8002C1DC,CommandPan2,sets the pan of effect channel 2
+main,func_8002C204,CommandPanSlide2,moves the pan of effect channel 2
+main,func_8002C22C,CommandPan3,sets the pan of effect channel 3
+main,func_8002C254,CommandPanSlide3,moves the pan of effect channel 3
+main,func_8002C27C,CommandPan4,sets the pan of effect channel 4
+main,func_8002C2A4,CommandPanSlide4,moves the pan of effect channel 4
+main,func_8002C2CC,ChannelPitchSet,shifts the pitch of one effect channel
+main,func_8002C300,ChannelPitchSlide,lets the pitch of one effect channel slide to another shift
+main,func_8002C3A8,CommandPitchAll,shifts the pitch of all effects
+main,func_8002C408,CommandPitchSlideAll,slides the pitch of all effects
+main,func_8002C468,CommandPitch1,shifts the pitch of effect channel 1
+main,func_8002C490,CommandPitchSlide1,slides the pitch of effect channel 1
+main,func_8002C4B8,CommandPitch2,shifts the pitch of effect channel 2
+main,func_8002C4E0,CommandPitchSlide2,slides the pitch of effect channel 2
+main,func_8002C508,CommandPitch3,shifts the pitch of effect channel 3
+main,func_8002C530,CommandPitchSlide3,slides the pitch of effect channel 3
+main,func_8002C558,CommandPitch4,shifts the pitch of effect channel 4
+main,func_8002C580,CommandPitchSlide4,slides the pitch of effect channel 4
+main,func_8002C5A8,CommandSongTempo,changes the tempo of the music at once
+main,func_8002C5C8,CommandSongTempoSlide,lets the tempo of the music slide to another change
+main,func_8002C634,CommandSongTempoFromTo,lets the tempo of the music slide from one change to another
+main,func_8002C6A8,CommandSongPitch,changes the pitch of the music at once
+main,func_8002C6C8,CommandSongPitchSlide,lets the pitch of the music slide to another change
+main,func_8002C734,CommandSongPitchFromTo,lets the pitch of the music slide from one change to another
+main,func_8002C7A8,CommandSongStop,stops the music
+main,func_8002C7C8,CommandEffectsStop,stops the sound effects
+main,func_8002C7E8,CommandStereo,switches to stereo
+main,func_8002C81C,CommandSurround,switches to surround sound: some voices have one side upside down
+main,func_8002C850,CommandMono,switches to mono
+main,func_8002C884,CommandMuteVoices,mutes some of the voices
+main,func_8002C8C4,CommandSongCondition,sets the number that a song's script can branch on
+main,func_8002C8DC,CommandSongPause,stops the music for a while
+main,func_8002C9E4,CommandSongGoOn,lets the music go on
+main,func_8002CA84,CommandEffectsPause,"stops the sound effects for a while, but not the menu's"
+main,func_8002CB78,CommandEffectsGoOn,lets the sound effects go on
+main,func_8002CC18,CommandReverbBalance,sets on which side the reverb is louder
+main,func_8002CC44,CommandReverbAmount,sets how much reverb the game adds to all voices
+main,func_8002CCBC,CommandForgetSong,forgets the song that was kept
+main,func_8002CCCC,CommandForgetBattleSong,forgets the battle song that was kept
+main,func_8002CCDC,CommandEffectsPutAside,"puts the sound effects aside, for a battle"
+main,func_8002CDD0,CommandEffectsBringBack,brings back the sound effects that were put aside
+main,func_8002CEC0,CommandStreamPlay,"plays a long sound as a stream, without reverb"
+main,func_8002CF1C,CommandStreamPlayReverb,"plays a long sound as a stream, with reverb"
+main,func_8002CF78,CommandStreamStop,ends the streamed sound
+main,func_8002CF98,CommandNothing,nothing
+main,func_8002CFC0,StreamStart,starts a streamed sound
+main,func_8002D1E4,StreamVoiceMono,sets up the voice of a mono stream
+main,func_8002D2D4,StreamVoicesStereo,sets up the two voices of a stereo stream
+main,func_8002D410,StreamBeginMono,"lets a mono stream begin, once the first samples have arrived"
+main,func_8002D4A0,StreamBeginStereo,"lets a stereo stream begin, once the first samples have arrived"
+main,func_8002D530,StreamFillFirstMono,fills the first buffer of a mono stream while the other one plays
+main,func_8002D668,StreamFillSecondMono,fills the second buffer of a mono stream while the other one plays
+main,func_8002D7A0,StreamFillFirstStereo,fills the first buffer of a stereo stream while the other one plays
+main,func_8002D8E8,StreamFillSecondStereo,fills the second buffer of a stereo stream while the other one plays
+main,func_8002DA30,CommandQueueEntry,gives out the next free entry of the queue
+main,func_8002DA7C,RunSoundCommand,carries out one numbered command for music and sound effects
+main,func_8002DF88,RunSoundCommandAtOnce,"carries out a command at once, past the queue"
+main,func_8002E1A8,CommandQueueRun,carries out all commands in the queue
+main,func_8002E23C,VoiceWrite,writes a voice to the sound chip
+main,func_8002E428,DiscVolumeWrite,sets how loud the disc's own sound is
+main,func_8002E478,TrackSlideSong,moves everything that slides in a track of the music on by one tick
+main,func_8002E954,TrackSlideEffect,moves everything that slides in a track of an effect on by one tick
+main,func_8002ED34,VoiceWorkOutSong,works out the volume and the pitch of a voice of the music
+main,D_80049548,sound_command_table,"the routine of every sound command, by its number"
+main,D_80049C40,track_end_script,a script that ends its track at once
+main,D_80049C44,pan_left,"how loud the left side is, for every pan"
+main,D_80049E44,pan_right,"how loud the right side is, for every pan"
+main,D_8004A60C,silent_samples,32 bytes of samples without a sound
+main,D_80062E00,driver_timer_event,the event of the counter that keeps the driver running
+main,D_80062E08,samples_under_way,1 while samples are sent to the sound memory
+main,D_80062F00,stream_voices,the voices of the streamed sound
+main,D_80062F08,stream_loop_size,the size of the part that a streamed sound repeats
+main,D_80062F1C,stream_flags,the streamed sound's bits; its pitch in the upper half
+main,D_80062F28,music_pitch_step,how much the change of the music's pitch moves with every tick
+main,D_80062F2C,music_volume_step,how much the music's volume moves with every tick
+main,D_80062F30,music_tempo_step,how much the change of the music's tempo moves with every tick
+main,D_80062F40,music_pitch_time,ticks until the slide of the music's pitch ends
+main,D_80062F44,music_volume_time,ticks until the music's fade ends
+main,D_80062F48,music_tempo_time,ticks until the slide of the music's tempo ends
+main,D_80062F5C,music_volume,"the volume of the music, in the upper half"
+main,D_80062F68,second_music_voices,the voices that the music fading out still holds
+main,D_80062F70,reverb_balance,on which side the reverb is louder; 64 is the middle
+main,D_80062F74,effect_offsets,two offsets of scripts for every sound effect
+main,D_80062F78,driver_last_frame,the frame count when the driver last ran
+main,D_80062F84,effect_scripts,the scripts of the sound effects
+main,D_80062F8C,sound_queue_locked,1 while the queue of sound commands is filled
+main,D_80062FAC,stream_volume,"the volume of the streamed sound, times 128"
+main,D_80062FB0,stream_pan,the pan of the streamed sound
+main,D_80062FB4,disc_volume_step,how much the disc's volume moves with every tick
+main,D_80062FB8,reverb_amount,the reverb that the game adds to all voices
+main,D_80062FC8,music_fade_ticks,how many ticks a voice of the old song fades longer than the next
+main,D_80062FCC,disc_volume_time,ticks until the fade of the disc's sound ends
+main,D_80062FD4,disc_volume,"the volume of the disc's own sound, in the upper half"
+main,D_80062FD8,muted_voices,the voices that are not heard
+main,D_80062FE0,stream_data,the next samples of the streamed sound
+main,D_80062FE4,music_pitch_change,"how the game changes the music's pitch, in the upper half"
+main,D_80062FE8,music_tempo_change,"how the game changes the music's tempo, in the upper half"
+main,D_80062FF8,sound_driver_flags,what is paused or put aside in the sound driver
+main,D_80063000,stream_loop_data,where a streamed sound starts over; 0 for one that ends
+main,D_80063004,stream_left,bytes of the streamed sound that are still to come
+main,D_80063010,sound_queue_count,how many commands wait in the queue
+main,D_80075F28,instrument_table,the 128 instruments
+main,D_80076C68,instrument_table_second,"the instruments from the 53rd on, which can be exchanged"
+main,D_8007E778,sound_memory_table,the sound library's own table of the sound memory
+main,D_8007EBE4,loose_voice,a voice's values for writes outside of any track
+main,D_8007EC10,kept_tracks,the tracks of the two songs that are kept
+main,D_80081DC8,sound_queue,the sound commands that wait for the driver
+main,D_80083334,kept_music,the players of the two songs that are kept
+main,D_80083580,song_data,the song that plays; behind it the one that fades out
+main,D_80089580,effect_file,the file with the scripts of all sound effects
+main,D_80096608,sound_tracks,"all 56 tracks: music, second music, effects"
+main,D_80099788,effect_tracks,the eight tracks of the sound effects
+main,D_80099DB8,menu_effect_tracks,"the last two effect tracks, which the menu's sounds use"
+main,D_80099FCC,effect_player,the state of all sound effects
+main,D_8009A104,music_player,the state of the music and of the second music
+main,D_8009C564,reverb_attributes,the record that sets the sound chip's reverb
+main,D_8009C578,sound_chip_attributes,the record that sets the sound chip's volumes
+main,D_8009C5A0,voice_fades,how loud each voice still is while a song fades out

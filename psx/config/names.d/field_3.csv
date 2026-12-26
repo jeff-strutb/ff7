@@ -1,0 +1,30 @@
+segment,token,name,meaning
+field,func_800AF96C,ModelPartScale,scales the points of one part of a model for good
+field,func_800AFAC4,ModelAnimationScale,scales the moves of an animation for good
+field,func_800AFDE4,ModelEffectsClear,forgets the drawing effects of all models
+field,func_800AFE1C,ModelEffectRun,runs the drawing effect of a model for one picture
+field,func_800B0618,ModelLight,lights a model with three lights as it is drawn
+field,func_800B0A48,ModelPartLight,lights the polygons of one part in its packets
+field,func_800B0EDC,ModelTint,adds a colour to a model
+field,func_800B0FB0,ModelPartTint,adds a colour to the polygons of one part
+field,func_800B1C7C,ModelFaceSet,gives a model other eyes and another mouth
+field,func_800B1E40,ModelLightForGood,lights a model with three lights in its own data
+field,func_800B2598,ModelPartLightForGood,lights the colours of one part in its data
+field,func_800B2A00,ModelSeeThroughSet,makes a model see-through or solid
+field,func_800B2DD4,ModelLimitTint,adds a colour to what lies beyond a limit
+field,func_800B2F40,ModelPartLimitTint,adds a colour to the polygons of one part beyond the limit
+field,func_800B480C,ModelTintFade,adds a colour that moves to an end value
+field,func_800B4B04,ModelLightKeep,lights a model with kept lights in every picture
+field,func_800B4EAC,ModelLimitTintFade,adds a colour beyond a limit while both move to end values
+field,func_800B5260,ModelLampLight,lights a model from a place near it
+field,func_800B5504,ModelPartLampLight,lights the polygons of one part from a lamp
+field,func_800B62C4,ModelWaterStep,tints a model below the water and puts rings on the surface
+field,func_800B69C0,ModelWaterRingsInit,makes the rings of a model ready
+field,D_800DFDFC,model_effect_state,the calls and the kept values of the drawing effects
+field,D_800DF11C,model_effect_routines,points to the effects by their number
+field,D_800DF0DC,model_effect_table,the effects by their number
+field,D_800DF520,model_normals,the normals that polygons name
+field,D_800DFCA4,model_eye_pictures,for each palette of models the pictures of the eyes
+field,D_800DFD94,model_mouth_pictures,for each palette of models the pictures of the mouth
+field,D_800E0200,water_rings,the rings of the models that stand in water
+field,D_8009A048,own_drawing_state,for each model how far the effect that draws the model itself is

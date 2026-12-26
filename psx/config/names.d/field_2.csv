@@ -1,0 +1,76 @@
+segment,token,name,meaning
+field,func_800A8600,FieldSine,sine of an angle of 256 steps; 4096 is one
+field,func_800A8620,FieldCosine,cosine of an angle of 256 steps; 4096 is one
+field,func_800A8640,FieldDirection,the direction from one point to another and their distance
+field,func_800A8858,ModelTurnToGoal,turns a model toward the place a script sends it to and says when it is there
+field,func_800A8968,GroundTriangleFind,finds the triangle of the ground a point lies on
+field,func_800A8DF4,TriangleSide,the way from one corner of a triangle to another
+field,func_800A8E34,TriangleHeight,the height of a triangle under a point
+field,func_800A8F88,ModelWalkStep,moves one model a step the way it faces unless something is in the way
+field,func_800A9B64,ModelIsBlocked,says whether another model stands where a model wants to go
+field,func_800A9CE8,LineNearestPoint,the point of a line that is nearest to a point
+field,func_800A9EEC,WatchLinesStep,tells the lines that scripts watch what the player's step does to them
+field,func_800AA180,WatchLinesButton,tells the lines that scripts watch whether the player presses the button at them
+field,func_800AA32C,WatchLinesClearToward,forgets for every line that the player walks against it
+field,func_800AA348,GatewaysCheck,starts the change of field when the player crosses a gateway
+field,func_800AA514,LayerStateSet,shows or hides a state of a background layer
+field,func_800AA5E4,LayerLinesCheck,switches layers at the lines the player walks into
+field,func_800AA870,LayerLinesInit,puts the layers that lines switch in their first state
+field,func_800AA930,FieldModelsLoad,reads and builds all the models of the field
+field,func_800AAB24,FieldModelsDraw,draws every model of the field and lets their eyes blink
+field,func_800AB2AC,FieldModelsNothing,an empty routine
+field,func_800AB2B4,ModelViewSelect,chooses the view the models are drawn with
+field,func_800AB310,NextFieldPreload,keeps the reading of the next field's file going
+field,func_800AB4AC,RainInit,makes the drops and lines of the rain ready in one buffer
+field,func_800AB5E8,RainDraw,draws the rain
+field,func_800AB728,RainMove,lets the rain fall for one picture
+field,func_800AB9C8,EncounterChance,a chance number for whether a battle comes up
+field,func_800ABA34,EncounterPick,a chance number for the choice of the battle
+field,func_800ABA70,EncounterStep,decides at a walked step whether a battle comes up and which
+field,func_800ABF0C,ArrowSpritesInit,makes the sprites of the arrows ready in one buffer
+field,func_800ABFE8,ArrowsDraw,draws the arrows over the gateways and over the places the field marks
+field,func_800AC35C,ModelFileInstall,puts the field's own parts on its models and makes them ready to be drawn
+field,func_800ACBA0,ModelMemoryGive,gives a model its memory for matrices and packets and makes the packets
+field,func_800ACC5C,PartPacketsMake,makes the packets of one part of a model for both buffers
+field,func_800AD7B8,ModelTexturesSend,sends the pictures of a model file to video memory
+field,func_800AD858,ModelPicturesReplace,puts the extra pictures and palettes of a model file where they belong
+field,func_800ADAA4,ModelSetMake,makes an empty set of models from the field's list
+field,func_800ADC90,CharacterFilesLoad,reads the files of all the main characters in a field
+field,func_800ADD70,CharacterFileLoad,gives one main character its bones parts and animations
+field,func_800AE23C,ModelDraw,draws every part of a model
+field,func_800AE4DC,ModelPartDraw,draws one part of a model
+field,func_800AEE24,ModelPose,works out where the bones of a model are in one picture of an animation
+field,func_800AF6EC,ModelScale,makes a model larger or smaller for good
+field,D_80074EA4,field_models,the records of the models that stand on the field
+field,D_8009ABF4,field_state,the state of the field program that the scripts change
+field,D_800965E0,player_model,the number of the model the player moves
+field,D_800DF120,sine_table,sine and cosine of the angles of 256 steps
+field,D_800DEF88,arctangent_table,the angle of a slope
+field,D_800E4274,ground_corners,the three corners of each triangle of the ground
+field,D_80114458,ground_neighbours,the triangles beside each triangle of the ground
+field,D_80113F28,blocked_triangle,the triangle at whose side the last search ended or 0xFFFF
+field,D_801144CC,blocked_side,the side of that triangle
+field,D_8007E7AC,watch_lines,the lines on the ground that scripts watch
+field,D_800716C4,field_lines,the part of the field file with its gateways and layer lines
+field,D_8004A62C,model_set,the models as they are drawn
+field,D_8007E770,model_list,what the field file says of each of its models
+field,D_80075E10,free_memory,where the memory behind the models begins
+field,D_800DFCA0,model_pictures,the palettes and pictures of the eyes
+field,D_800DF08C,character_files,the files of the main characters on the disc
+field,D_800DF0D4,model_pictures_file,the file of the shared palettes and pictures on the disc
+field,D_800DA5C8,field_files,the files of each field on the disc
+field,D_8009A05C,field_number,the field that is loaded
+field,D_800DF118,model_ot,the ordering table the models go into
+field,D_800DF114,model_buffer,which of the two sets of packets is drawn
+field,D_80071E40,model_view,the view the models are drawn with
+field,D_801144D8,blink_place,the place in the random numbers for the next blink
+field,D_800E0638,random_numbers,256 numbers in no order
+field,D_800E42D8,rain_drops,the drops of the rain
+field,D_800E48D8,rain_level,how hard it rains
+field,D_8011446C,arrow_frame,counts the pictures of the arrows
+field,D_8007173C,encounter_danger,grows with every step until a battle comes up
+field,D_80071A54,encounter_tables,the two tables of battles of the field
+field,D_80071C20,battle_pick_place,the place in the random numbers for the choice of the battle
+field,D_8009C540,encounter_place,the place in the random numbers for the encounters
+field,D_8009AD2C,encounter_shift,taken from the encounter numbers and changed after each round of them
+field,D_8007E774,last_battle,the battle that came up last

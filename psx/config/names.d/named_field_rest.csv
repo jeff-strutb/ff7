@@ -1,0 +1,4 @@
+segment,token,name,meaning
+field,D_800E4DB4,first_picture_page,the texture page of the first picture of the background
+field,D_800E4DE4,second_picture_page,the texture page of the second picture of the background
+field,D_800E4DD8,second_picture_size,how many bytes the second picture of the background takes with its head of 12; 0 is none

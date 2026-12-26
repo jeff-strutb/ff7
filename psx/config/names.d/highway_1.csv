@@ -1,0 +1,150 @@
+segment,token,name,meaning
+highway,func_800A00D0,RunChase,plays the motorcycle chase from start to end
+highway,func_800A0554,MeasureChaseFrameTime,notes how many lines the screen has drawn since the last frame
+highway,func_800A057C,DrawChaseRoad,"draws the road, its walls and the things beside it"
+highway,func_800A2ADC,DrawChaseObject,draws an object if it is in the picture and near enough
+highway,func_800A2F4C,DrawChaseTown,draws a far thing with textures that keeps its distance from the camera
+highway,func_800A30A0,DrawChaseSky,draws a far thing without textures that keeps its distance from the camera
+highway,func_800A31C8,PlaceChaseObjectInView,works out where an object is seen from the camera
+highway,func_800A34A4,DrawChaseArcadeScore,"writes the arcade's score, high score and message"
+highway,func_800A3668,SetUpChase,"sets up objects, models, riders, camera, sky and the first road"
+highway,func_800A37C4,SetUpChaseFrames,sets up the two frames and the processors that draw
+highway,func_800A397C,EmptyChaseFrame,empties the frame that is being made
+highway,func_800A39E0,SetUpChasePolygons,sets length and code of all polygons of a frame
+highway,func_800A3AA0,FreeChasePolygons,frees all polygons of a frame
+highway,func_800A3AF8,ClearChaseObjects,empties the pool of objects and their lists
+highway,func_800A3BC8,ResetChaseObject,"puts an object at the root's own place, not turned"
+highway,func_800A3C18,MakeChaseObject,"makes an object from a model, a parent, a place and three angles"
+highway,func_800A3D24,MoveChaseObject,gives an object a new place and new angles
+highway,func_800A3D84,MakeChaseObjectFromVectors,"makes an object from a model, a parent and two vectors"
+highway,func_800A3E64,RemoveChaseObject,takes an object out of its list and frees it
+highway,func_800A3E98,TakeChaseObjectSlot,takes a free object from the pool
+highway,func_800A3ECC,FreeChaseObjectSlot,gives an object back to the pool
+highway,func_800A3EFC,LinkChaseObject,gives an object its parent and puts it into the list of its level
+highway,func_800A3F78,UnlinkChaseObject,takes an object out of its list
+highway,func_800A3F98,OpenChaseModels,makes ready to take the models from the model file
+highway,func_800A3FE8,MakeChaseModel,sets up a model from its entry in the model file
+highway,func_800A40B0,TakeChaseModel,takes the next free model
+highway,func_800A40DC,TakeChasePlainMeshes,takes the next polygons without texture from the model file
+highway,func_800A4110,TakeChaseTexturedMeshes,takes the next polygons with texture from the model file
+highway,func_800A4144,LoadChasePictures,loads the chase's pictures and notes where they are
+highway,func_800A4914,LoadChasePictureFile,loads a picture file into the picture memory
+highway,func_800A4984,PlaceRoadPictures,sets the places of the road and wall pictures and cuts them up
+highway,func_800A5294,HalveWallPicture,cuts a wall picture into its upper and lower half
+highway,func_800A535C,SplitRoadPicture,cuts a road picture into eight parts
+highway,func_800A59D8,HalveRoadPicture,cuts a road picture into its left and right half
+highway,func_800A5BA8,StartRoad,makes ready to lay the road from its beginning
+highway,func_800A5D6C,LayRoadPiece,lays the next piece of road
+highway,func_800A64B0,RemoveRoadThings,takes away the things beside the piece that is laid anew
+highway,func_800A65B4,FindRoadPlace,finds the place in the world of a place on the road
+highway,func_800A67B8,FindRoadPlaceAndTurn,finds the place in the world and the three angles of a place on the road
+highway,func_800A6B18,FindRoadPlaceAndHeading,"finds the place in the world of a place on the road, its pitch and direction"
+highway,func_800A6E00,MakeRoadThings,makes the things beside the piece of road that is being laid
+highway,func_800A7050,SetUpRiders,sets up the six riders for the start of the chase
+highway,func_800A70E4,RunRiders,does a frame's work on the riders
+highway,func_800A714C,ClearRider,clears a rider
+highway,func_800A71E8,MakeStoryRiders,"makes the player, the truck and the boss"
+highway,func_800A780C,MakeEnemyRider,makes an enemy on a motorcycle
+highway,func_800A7A50,KeepRidersOnRoad,keeps all riders on the road
+highway,func_800A7AF0,KeepRiderOnRoad,keeps one rider between the walls
+highway,func_800A7C34,SendEnemies,lets new enemies come by chance
+highway,func_800A7DA0,SendEnemy,"lets one enemy come, one of three sorts"
+highway,func_800A7F48,RemoveRider,takes a rider away
+highway,func_800A8010,MoveRiders,moves all riders that are there
+highway,func_800A80D4,MoveRider,"moves the player, the truck or the boss"
+highway,D_800B3BF8,chase_frame_lines,time of the last frame in lines
+highway,D_800B41C8,chase_camera_pos,the camera's place
+highway,D_800B4218,left_wall_order,moves the left walls in the drawing order
+highway,D_800B421C,right_wall_order,moves the right walls in the drawing order
+highway,D_800B4254,model_file_entries,the model file's table of models
+highway,D_800B4258,model_file_plain,the model file's polygons without texture
+highway,D_800B425C,model_file_textured,the model file's polygons with texture
+highway,D_800B428C,story_course,the course in the story
+highway,D_800B4290,story_road_patterns,the orders of the road pictures in the story
+highway,D_800B42C4,arcade_course,the course in the arcade
+highway,D_800B42C8,arcade_road_patterns,the orders of the road pictures in the arcade
+highway,D_800B42EC,chase_picture_files,the 52 picture files
+highway,D_800B43BC,chase_frame_parity,0 and 1 in turn from frame to frame
+highway,D_800B4F4C,riders,"the player, the truck, three enemies and the boss"
+highway,D_800B6D50,chase_objects,the 400 objects
+highway,D_800BC4D4,chase_in_arcade,"1 the arcade's chase, 0 the story's"
+highway,D_800BC4D8,player_out_of_control,the player has no hold of the motorcycle
+highway,D_800BC4DC,chase_fade,a fade is going on
+highway,D_800BC684,road_texture_pages,the road's texture pages
+highway,D_800BD538,wall_texture_pages,the walls' texture pages
+highway,D_800BD55C,unit_matrix,a matrix that changes nothing
+highway,D_800BD584,course_step_length,length number of the course step
+highway,D_800BD594,enemies_stopped,no more enemies come
+highway,D_800BD598,row_places,last place of each of the ten rows of things
+highway,D_800BD658,motions,the motions that are being played
+highway,D_800BD7EC,open_model_entries,table of the model file that is being read
+highway,D_800BD818,riders_place,"the chase's place, for the riders"
+highway,D_800BD81C,chase_models,the 181 models
+highway,D_800BDF04,wall_pictures,the eight walls
+highway,D_800BDFB0,chase_pad_direction,the pad's direction as a number pad gives it
+highway,D_800BDFB4,chase_score,the score
+highway,D_800BDFB8,enemies_come,enemies that have come
+highway,D_800BDFBC,plain_meshes_used,polygons without texture given out
+highway,D_800BDFC4,player_swing,"the player swings: 1 one side, 2 the other"
+highway,D_800BDFCC,next_free_objects,the free object that follows each one
+highway,D_800BE2EC,enemy_wait,frames until enemies may come
+highway,D_800BE2F4,riders_frame,"the frame, for the riders"
+highway,D_800BE304,chase_models_used,models set up
+highway,D_800BE308,object_list_heads,"heads of the lists of objects, one for each level"
+highway,D_800BE554,course_steps_begun,course steps begun
+highway,D_800BE558,road_pieces,the 80 pieces of road
+highway,D_800C4C3C,open_plain_meshes,polygons without texture of the model file that is being read
+highway,D_800C4C44,next_course_step,the next step of the course
+highway,D_800C4C4C,chase_frames,the two frames
+highway,D_8010D30C,chase_model_room,room for the models
+highway,D_8010EA34,chase_work_matrix,work matrix in the fast RAM
+highway,D_8010EA38,first_free_object,first free object
+highway,D_8010EA3C,wall_upper_pictures,upper halves of the walls
+highway,D_8010EADC,step_roll_gained,"roll gained in the step, << 16"
+highway,D_8010EAE0,chase_camera_way,the way the camera looks
+highway,D_8010EAE4,wall_lower_pictures,lower halves of the walls
+highway,D_8010EB88,road_pieces_passed,road pieces passed
+highway,D_8010EB8C,roll_per_piece,"roll gained in a piece, << 16"
+highway,D_8010EB90,chase_root_object,the root of the objects
+highway,D_8010EBC8,tunnel_laid,the tunnel's mouth has been laid
+highway,D_8010EBD0,textured_meshes_used,polygons with texture given out
+highway,D_8010EBD4,step_start_roll,roll at the step's start
+highway,D_8010EBD8,step_pieces_left,pieces left in the step
+highway,D_8010FBF0,road_pictures,the eleven road pictures
+highway,D_8010FD3C,new_step_due,a new course step is to begin
+highway,D_8010FDA8,road_end_pos,where the road has come to
+highway,D_8010FDBC,step_pattern,picture pattern of the step
+highway,D_8010FDC4,road_half_pictures,left and right halves of the road pictures
+highway,D_80110044,chase_strengths,the strength of the five
+highway,D_80110078,road_part_pictures,eight parts of each road picture
+highway,D_80110A90,chase_frame,the frame that is being made
+highway,D_80110AA8,open_textured_meshes,polygons with texture of the model file that is being read
+highway,D_80110B88,chase_over,the chase is over
+highway,D_80110B90,chase_high_score,the high score
+highway,D_80110B94,step_end_roll,roll at the step's end
+highway,D_80110B98,road_heading,the way the road runs
+highway,D_80110BB0,step_pitch_gained,"pitch gained in the step, << 16"
+highway,D_80110BB4,step_road_pattern,the picture pattern of the step
+highway,D_80110BB8,chase_work_ram,the work place in the fast RAM
+highway,D_80110BBC,pitch_per_piece,"pitch gained in a piece, << 16"
+highway,D_80110BCC,pattern_place,place in the picture pattern
+highway,D_80110BD4,pattern_length,length of the picture pattern
+highway,D_80110BE8,step_start_pitch,pitch at the step's start
+highway,D_80110CD0,step_bend,the step's bend
+highway,D_80110CD8,strength_gauges,where the five strength gauges stand and their pictures
+highway,D_8011632C,split_points,"the points between the corners of a piece, in the fast RAM"
+highway,D_80116358,chase_draw_mode,the drawing mode of the frames
+highway,D_8011636C,split_points_xy,the same points on the screen
+highway,D_8011639C,chase_message,"number of the message on the screen, 0 none"
+highway,D_801163A0,next_road_piece,the road piece that is laid next
+highway,D_801163BC,road_palettes,the road's palettes
+highway,D_801163E4,road_patterns,the orders of the road pictures
+highway,D_801163E8,chase_camera,the camera
+highway,D_801163EC,step_turn_gained,turn since the step's start
+highway,D_801163F4,turn_per_piece,turn in a piece
+highway,D_801163FC,wall_palettes,the walls' palettes
+highway,D_80116424,chase_view_reach,how far the picture reaches
+highway,D_80116440,step_end_pitch,pitch at the step's end
+highway,D_80116444,object_list_ends,ends of the lists of objects
+highway,D_8011667C,step_width,width of the step's road
+highway,D_8011668C,chase_place,the chase's place on the road

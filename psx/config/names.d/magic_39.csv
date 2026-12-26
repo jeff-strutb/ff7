@@ -1,0 +1,164 @@
+segment,token,name,meaning
+m_sting,func_801B0B40,DrawMirroredMesh,draws an effect's mesh with its textures upside down
+m_sting,func_801B165C,DrawTentaclePart,"draws one part of a tentacle, cut off where it meets the ground"
+m_sting,func_801B34BC,DrawTentacleSmoke,draws one puff of smoke
+m_sting,func_801B3524,TentacleSmokeTask,shows one puff of smoke
+m_sting,func_801B35B0,TentacleGroundCopy,takes a picture of the stage's ground for the mesh that bulges
+m_sting,func_801B35F0,TentacleGroundSmoke,lets smoke come up where the ground is bulging
+m_sting,func_801B37F8,TentacleGroundTask,lets the ground bulge and draws it
+m_sting,func_801B3AB0,DrawTentacle,draws all parts of a tentacle
+m_sting,func_801B3BEC,TentacleSmokeRound,lets smoke come up round a tentacle
+m_sting,func_801B3D20,TentacleRiseTask,lets one tentacle come out of the ground
+m_sting,func_801B3F1C,TentacleSinkTask,lets one tentacle go back into the ground
+m_sting,func_801B40A0,TentacleRiseStart,starts the rise of one tentacle
+m_sting,func_801B40E4,TentacleSinkStart,starts the way back of one tentacle
+m_sting,func_801B4128,TentacleSmokeBeforeRiseTask,lets smoke come up at a place before a tentacle rises there
+m_sting,func_801B42C4,TentacleSmokeAtSinkTask,lets smoke come up at a place while a tentacle goes back there
+m_sting,func_801B4460,RubyTentacleRiseTimetable,runs the course of the rise
+m_sting,func_801B4640,RubyTentacleSinkTimetable,runs the course of the way back
+m_sting,func_801B4770,RubyTentacleRise,lets the tentacles come out of the ground
+m_sting,func_801B4804,RubyTentacleSink,lets the tentacles go back into the ground
+m_sting,D_801B485C,ruby_tentacle_textures,the textures of the effect
+m_sting,D_801C497C,ruby_tentacle_ground_mesh,the mesh of the ground; its points are changed as it bulges
+m_sting,D_801CC548,ruby_tentacle_smoke_animation,the pictures of a puff of smoke
+m_sting,D_801CC6D0,ruby_tentacle_space,"where the effect stands and which way it faces, as a matrix"
+m_sting,D_801CC6F0,ruby_tentacle_space_turn,the turn the effect's space is made of
+m_sting,D_801CC740,ruby_tentacle_camera_script,the camera's script for the rise
+m_sting,D_801CC7B4,ruby_tentacle_smoke_request,how a puff of smoke is drawn
+m_sting,D_801CC7C0,ruby_tentacle_ground_view,the view from which the ground's picture is taken
+m_sting,D_801CC7E0,ruby_tentacle_ground_place,where the ground lies in that view
+m_sting,D_801CC800,ruby_tentacle_ground_area,the piece of texture memory for the ground's picture
+m_sting,D_801CC808,ruby_tentacle_ground_smoke,the amount of smoke still to come from the ground
+m_sting,D_801CC80C,ruby_tentacle_ground_smoke_side,"changes between 0 and 1, for the half of the ground the next puff goes to"
+m_sting,D_801CC810,ruby_tentacle_smoke_ground_turn,"the turn that puts a point of the mesh on the ground, for the smoke"
+m_sting,D_801CC818,ruby_tentacle_smoke_ground_scale,the size that goes with it
+m_sting,D_801CC828,ruby_tentacle_ground_request,how the ground is drawn
+m_sting,D_801CC83C,ruby_tentacle_ground_shapes,the shapes the ground goes through as it bulges
+m_sting,D_801CC858,ruby_tentacle_ground_turn,the turn of one half of the ground
+m_sting,D_801CC860,ruby_tentacle_ground_scale,the size of the ground's mesh
+m_sting,D_801CC874,ruby_tentacle_rise_smoke,the amount of smoke still to come round the rising tentacles
+m_sting,D_801CC878,ruby_tentacle_sink_smoke,the same for the tentacles that go back
+m_sting,D_801CC87C,ruby_tentacle_smoke_before_rise,the amount of smoke still to come before the rise
+m_sting,D_801CC880,ruby_tentacle_smoke_at_sink,the amount of smoke still to come at the places where the tentacles go back
+m_sting,D_801CC948,ruby_tentacle_ground_ways,the way of each point of the ground to the next shape
+m_sting,D_801CD3F0,ruby_tentacle_view,the effect's space as the camera sees it
+m_stop,func_801B0DB8,StopStart,starts the magic Stop
+m_stop,D_801B0E54,stop_textures,the textures of Stop
+m_stop,D_801CB284,stop_effect_task,the task of the effect's first routine
+m_sumi,func_801B006C,InkDropTask,draws one drop that comes off the splash of ink
+m_sumi,func_801B0174,InkSplashTask,draws the splash of ink at the target
+m_sumi,func_801B03E8,InkLumpTask,draws one lump of ink on its way
+m_sumi,func_801B0514,InkTargetTask,runs the ink against one target
+m_sumi,func_801B0964,InkTargetStart,starts the ink against one target
+m_sumi,func_801B0BB4,InkStart,starts the attack Ink
+m_sumi,D_801B0C3C,ink_textures,the textures of Ink
+m_sumi,D_801B501C,ink_way,whether the lumps come with gaps or all at once
+m_sumi,D_801B5020,ink_drop_request,how a drop is drawn
+m_sumi,D_801B502C,ink_drop_animations,the animated sprites of the drops
+m_sumi,D_801B503C,ink_splash_request,how the splash is drawn
+m_sumi,D_801B5048,ink_lump_request,how a lump is drawn
+m_sumi,D_801B5054,ink_lump_sizes,the sizes of the lumps
+m_sumi,D_801CD060,ink_packet_pointer,where the effect's next drawing command goes
+m_suna,func_801B006C,SandSparkTask,draws one spark where the sand hits a target
+m_suna,func_801B01E0,DrawSandGrains,draws all grains of the stream
+m_suna,func_801B052C,SandGrainsTask,"draws, starts and ends the grains of the stream"
+m_suna,func_801B06FC,SandCloudTask,draws the cloud of sand from the attacker to the targets
+m_suna,func_801B08AC,SandBlastTask,runs Sand Blast
+m_suna,func_801B0CD4,SandBlastEmpty,does nothing
+m_suna,func_801B0CDC,SandBlastStart,starts the attack Sand Blast
+m_suna,D_801B1248,sand_blast_textures,the first textures of Sand Blast
+m_suna,D_801B9288,sand_blast_more_textures,the second textures of Sand Blast
+m_suna,D_801BA5E8,sand_spark_request,how a spark is drawn
+m_suna,D_801BA5F4,sand_spark_animations,the animated sprites of the sparks
+m_suna,D_801BA604,sand_cloud_fade,how far the cloud is faded
+m_suna,D_801BA608,sand_cloud_scale,the size of the cloud; its length is worked out
+m_suna,D_801BA618,sand_cloud_request,how the cloud is drawn
+m_suna,D_801BA628,sand_grains,the grains of the stream
+m_suna,D_801BAC68,sand_blast_targets,the targets as bits
+m_suna,D_801D2C6C,sand_blast_packet_pointer,where the effect's next drawing command goes
+m_s_beam,func_801B0028,DrawSatelliteCrosshair,draws the two lines of the crosshair and moves them to the target
+m_s_beam,func_801B03A0,DrawSatelliteCorners,draws the four corners round the target
+m_s_beam,func_801B072C,DrawSatelliteMarks,draws the two marks that close in on the target
+m_s_beam,func_801B0A5C,SatelliteSightTask,puts together the sight for one target
+m_s_beam,func_801B0CC8,SatelliteSearchTask,lets the sight find all targets one after the other
+m_s_beam,func_801B0E84,SatelliteColumnTask,draws the column of light that hits a place
+m_s_beam,func_801B1084,SatelliteBlastTask,draws the blast where the column hits the ground
+m_s_beam,func_801B1304,SatelliteRingTask,draws one ring over the place that was hit
+m_s_beam,func_801B144C,SatelliteRingsTask,starts the rings over the place that was hit
+m_s_beam,func_801B1550,SatelliteSplinterTask,draws one splinter that is thrown out
+m_s_beam,func_801B1760,SatelliteGroundGlowTask,draws the glow on the ground round the place that was hit
+m_s_beam,func_801B18D8,SatelliteHitTask,runs what happens at one place that is hit
+m_s_beam,func_801B1BA4,SatelliteThinColumnTask,draws the thin column of a shot beside the targets
+m_s_beam,func_801B1DA8,SatelliteThinColumnsTask,lets thin columns come down round the targets
+m_s_beam,func_801B1F78,SatelliteHitStart,starts one hit of the beam
+m_s_beam,func_801B20EC,SatelliteBeamTimetable,runs the course of Satellite Beam
+m_s_beam,func_801B2220,SatelliteBeamStart,starts Barret's limit break Satellite Beam
+m_s_beam,D_801B2308,satellite_beam_textures,the textures of Satellite Beam
+m_s_beam,D_801C284C,satellite_blast_turning_mesh,the part of the blast that is turned
+m_s_beam,D_801C2F1C,satellite_blast_second_mesh,the second part of the blast
+m_s_beam,D_801C3288,satellite_blast_first_mesh,the first part of the blast
+m_s_beam,D_801C5504,satellite_corner_request,how a corner is drawn
+m_s_beam,D_801C5514,satellite_corner_matrix,puts a corner on the screen
+m_s_beam,D_801C5534,satellite_mark_request,how a mark is drawn
+m_s_beam,D_801C5540,satellite_mark_matrix,puts a mark on the screen
+m_s_beam,D_801C5560,satellite_place,the place the light for a target comes from
+m_s_beam,D_801C5568,satellite_dark_tiles,"the tile that is drawn while the sight searches, one for each of the two frames"
+m_s_beam,D_801C5588,satellite_column_request,how the column of light is drawn
+m_s_beam,D_801C5598,satellite_blast_request,how the blast is drawn
+m_s_beam,D_801C55A8,satellite_blast_turn,the turn of the blast's turning part
+m_s_beam,D_801C55B0,satellite_ring_request,how a ring is drawn
+m_s_beam,D_801C55C0,satellite_ring_matrix,place and size of a ring
+m_s_beam,D_801C55E0,satellite_splinter_request,how a splinter is drawn
+m_s_beam,D_801C55EC,satellite_glow_request,how the glow on the ground is drawn
+m_s_beam,D_801C55FC,satellite_glow_matrix,place and size of the glow
+m_s_beam,D_801C561C,satellite_glow_work,working memory of the glow
+m_s_beam,D_801C5620,satellite_thin_column_request,how a thin column is drawn
+m_s_beam,D_801C5630,satellite_targets_middle,the middle of all targets
+m_s_beam,D_801C5638,satellite_targets,the targets as bits
+m_s_beam,D_801E5640,satellite_packet_pointer,where the effect's next drawing command goes
+m_s_beam,D_801E5644,satellite_column_lean,the side the columns lean to
+m_s_guard,func_801B0028,PlanetProtectorTrailsTask,draws the trails of all stars
+m_s_guard,func_801B0200,PlanetProtectorTrailsClear,frees all pictures of the trails
+m_s_guard,func_801B0228,PlanetProtectorTrailNew,finds a free picture for a trail
+m_s_guard,func_801B0268,PlanetProtectorStarTask,moves one star down round the target
+m_s_guard,func_801B0444,PlanetProtectorSparkTask,draws one spark that flies away from the target
+m_s_guard,func_801B064C,PlanetProtectorTargetTask,runs Planet Protector at one target
+m_s_guard,func_801B09F0,PlanetProtectorSoundTask,plays the sound of Planet Protector
+m_s_guard,func_801B0B5C,PlanetProtectorStart,starts Aerith's limit break Planet Protector
+m_s_guard,D_801B0BFC,planet_protector_textures,the textures of Planet Protector
+m_s_guard,D_801B3210,planet_protector_trail_request,how a picture of a trail is drawn
+m_s_guard,D_801B321C,planet_protector_spark_request,how a spark is drawn
+m_s_guard,D_801B3228,planet_protector_trails,the pictures the stars leave behind
+m_s_guard,D_801D3B88,planet_protector_packet_pointer,where the effect's next drawing command goes
+m_s_guard,D_801D3B8C,planet_protector_targets,the targets as bits
+m_tail,func_801B0684,TailLaserBeamTask,draws the beam as it was in one frame of the sweep
+m_tail,func_801B0894,TailLaserBlastTask,draws one blast over the ground at a target
+m_tail,func_801B09E8,TailLaserTargetTask,runs what happens at a target after the beam has passed
+m_tail,func_801B0FA4,TailLaserSweepTask,sweeps the beam past the targets
+m_tail,func_801B144C,TailLaserTask,runs Tail Laser
+m_tail,func_801B1568,TailLaserStart,starts the attack Tail Laser
+m_tail,D_801B1634,tail_laser_textures,the textures of Tail Laser
+m_tail,D_801D22B0,tail_laser_light_animation,the animated sprite of the light at the tail
+m_tail,D_801D2C18,tail_laser_beam_request,how the beam is drawn
+m_tail,D_801D2C28,tail_laser_beam_scale,the size of the beam; its length is worked out
+m_tail,D_801D2C38,tail_laser_beam_turn,the turn of the beam before it is pointed
+m_tail,D_801D2C40,tail_laser_blast_request,how a blast is drawn
+m_tail,D_801D2C50,tail_laser_blast_scale,the size of a blast
+m_tail,D_801D2C60,tail_laser_blast_turn,the turn of a blast
+m_tail,D_801D2C68,tail_laser_light_request,how the animated light at the tail is drawn
+m_tail,D_801D2C74,tail_laser_glow_request,how the model at the tail is drawn
+m_tail,D_801EAC84,tail_laser_packet_pointer,where the effect's next drawing command goes
+m_tail,D_801EAC88,tail_laser_origin,the place of the tail the beam comes from
+m_tail,D_801EAC90,tail_laser_targets,"the targets the beam has not passed yet, as bits"
+m_tan,func_801B006C,RefuseSplashTask,draws one splash of refuse at the target
+m_tan,func_801B0124,RefuseLumpTask,draws one lump of refuse on its way
+m_tan,func_801B0210,RefuseTargetTask,runs the refuse against one target
+m_tan,func_801B04F8,RefuseTargetStart,starts the refuse against one target
+m_tan,func_801B0634,RefuseStart,starts the attack
+m_tan,D_801B06E8,refuse_textures,the first textures of the attack
+m_tan,D_801B0F2C,refuse_splash_frames,how many pictures a splash has
+m_tan,D_801B0FF0,refuse_more_textures,the second textures of the attack
+m_tan,D_801B2030,refuse_splash_request,how a splash is drawn
+m_tan,D_801B203C,refuse_lump_request,how a lump is drawn
+m_tan,D_801B2048,refuse_lump_sizes,the sizes of the lumps
+m_tan,D_801CA054,refuse_packet_pointer,where the effect's next drawing command goes

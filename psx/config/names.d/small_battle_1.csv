@@ -1,0 +1,92 @@
+segment,token,name,meaning
+battle,func_800E5978,DrawArenaWindow,draws the window of the battle arena and turns its reels
+battle,func_800E5F30,FindArenaCharacter,finds the character that fights in the arena
+battle,func_800E5F70,FindArenaMember,finds the party place of the one that fights in the arena
+battle,func_800E5FB4,DoesHandicapBreakMateria,tells whether a handicap of the arena breaks materia of a kind
+battle,func_800E6018,BreakArenaMateria,takes away the materia of a character that a handicap breaks
+battle,func_800E60F8,ApplyArenaHandicap,gives the points for a stopped reel of the arena and does what its handicap says
+battle,func_800E6848,DrawWorryWindow,draws the question whether to look after the other party
+battle,func_800E68B4,RefreshSelectableTargets,renews the list of units the pointer can stand on
+battle,func_800E6904,MoveToNextTarget,moves the pointer on to the next unit it can stand on
+battle,func_800E6B40,FindTargetGroup,finds the group in which the unit under the pointer stands
+battle,func_800E6B94,StartTargetChoice,starts the choice of a target for the command that was picked
+battle,func_800E6DCC,FindTargetInDirection,finds the unit to which the pointer goes when a direction is pressed
+battle,func_800E7170,UpdateTargetChoice,moves the pointer for the buttons pressed while a target is chosen
+battle,D_800F3450,arenaReelPalettes,the palette of each picture on the arena's reels
+battle,D_800F346C,arenaGoOnText,asks whether to go on in the arena
+battle,D_800F3478,arenaAnswersText,the two answers to that question
+battle,D_800F3490,arenaCurrentPointsText,stands before the points won so far
+battle,D_800F34A6,arenaSlotStartText,is shown before the reels turn
+battle,D_800F34BC,arenaPraiseText,is shown when all fights of the arena are won
+battle,D_800F34E8,arenaHandicapTexts,"a line before the fight and one for each handicap, 32 bytes each"
+battle,D_800F3808,arenaReelPositions,"how far each arena reel has turned, eight steps for a picture"
+battle,D_800F3828,worryTexts,the question whether to look after the other party and its two answers
+battle,D_800F38A8,chosenGroupTarget,the unit of the group at which the pointer is drawn next
+battle,D_800F9DA0,arenaHandicaps,"what the reels brought for the next battle: three statuses, half of the HP back, items refused"
+batini,func_801B0050,SetupBattle,sets up a battle
+batini,func_801B0490,SetupNextBattle,sets up the next battle of a row with the same party
+batini,func_801B0668,SetStartGauges,gives the turn gauge of every unit the value it starts with
+batini,func_801B085C,SetBattleTimeStep,sets how fast the time of the battle goes
+batini,func_801B08C0,SetupPartyActors,fills the battle records of the party from the saved characters
+batini,func_801B0F08,RefreshPartyBetweenBattles,brings the battle records of the party up to date for the next battle of a row
+batini,func_801B1120,RunPartyStartScripts,runs the start scripts of the party
+batini,func_801B11BC,SetupMemberMenuTargets,says for each command of a member what it can be aimed at
+batini,func_801B137C,LimitMenuToFirstCommand,leaves a member nothing but the first command for the last duel
+batini,func_801B13DC,SetupMemberLimitMenu,opens the limits of the present level that a character has learned
+batini,func_801B14E8,GetMateriaEnemySkills,gives the enemy skills that one materia holds
+batini,func_801B1530,GetKnownEnemySkills,gives all the enemy skills a character knows
+batini,func_801B1598,ApplyAccessoryStatuses,gives a member the statuses that its accessory keeps up
+batini,func_801B1734,ApplyArenaHandicaps,does to a member what the arena's reels brought for the next battle
+batini,func_801B18F8,CopyMemberStats,copies the values worked out for a member into its battle records
+batini,func_801B19AC,ApplyBattleFormationType,shows how the battle begins and sets rows and facing and the groups on the screen
+batini,func_801B1CB0,LoadBattleItems,copies the bag to the battle's item list with the rules for its use
+batini,func_801B1E0C,SetupEnemyActors,fills the battle records of the enemies from the scene
+batini,func_801B2308,RunEnemyStartScripts,runs the start scripts of the enemies and keeps what they changed
+batini,func_801B23E0,LoadBattleScene,reads the enemies and the place of a battle
+batini,func_801B2738,FindSceneBlock,finds the block of the scene file in which a scene stands
+batini,func_801B2770,RaiseArenaEnemyStat,raises an attack value of an enemy in the arena by a quarter
+batini,D_801B001C,arenaStatuses,the statuses that the first handicaps for the next battle bring
+batini,D_801B003C,battleAttackTypeTexts,the text shown for each way a battle begins; 255 for none
+batini,D_801B0044,battleAttackTypes,the way a battle begins for each formation
+main,D_80062F88,multiPartyBattleFlags,flags of the battle fought by several parties; 4 is set once the HP of its enemies are set up
+main,D_80082268,characterGrowth,the curves and the limit costs of each character
+main,D_80082460,statGains,what a value rises by at a level
+main,D_8008246C,hpGains,the part of the usual rise by which the most HP go up
+main,D_80082478,mpGains,the part of the usual rise by which the most MP go up
+main,D_80082484,growthCurves,"the curves of the values, eight pieces each"
+main,D_80083184,sceneBlockStarts,the first scene in each block of the scene file
+battle,D_800F7ED0,battleLetterACode,the code of the letter A in battle texts
+battle,D_800FAFD0,digitZeroChar,the code of the digit zero in battle texts
+battle,D_80167938,arenaSavedCharacter,a copy of the character from before the arena
+batres,func_801B0000,RunBattleEnd,ends the battle: experience and items and gil and the saving of the party
+batres,func_801B09C0,SaveBattleStateToParty,writes HP and MP and limit and lasting statuses back to the saved characters
+batres,func_801B0C74,SaveLearnedEnemySkills,writes enemy skills learned in the battle into a character's materia
+batres,func_801B0D14,GiveExpToAbsentMembers,gives the characters who did not fight half of the experience
+batres,func_801B0E20,ResetBattleSpoils,empties what a battle brings in before it is counted
+batres,func_801B0EF8,GiveCharacterExp,gives a character experience and raises its level where that is enough
+batres,func_801B1008,LoadLevelWork,takes the values that a level can raise from a character's record
+batres,func_801B108C,StoreLevelWork,writes the raised values back to a character's record
+batres,func_801B118C,PrepareLevelWork,makes the work for raising levels ready
+batres,func_801B1204,RaiseLevels,raises a character level by level as far as its experience goes
+batres,func_801B1320,GetExpForLevel,works out the experience a level needs
+batres,func_801B13F4,GetGrowthStep,rolls which of twelve gains a value makes by how far it is behind its curve
+batres,func_801B1448,GetStatCurveValue,gives what a value should be at a level
+batres,func_801B14AC,GetHpCurveValue,gives what the most HP should be at a level
+batres,func_801B1500,GetMpCurveValue,gives what the most MP should be at a level
+batres,func_801B1564,RaisePrimaryStat,raises one of the six values for a level
+batres,func_801B15E4,RaiseMaxHp,raises the most HP for a level
+batres,func_801B16D8,RaiseMaxMp,raises the most MP for a level
+brom,func_800A0000,SetUpChooserScreen,sets up the screen for the battle chooser
+brom,func_800A00CC,RunBattleChooser,runs the battle chooser and says which program follows
+brom,func_800A015C,ShowChooserPicture,shows the background picture as soon as it is read
+brom,func_800A01A0,ChooseBattleNumber,lets the number of a battle be chosen
+brom,func_800A0514,SwapPixelRedBlue,changes the red and the blue of a pixel over
+brom,func_800A0534,ConvertRawPicture,turns all pixels of a picture into the form of the video memory
+brom,func_800A05D4,SendRawPicture,sends a picture to the screen
+brom,D_800A06B4,chooserLabelText,stands before the number of the battle
+brom,D_800A06BC,chooserZeroText,the number with nothing but zeros
+brom,D_800A06C4,chooserBar,the bar behind the number
+brom,D_800A06CC,chooserDrawEnv,how the chooser draws
+brom,D_800A0728,chooserDisplayEnv,how the chooser is shown
+brom,D_800A073C,chooserPackets,room for the packets of two pictures
+brom,D_800A473C,chooserLists,the drawing lists of two pictures

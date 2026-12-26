@@ -1,0 +1,18 @@
+segment,token,name,meaning
+dschange,func_800A0000,DiscChangeRun,asks for a disc until it lies in the drive
+dschange,func_800A0C58,GameOverRun,shows that the game is over and waits for a button
+dschange,D_800A1580,disc_picture_files,pairs of first sector and size of the pictures: three discs then nine others
+dschange,D_800A15E0,disc_drawn_picture,the picture that is drawn: 0 or 1
+dschange,D_800A15E4,disc_draw_areas,the drawing areas of both pictures
+dschange,D_800A169C,disc_display_areas,how both pictures lie in video memory
+dschange,D_800A16C4,shown_display_area,the entry of display_areas that is in use
+dschange,D_800A16C8,shown_draw_area,the entry of draw_areas that is in use
+dschange,D_800A16CC,disc_first_pad_up,buttons of the first pad that were up in the last picture
+dschange,D_800A16D0,disc_second_pad_up,buttons of the second pad that were up in the last picture
+dschange,D_800A16D4,disc_first_pad_held,buttons that are down on the first pad
+dschange,D_800A16D8,disc_second_pad_held,buttons that are down on the second pad
+dschange,D_800A16DC,disc_first_pad_pressed,buttons that went down on the first pad
+dschange,D_800A16E0,disc_second_pad_pressed,buttons that went down on the second pad
+dschange,D_800A16E4,disc_dark_lists,the drawing list of each picture
+dschange,D_800A16EC,disc_dark_tiles,the tile that darkens each picture
+dschange,D_800A170C,disc_dark_modes,the blending of that tile for each picture

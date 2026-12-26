@@ -1,0 +1,114 @@
+segment,token,name,meaning
+m_bushin2,func_801B0030,OmnislashPacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"
+m_bushin2,func_801B0094,SetOmnislashBackdropMatrix,"sets the matrix of the backdrop from a place, a turn and a size"
+m_bushin2,func_801B0144,DrawOmnislashCut,draws the cut of one of the first fourteen blows
+m_bushin2,func_801B02F0,DrawOmnislashLastCut,draws one of the four crossed cuts of the last blow
+m_bushin2,func_801B0494,DrawOmnislashStreak,draws one streak that flies out from a blow
+m_bushin2,func_801B060C,DrawOmnislashGlowRay,draws one ray of the first glow
+m_bushin2,func_801B0740,DrawOmnislashLeapRay,draws one ray of the glow before the leap
+m_bushin2,func_801B08B4,DrawOmnislashRushStreak,draws one streak of the leap
+m_bushin2,func_801B0A30,DrawOmnislashBackdrop,draws the turning backdrop of the leap and starts its streaks
+m_bushin2,func_801B0D34,DrawOmnislashGlow,draws the first glow above Cloud
+m_bushin2,func_801B0F3C,DrawOmnislashWave,draws the wave that spreads from a target
+m_bushin2,func_801B103C,DrawOmnislashDust,draws one puff of dust
+m_bushin2,func_801B118C,StartOmnislashDust,starts some puffs of dust that spread from a point
+m_bushin2,func_801B12E4,DrawOmnislashSpark,draws one spark on a target
+m_bushin2,func_801B139C,StartOmnislashSparks,starts one spark per frame on a target
+m_bushin2,func_801B1580,DrawOmnislashAuraWall,draws the wall of light of the aura
+m_bushin2,func_801B1818,DrawOmnislashAura,draws the aura round Cloud at the start
+m_bushin2,func_801B1A70,DrawOmnislashLeapRing,draws the ring at Cloud's feet as he leaps
+m_bushin2,func_801B1BD0,DrawOmnislashTargetRing,draws the ring on the ground below a target
+m_bushin2,func_801B1D2C,DrawOmnislashLeapGlow,draws the glow in front of Cloud before the leap
+m_bushin2,func_801B1FC8,FlashOmnislashScreen,makes the picture flash white at the end
+m_bushin2,func_801B20A4,RunOmnislash,runs Omnislash frame by frame
+m_bushin2,func_801B3388,RunOmnislashStreaks,draws all streaks of the leap
+m_bushin2,func_801B3464,StartOmnislashStreaks,empties the list of the streaks and starts the task that draws them
+m_bushin2,func_801B34BC,TakeOmnislashStreak,finds a free place for a streak
+m_bushin2,func_801B352C,StartOmnislash,starts Omnislash
+m_bushin2,D_801B378C,omnislash_textures,the textures; the second packet buffer lies here later
+m_bushin2,D_801D8728,omnislash_spark_frame_count,how many pictures the animation of the sparks has
+m_bushin2,D_801D87F0,omnislash_dust_frame_count,how many pictures the animation of the dust has
+m_bushin2,D_801DB054,omnislash_over,1 when Omnislash is over
+m_bushin2,D_801DB058,omnislash_packet_buffers,the two buffers for drawing commands
+m_bushin2,D_801DB060,omnislash_cut_request,what to draw for a cut
+m_bushin2,D_801DB070,omnislash_last_cut_request,what to draw for a cut of the last blow
+m_bushin2,D_801DB080,omnislash_streak_request,what to draw for a streak from a blow
+m_bushin2,D_801DB090,omnislash_streak_scale,the size of a streak from a blow
+m_bushin2,D_801DB0A8,omnislash_glow_ray_request,what to draw for a ray of the first glow
+m_bushin2,D_801DB0B8,omnislash_glow_ray_scale,the size of a ray of the first glow
+m_bushin2,D_801DB0C8,omnislash_glow_ray_turn,the turn of a ray of the first glow
+m_bushin2,D_801DB0D0,omnislash_leap_ray_request,what to draw for a ray of the second glow
+m_bushin2,D_801DB0E0,omnislash_leap_ray_scale,the size of a ray of the second glow
+m_bushin2,D_801DB0F0,omnislash_leap_ray_turn,the turn of a ray of the second glow
+m_bushin2,D_801DB0F8,omnislash_rush_streak_request,what to draw for a streak of the leap
+m_bushin2,D_801DB108,omnislash_rush_streak_scale,the size of a streak of the leap
+m_bushin2,D_801DB118,omnislash_backdrop_light,"how bright the backdrop is, in eighths"
+m_bushin2,D_801DB11C,omnislash_backdrop_request,what to draw for the backdrop
+m_bushin2,D_801DB128,omnislash_glow_request,what to draw for the first glow
+m_bushin2,D_801DB138,omnislash_glow_count,counts the first ten frames of the first glow; nothing here reads it
+m_bushin2,D_801DB13C,omnislash_wave_request,what to draw for the wave
+m_bushin2,D_801DB14C,omnislash_dust_request,what to draw for a puff of dust
+m_bushin2,D_801DB158,omnislash_spark_request,what to draw for a spark
+m_bushin2,D_801DB174,omnislash_aura_turn,the turn of the aura
+m_bushin2,D_801DB17C,omnislash_aura_scale,the size of the aura
+m_bushin2,D_801DB18C,omnislash_aura_light,how bright the aura is
+m_bushin2,D_801DB190,omnislash_leap_ring_request,what to draw for the ring at the leap
+m_bushin2,D_801DB1A0,omnislash_leap_ring_turn,the turn of the ring at the leap
+m_bushin2,D_801DB1A8,omnislash_leap_ring_scale,the size of the ring at the leap
+m_bushin2,D_801DB1B8,omnislash_target_ring_request,what to draw for the ring below a target
+m_bushin2,D_801DB1C8,omnislash_target_ring_turn,the turn of the ring below a target
+m_bushin2,D_801DB1D0,omnislash_target_ring_scale,the size of the ring below a target
+m_bushin2,D_801DB1E0,omnislash_leap_glow_request,what to draw for the second glow
+m_bushin2,D_801DB1F0,omnislash_leap_glow_fade,how far the second glow is faded
+m_bushin2,D_801DB1F2,omnislash_flash_light,how bright the white flash is
+m_bushin2,D_801DB1F4,omnislash_blow_starts,"the frame each blow begins, less 42"
+m_bushin2,D_801DB214,omnislash_blow_lands,"the frame each blow lands, less 42"
+m_bushin2,D_801DB234,omnislash_cut_sizes,the full size of the cut of each blow
+m_bushin2,D_801DB254,omnislash_cut_turns,"the turn of the cut of each blow, -1: it lies flat"
+m_bushin2,D_801DB274,omnislash_spark_sizes,the size of the sparks of each blow
+m_bushin2,D_801DB294,omnislash_spark_times,for how many frames each blow throws sparks
+m_bushin2,D_801DB2B4,omnislash_streak_counts,how many streaks each blow throws; twice as many for the first fourteen
+m_bushin2,D_801DB2D4,omnislash_ring_sizes,"the size of the ring of each blow, 0: none"
+m_bushin2,D_801DB2F4,omnislash_stage_colours,the colour of the stage after each blow
+m_bushin2,D_801DB34E,omnislash_blow_number,which blow is next or running
+m_bushin2,D_801DB350,omnislash_frames_to_hit,frames until the running blow lands
+m_bushin2,D_801DB354,omnislash_backdrop_matrix,the matrix of the backdrop
+m_bushin2,D_801DB374,omnislash_target_place,where the target of the blow is
+m_bushin2,D_801DB37C,omnislash_stand_place,where the actor stands for the blow
+m_bushin2,D_801DB384,omnislash_actor_turn,which way the actor faces for the blow
+m_bushin2,D_801DB388,omnislash_target,the target of the blow
+m_bushin2,D_801F338C,omnislash_packet_pointer,where the next drawing command goes
+m_bushin2,D_801F3390,omnislash_target_mask,the mask of the targets
+m_bushin2,D_801F3394,omnislash_actor,the actor who strikes
+m_bushin2,D_801F3398,omnislash_targets_center,the middle of the targets
+m_bushin2,D_801F33A0,omnislash_rush_streaks,the 200 streaks of the leap
+m_bushin2,D_801F4CA0,omnislash_rush_streak_index,the streak that is drawn
+m_carel,func_801B0020,DrawHealSparkle,draws one sparkle of the healing effects
+m_carel,func_801B015C,ThrowHealSparkles,throws the sparkles round one target
+m_carel,func_801B03A0,ThrowCure3Sparkles,throws the coloured sparkles of Cure3 round one target
+m_carel,func_801B0648,ThrowPoisonaSparkles,throws the sparkles of Poisona round one target
+m_carel,func_801B0874,StartCureSparkles,starts the sparkles of Cure on one target
+m_carel,func_801B08D4,StartCureEffect,starts the effect of Cure
+m_carel,func_801B0954,StartCure2Sparkles,starts the sparkles of Cure2 on one target
+m_carel,func_801B09B8,StartCure2Effect,starts the effect of Cure2
+m_carel,func_801B0A38,StartCure3Sparkles,starts the sparkles of Cure3 on one target
+m_carel,func_801B0A8C,StartCure3Effect,starts the effect of Cure3
+m_carel,func_801B0B0C,StartPoisonaSparkles,starts the sparkles of Poisona on one target
+m_carel,func_801B0B60,StartPoisonaEffect,starts the effect of Poisona
+m_carel,func_801B0BE0,StartRegenSparkles,starts the sparkles of Regen on one target
+m_carel,func_801B0C44,StartRegenEffect,starts the effect of Regen
+m_carel,func_801B0CC4,StartEtherSparkles,starts the sparkles of an Ether on one target
+m_carel,func_801B0D24,StartEtherEffect,starts the effect of an Ether
+m_carel,func_801B0DA4,StartTurboEtherSparkles,starts the sparkles of a Turbo Ether on one target
+m_carel,func_801B0E08,StartTurboEtherEffect,starts the effect of a Turbo Ether
+m_carel,func_801B0E88,StartPhoenixDownSparkles,starts the sparkles of a Phoenix Down on one target
+m_carel,func_801B0EEC,StartPhoenixDownEffect,starts the effect of a Phoenix Down
+m_carel,func_801B0F6C,StartEnemySparkles,starts the sparkles of an effect with sound 358 on one target
+m_carel,func_801B0FCC,StartEnemySparkleEffect,starts a sparkle effect with sound 358 on every target at once
+m_carel,func_801B1038,StartHiPotionSparkles,starts the sparkles of a Hi-Potion on one target
+m_carel,func_801B109C,StartHiPotionEffect,starts the effect of a Hi-Potion
+m_carel,D_801B111C,heal_sparkle_columns,the column of the texture for each frame of a sparkle
+m_carel,D_801B1128,cure3_sparkle_palettes,the five palettes of the sparkles of Cure3
+m_carel,D_801D1134,heal_sparkle_packet_pointer,where the next drawing command goes
+m_bushin2,D_801D8A00,omnislash_battle_data,the effect's data the battle gets back
+m_carel,func_801B0814,HealSparklePacketBufferTask,"gives the effect its buffer for drawing commands, one of two by turns"

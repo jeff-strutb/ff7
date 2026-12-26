@@ -1,0 +1,131 @@
+segment,token,name,meaning
+battle,func_800A8C94,SetupFlash,makes the attack one that kills at a blow and hits half as often
+battle,func_800A8CC8,SetupDeathblow,makes every hit of the attack critical and a third as likely
+battle,func_800A8D04,SetupMorph,gives a morphing attack its low power
+battle,func_800A8D18,SetupStealTargets,lets the action be aimed at what the attacker's weapon can reach
+battle,func_800A8D60,SetTargetFlagsOnce,sets whom the action may be aimed at unless that is set already
+battle,func_800A8D88,SetSpecialRule,gives the attack its special rule
+battle,func_800A8DCC,SetAttackStatuses,sets the statuses the attack changes and their chance
+battle,func_800A8E54,SetAttackSupportEffect,makes the action repeat: three hits more than the level and at most 8
+battle,func_800A8E84,AttackSpecialRuleRun,carries out the attack's special rule when it has a part to play at this moment
+battle,func_800A9C24,RollSlotsLimit,"finds the attack that the three slot reels stand for, or a toy at random"
+battle,func_800A9DA0,MergePartyStats,joins the party members into one giant with their values added
+battle,func_800AA1C8,StartVincentTransform,turns Vincent into the monster of his limit break
+battle,func_800AA468,ScaleDamageByOwnStatuses,raises the damage by the statuses of the attacker
+battle,func_800AA4FC,ScaleDamageByDanger,doubles the damage near death and makes it four times as high under a death sentence
+battle,func_800AA574,ScaleDamageByWeaponAp,sets the power by the AP on the materia in the weapon
+battle,func_800AA688,ScaleDamageByDeadAllies,raises the damage with the number of dead party members
+battle,func_800AA6E8,ActorsOnOtherSides,says whether two actors stand on different sides
+battle,func_800AA700,ReflectionTargetPick,chooses an actor of the other side by chance
+battle,func_800AA738,AttackerShowStepAdd,puts the attacker's own part of the round into the show
+battle,func_800AA950,CoverTarget,lets a party member step in front of another that is about to be hit
+battle,func_800AABBC,AttackRunAll,"carries an action out: every run, every round and every target"
+battle,func_800AB308,ElementsChangeStatuses,lets the target's elements change the statuses and the chance of the attack
+battle,func_800AB480,ElementsChangeDamage,lets the target's elements change the damage
+battle,func_800AB674,FarTargetsRemove,takes enemies that stand far off out of reach of a party member's blows
+battle,func_800AB788,EnemySkillLearn,lets a party member learn the enemy skill it was hit with
+battle,func_800AB830,PendingPointsApply,makes the HP or MP an actor still has to lose or gain take effect
+battle,func_800AB9C4,PendingPointsShow,gives an actor's HP or MP that are still to come a step of their own in the show
+battle,func_800ABA68,DamageRecordFill,gives a hit its numbers
+battle,func_800ABB0C,AttackHitTarget,carries the attack out on one target
+battle,func_800AC6B4,TargetReactionPick,chooses the animation the target plays for the hit
+battle,func_800AC73C,AttackTargetSetup,sets the work record up for one target
+battle,func_800ACA24,AttackResultClear,clears what the attack does to the target
+battle,func_800ACA4C,ActionFailShow,shows that the action fails
+battle,func_800ACB98,ActionCostPay,"tests whether a status or too little MP stops the action, and pays the MP"
+battle,func_800ACD88,ActorSafeFromAttack,says whether an actor is safe from this kind of attack
+battle,func_800ACE14,ActorSafeFromDamage,says whether an actor cannot be damaged by this attack
+battle,func_800ACE88,StatusChanceTest,draws whether the attack's statuses work on the target
+battle,func_800AD088,StatusMissShow,shows a miss when the attack's statuses changed nothing
+battle,func_800AD0FC,ApplyAttackDamage,takes the damage of an attack from the target and fills its limit gauge
+battle,func_800AD324,AddPendingHpMpLoss,notes HP or MP an actor is to lose or gain after the round
+battle,func_800AD420,AbsorbAttackDamage,gives the attacker what the attack absorbs as HP or MP
+battle,func_800AD480,BuildDamageStepIndex,finds where each way of hitting begins in the table of tests
+battle,func_800AD4EC,RunDamageFormula,tests whether the attack hits and works out its damage
+battle,func_800AD5E8,PrepareDamageFormula,splits the formula of the attack and takes the attacker's value for it
+battle,func_800AD73C,ApplyBarrierToDamage,halves the damage at a barrier and adds the action's bonus
+battle,func_800AD804,SpreadDamageOverTargets,lowers the damage of an attack on several targets
+battle,func_800AD890,LowerDamageBySadness,lowers the damage a sad target takes
+battle,func_800AD8DC,VaryDamage,varies the damage a little by chance
+battle,func_800AD924,SetNoDamage,damage rule: none
+battle,func_800AD944,CalcPhysicalDamage,damage rule: a blow
+battle,func_800ADBBC,CalcMagicDamage,damage rule: magic
+battle,func_800ADC70,CalcShareOfPoints,damage rule: a share of the HP or MP the target has
+battle,func_800ADD2C,CalcShareOfMostPoints,damage rule: a share of the most HP or MP the target can have
+battle,func_800ADDE8,CalcHealing,damage rule: the points a cure gives
+battle,func_800ADE5C,CalcFixedDamage,damage rule: twenty times the power
+battle,func_800ADE84,CalcPowerAgainstDefence,damage rule: the power against the target's defence alone
+battle,func_800ADED8,SetFullRecovery,damage rule: full recovery
+battle,func_800ADF04,CalcThrownWeaponDamage,damage rule: a thrown weapon
+battle,func_800ADF38,CalcDamageSharedByTargets,damage rule: the power is shared out among the targets
+battle,func_800ADFC0,CalcAttackerHpDamage,damage rule: as much as the attacker has HP
+battle,func_800ADFF4,CalcAttackerLostHpDamage,damage rule: as much as the attacker has lost HP
+battle,func_800AE050,EmptyDamageRuleA,the first of six damage rules that do nothing
+battle,func_800AE058,EmptyDamageRuleB,the second of six damage rules that do nothing
+battle,func_800AE060,EmptyDamageRuleC,the third of six damage rules that do nothing
+battle,func_800AE068,EmptyDamageRuleD,the fourth of six damage rules that do nothing
+battle,func_800AE070,EmptyDamageRuleE,the fifth of six damage rules that do nothing
+battle,func_800AE078,EmptyDamageRuleF,the last of six damage rules that do nothing
+battle,func_800AE080,CalcDiceDamage,damage rule: a throw of dice
+battle,func_800AE234,CalcEscapeCountDamage,damage rule: how often the party has run away
+battle,func_800AE25C,CalcAllButOneHp,damage rule: leaves the target 1 HP
+battle,func_800AE2A0,CalcPlayTimeDamage,damage rule: the time played as a number
+battle,func_800AE318,CalcKillCountDamage,damage rule: ten points for every enemy the target has killed
+battle,func_800AE378,CalcMateriaCountDamage,damage rule: 1111 points for every materia the target wears
+battle,func_800AE42C,ElementsSortByReaction,sorts an attack's elements and statuses by the way an actor takes them
+battle,func_800AE6C0,GetElementReaction,"gives how an actor takes an element, from 0 to 7, 3 being nothing special"
+battle,func_800AE764,MarkElementReactions,marks the actors that take an element or a status in a special way
+battle,func_800AE82C,SetAttackReactions,works out how the target takes the elements of the current attack
+battle,func_800AE954,UpdateActorTimeSteps,"sets how fast the gauge and the timers of an actor run, by speed and statuses"
+battle,func_800AEB20,StatusTimerStart,starts the timer of a status
+battle,func_800AEB80,StatusTimerStop,stops the timer of a status
+battle,func_800AEC10,StatusDeathStart,does what follows when an actor dies
+battle,func_800AEF68,StatusDeathEnd,does what follows when an actor comes back to life
+battle,func_800AF0C4,StatusActorFree,lets an actor act again when no status holds it back
+battle,func_800AF1A8,StatusSelfActingStart,tells the menu that an actor acts by itself
+battle,func_800AF1D4,StatusSelfActingEnd,does what follows when an actor no longer acts by itself
+battle,func_800AF264,StatusStopStart,does what follows from a status that stops an actor
+battle,func_800AF320,StatusStopEnd,does what follows when a status that stopped an actor has gone
+battle,func_800AF380,StatusCommandsChange,has the choices of an actor brought up to date for silence and frog
+battle,func_800AF3AC,StatusHpDriftSet,sets how the HP of an actor change with time
+battle,func_800AF470,StatusReflectStart,sets how many attacks Reflect turns back
+battle,func_800AF494,StatusSpecialChange,does what the special status stands for in its mode
+battle,func_800AF594,StatusManipulateChange,does what follows when an actor comes under control or is free again
+battle,func_800AF65C,HandleStatusChanges,carries out what follows from statuses that came or went since the last look
+battle,func_800AF834,StatusTimerFind,finds the timer that belongs to a status
+battle,func_800AF874,GetStatusImmunity,gives the statuses an actor is safe from
+battle,func_800AF9C8,AttackTargetsResolve,turns the targets that were chosen into those that are hit
+battle,func_800AFE98,CountdownTicksGet,gives the time that has gathered for an actor's countdowns
+battle,func_800AFECC,ApplyBattleTimePassed,"applies the time gone by to poison, regen and the status timers"
+battle,func_800B0170,BattleTimeGather,gathers the time of one frame
+battle,func_800B0234,PartyPointsShow,"shows the party HP, MP and two countdowns as they are at this moment"
+battle,func_800B0378,CheckPhysicalHit,tests whether a blow hits
+battle,func_800B062C,CheckMagicHit,tests whether magic hits
+battle,func_800B079C,CheckCriticalHit,tests whether a hit is critical
+battle,D_800A02C0,specialRuleMoments,the moments at which each special rule works
+battle,D_800A0398,mergeStatPercents,percentages for the eight values when the party joins into one
+battle,D_800A03A0,opposedStatusPairs,two pairs of statuses that end each other
+battle,D_800A04B0,formulaSpecialRules,the special rule that the low half of some formulas stands for
+battle,D_800A04BC,statusTimerLengths,how long each of the status timers runs
+battle,D_800A04E0,hitTestRoutines,the routines that test whether an attack hits
+battle,D_800E7BA4,slotReelRows,the reels that belong to each attack of the slots
+battle,D_800E7BBC,manyTargetAnimations,the animation a party member plays in place of another when it hits several targets
+battle,D_800E7BCC,hitTestLists,"the tests of each way of hitting, one list after the other"
+battle,D_800E7BEC,hitRuleFlags,facts about each way of hitting
+battle,D_800E7BFC,damageRuleRoutines,the routines that work out the damage
+battle,D_800E7C7C,statusChangeRoutines,the routines that carry out what follows from a status
+battle,D_800E7CBC,statusStartJobs,the routine for each status that comes
+battle,D_800E7CDC,statusEndJobs,the routine for each status that goes
+battle,D_800F4920,attackRoundFlags,"whether another round of the attack follows, and why"
+battle,D_800F4924,roundTargets,whom each actor hits in this round of the attack
+battle,D_800F4938,nextRoundTargets,whom each actor hits in the next round of the attack
+battle,D_800F494C,reflectionTargets,the actor each reflecting target sends the attack to
+battle,D_800F4958,reflectPassedActors,actors whose lasting Reflect has worked once and lets the attack through
+battle,D_800F495C,hitTestListStarts,where the tests of each way of hitting begin
+battle,D_800F499C,battleTimeSet,which of the two sets of gathered time is open
+battle,D_800F49A0,gatheredBattleTime,the battle's own time that has gathered
+battle,D_800F49A8,gatheredActorTime,the time that has gathered for each actor
+battle,D_800F49F8,gatheredCountdownTime,the countdown time that has gathered for each actor
+battle,D_800F4A48,actorTimeRest,what is left of each actor's time below one tick
+battle,D_800F4A70,countdownTimeRest,what is left of each actor's countdown time below one tick
+battle,D_800F4A98,hpDriftRest,what is left of each actor's HP change below one point
